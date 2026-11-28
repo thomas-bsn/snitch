@@ -44,7 +44,15 @@ func (s *Server) getWorkerTranscriptionConfig(w http.ResponseWriter, r *http.Req
 	if endpointOverride != "" {
 		applicableEndpoint = endpointOverride
 	}
-	reply(w, http.StatusOK, map[string]any{"mode": mode, "endpoint": applicableEndpoint, "model": model, "language": language, "version": version, "test_requested": testRequested, "endpoint_override": endpointOverride})
+	// The central key goes with the configuration, only to an authenticated Worker and only while it is enabled.
+	key := transcriptionKeyState{}
+	if mode == "enabled" {
+		if key, err = s.transcriptionKey(r.Context()); err != nil {
+			s.internal(w, err)
+			return
+		}
+	}
+	reply(w, http.StatusOK, map[string]any{"mode": mode, "endpoint": applicableEndpoint, "model": model, "language": language, "version": version, "test_requested": testRequested, "endpoint_override": endpointOverride, "api_key": key.Key})
 }
 
 func (s *Server) postWorkerTranscriptionStatus(w http.ResponseWriter, r *http.Request) {

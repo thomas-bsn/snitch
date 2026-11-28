@@ -973,6 +973,10 @@ func TestFoundation(t *testing.T) {
 		reset(t)
 		testHFToken(t, pool)
 	})
+	t.Run("transcription server", func(t *testing.T) {
+		reset(t)
+		testTranscriptionServer(t, pool)
+	})
 
 	t.Run("worker update", func(t *testing.T) {
 		reset(t)

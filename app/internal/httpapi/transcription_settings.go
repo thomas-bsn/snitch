@@ -1,11 +1,13 @@
 package httpapi
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -17,6 +19,35 @@ type transcriptionSettingsInput struct {
 	Model    string                 `json:"model"`
 	Language string                 `json:"language"`
 	Profile  *transcriptionPipeline `json:"profile,omitempty"`
+	// APIKey is absent to keep the saved key, empty to remove it, a value to replace it (#285).
+	APIKey *string `json:"api_key,omitempty"`
+}
+
+// The bearer key of the transcription server is sealed in the settings table under transcriptionKeyName. It is never
+// returned to a browser; it reaches a Worker only through its authenticated configuration endpoint. Its revision
+// changes at every save, so a new key changes the configuration version and every Worker tests it again.
+const transcriptionKeyName = "transcription_api_key"
+
+type transcriptionKeyState struct {
+	Revision string `json:"revision"`
+	Key      string `json:"key"`
+}
+
+var transcriptionKeyFormat = regexp.MustCompile(`^[\x21-\x7e]{1,500}$`)
+
+func validTranscriptionKey(key string) bool { return transcriptionKeyFormat.MatchString(key) }
+
+// transcriptionKey reads the sealed key; an absent or unreadable one counts as no key.
+func (s *Server) transcriptionKey(ctx context.Context) (transcriptionKeyState, error) {
+	raw, err := s.Store.Get(ctx, transcriptionKeyName)
+	if err != nil || raw == "" {
+		return transcriptionKeyState{}, err
+	}
+	var state transcriptionKeyState
+	if json.Unmarshal([]byte(raw), &state) != nil {
+		return transcriptionKeyState{}, nil
+	}
+	return state, nil
 }
 
 func (s *Server) getTranscriptionSettings(w http.ResponseWriter, r *http.Request) {
@@ -64,7 +95,12 @@ func (s *Server) getTranscriptionSettings(w http.ResponseWriter, r *http.Request
 		s.internal(w, err)
 		return
 	}
-	reply(w, http.StatusOK, map[string]any{"mode": mode, "status": status, "endpoint": endpoint, "model": profile.Model, "language": profile.Language, "version": version, "workers": workers})
+	key, err := s.transcriptionKey(r.Context())
+	if err != nil {
+		s.internal(w, err)
+		return
+	}
+	reply(w, http.StatusOK, map[string]any{"mode": mode, "status": status, "endpoint": endpoint, "model": profile.Model, "language": profile.Language, "version": version, "has_api_key": key.Key != "", "workers": workers})
 }
 
 func (s *Server) putTranscriptionSettings(w http.ResponseWriter, r *http.Request) {
@@ -84,8 +120,18 @@ func (s *Server) putTranscriptionSettings(w http.ResponseWriter, r *http.Request
 		fail(w, http.StatusBadRequest, "invalid_transcription_settings")
 		return
 	}
+	if input.APIKey != nil {
+		trimmed := strings.TrimSpace(*input.APIKey)
+		if trimmed != "" && !validTranscriptionKey(trimmed) {
+			fail(w, http.StatusBadRequest, "invalid_transcription_api_key")
+			return
+		}
+		input.APIKey = &trimmed
+	}
 	if input.Mode == "disabled" {
 		input.Endpoint = ""
+		none := ""
+		input.APIKey = &none // No server, no secret kept for it.
 	}
 	tx, err := s.Pool.Begin(r.Context())
 	if err != nil {
@@ -120,7 +166,30 @@ func (s *Server) putTranscriptionSettings(w http.ResponseWriter, r *http.Request
 		s.internal(w, err)
 		return
 	}
-	hash := sha256.Sum256([]byte(input.Mode + "\x00" + input.Endpoint + "\x00" + profileVersion))
+	store := s.Store.WithTx(tx)
+	key, err := store.Get(r.Context(), transcriptionKeyName)
+	if err != nil {
+		s.internal(w, err)
+		return
+	}
+	var keyState transcriptionKeyState
+	_ = json.Unmarshal([]byte(key), &keyState)
+	if input.APIKey != nil && *input.APIKey != keyState.Key {
+		keyState = transcriptionKeyState{Key: *input.APIKey}
+		if keyState.Key != "" {
+			keyState.Revision = hfNextVersion(keyState.Revision)
+		}
+		encoded, err := json.Marshal(keyState)
+		if err != nil {
+			s.internal(w, err)
+			return
+		}
+		if err = store.Set(r.Context(), transcriptionKeyName, string(encoded)); err != nil {
+			s.internal(w, err)
+			return
+		}
+	}
+	hash := sha256.Sum256([]byte(input.Mode + "\x00" + input.Endpoint + "\x00" + profileVersion + "\x00" + keyState.Revision))
 	version := "transcription-" + hex.EncodeToString(hash[:12])
 	_, err = tx.Exec(r.Context(), `INSERT INTO transcription_settings(id,mode,endpoint,version) VALUES(true,$1,$2,$3) ON CONFLICT(id) DO UPDATE SET mode=EXCLUDED.mode,endpoint=EXCLUDED.endpoint,version=EXCLUDED.version,updated_at=now()`, input.Mode, input.Endpoint, version)
 	if err != nil {
@@ -135,5 +204,5 @@ func (s *Server) putTranscriptionSettings(w http.ResponseWriter, r *http.Request
 	if input.Mode == "enabled" {
 		status = "untested"
 	}
-	reply(w, http.StatusOK, map[string]any{"mode": input.Mode, "status": status, "endpoint": input.Endpoint, "model": profile.Model, "language": profile.Language, "version": version})
+	reply(w, http.StatusOK, map[string]any{"mode": input.Mode, "status": status, "endpoint": input.Endpoint, "model": profile.Model, "language": profile.Language, "version": version, "has_api_key": keyState.Key != ""})
 }
