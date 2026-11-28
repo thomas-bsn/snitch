@@ -2303,6 +2303,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/admin/transcription-settings/test": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Administrateurs uniquement. Snitch teste lui-même l’adresse : GET /v1/models puis, pour un modèle listé (ou si le serveur ne liste rien), POST /v1/audio/transcriptions avec une seconde de silence synthétique. Aucune redirection suivie, aucun proxy ; adresses du réseau local et loopback admises, link-local, multicast et non spécifiées refusées. Ne renvoie jamais de corps de réponse ni de clé. */
+    post: operations["testTranscriptionServer"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/admin/transcription-pipeline": {
     parameters: {
       query?: never;
@@ -4934,6 +4951,7 @@ export interface components {
         | "location"
         | "discord"
         | "semantic_search"
+        | "transcription"
         | "worker"
         | "huggingface"
         | "import";
@@ -4946,6 +4964,7 @@ export interface components {
         | "location"
         | "discord"
         | "semantic_search"
+        | "transcription"
         | "worker"
         | "huggingface"
         | "import";
@@ -5683,6 +5702,8 @@ export interface components {
       /** @description Code de langue Whisper : l’un des 100 codes que Whisper accepte (liste fermée, codes de Whisper tels quels, par exemple jw pour le javanais, haw, yue). Ignoré si mode vaut disabled. */
       language: string;
       profile?: components["schemas"]["TranscriptionPipeline"];
+      /** @description Clé bearer du serveur de transcription. Absente : la clé enregistrée est gardée. Vide : elle est supprimée. Jamais renvoyée ; scellée au repos et transmise seulement aux Workers authentifiés (invalid_transcription_api_key si elle contient un espace ou un caractère non imprimable). */
+      api_key?: string;
     };
     TranscriptionSettingsState: {
       /** @enum {string} */
@@ -5693,6 +5714,8 @@ export interface components {
       model: string;
       language: string;
       version: string;
+      /** @description Une clé du serveur de transcription est enregistrée (sa valeur n’est jamais renvoyée). */
+      has_api_key: boolean;
     };
     TranscriptionPipeline: {
       /** @enum {string} */
@@ -9779,6 +9802,52 @@ export interface components {
         created_at: string;
       }[];
     };
+    TranscriptionServerTestInput: {
+      endpoint: string;
+      /** @description Modèle à essayer ; absent, seule la liste des modèles est lue. */
+      model?: string;
+      /** @description Clé à essayer. Absente ou vide : la clé enregistrée, seulement si endpoint est l’adresse enregistrée. */
+      api_key?: string;
+    };
+    TranscriptionServerTest: {
+      /** @description Le serveur a répondu en HTTP à GET /v1/models. */
+      reachable: boolean;
+      /** Format: int64 */
+      latency_ms: number;
+      /** @enum {string} */
+      failure:
+        | ""
+        | "address_refused"
+        | "timeout"
+        | "connection"
+        | "unauthorized";
+      status_code: number;
+      /** @description Le serveur expose une liste de modèles (facultative dans l’API). */
+      models_listed: boolean;
+      models: string[];
+      /**
+       * @description none : aucun modèle demandé ; unlisted_server : le serveur ne liste pas ses modèles, l’échantillon tranche.
+       * @enum {string}
+       */
+      model_status: "none" | "listed" | "not_listed" | "unlisted_server";
+      /**
+       * @description Transcription d’une seconde de silence synthétique par le modèle choisi. Jamais tentée pour un modèle absent de la liste du serveur.
+       * @enum {string}
+       */
+      sample: "skipped" | "ok" | "failed";
+      /** @enum {string} */
+      sample_failure:
+        | ""
+        | "address_refused"
+        | "timeout"
+        | "connection"
+        | "unauthorized"
+        | "http_status"
+        | "invalid_response";
+      sample_status_code: number;
+      /** Format: int64 */
+      sample_latency_ms: number;
+    };
   };
   responses: never;
   parameters: never;
@@ -13028,6 +13097,8 @@ export interface operations {
             version: string;
             test_requested: boolean;
             endpoint_override: string;
+            /** @description Clé bearer centrale du serveur de transcription, vide s’il n’y en a pas. Le Worker la préfère à TRANSCRIPTION_API_KEY et ne la journalise jamais. */
+            api_key: string;
           };
         };
       };
@@ -16226,6 +16297,40 @@ export interface operations {
         };
       };
       /** @description Configuration invalide */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  testTranscriptionServer: {
+    parameters: {
+      query?: never;
+      header: {
+        Origin: string;
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TranscriptionServerTestInput"];
+      };
+    };
+    responses: {
+      /** @description Résultat du test */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TranscriptionServerTest"];
+        };
+      };
+      /** @description Adresse, modèle ou clé invalide (invalid_transcription_settings, invalid_transcription_api_key) */
       400: {
         headers: {
           [name: string]: unknown;

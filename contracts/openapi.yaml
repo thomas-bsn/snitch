@@ -4813,7 +4813,8 @@
                     "language",
                     "version",
                     "test_requested",
-                    "endpoint_override"
+                    "endpoint_override",
+                    "api_key"
                   ],
                   "properties": {
                     "mode": {
@@ -4841,6 +4842,10 @@
                     },
                     "endpoint_override": {
                       "type": "string"
+                    },
+                    "api_key": {
+                      "type": "string",
+                      "description": "Clé bearer centrale du serveur de transcription, vide s’il n’y en a pas. Le Worker la préfère à TRANSCRIPTION_API_KEY et ne la journalise jamais."
                     }
                   }
                 }
@@ -9865,6 +9870,60 @@
           },
           "400": {
             "description": "Configuration invalide"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/admin/transcription-settings/test": {
+      "post": {
+        "operationId": "testTranscriptionServer",
+        "description": "Administrateurs uniquement. Snitch teste lui-même l’adresse : GET /v1/models puis, pour un modèle listé (ou si le serveur ne liste rien), POST /v1/audio/transcriptions avec une seconde de silence synthétique. Aucune redirection suivie, aucun proxy ; adresses du réseau local et loopback admises, link-local, multicast et non spécifiées refusées. Ne renvoie jamais de corps de réponse ni de clé.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranscriptionServerTestInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Résultat du test",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptionServerTest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Adresse, modèle ou clé invalide (invalid_transcription_settings, invalid_transcription_api_key)"
           }
         },
         "security": [
@@ -20491,6 +20550,7 @@
               "location",
               "discord",
               "semantic_search",
+              "transcription",
               "worker",
               "huggingface",
               "import"
@@ -20518,6 +20578,7 @@
               "location",
               "discord",
               "semantic_search",
+              "transcription",
               "worker",
               "huggingface",
               "import"
@@ -22811,6 +22872,11 @@
           },
           "profile": {
             "$ref": "#/components/schemas/TranscriptionPipeline"
+          },
+          "api_key": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Clé bearer du serveur de transcription. Absente : la clé enregistrée est gardée. Vide : elle est supprimée. Jamais renvoyée ; scellée au repos et transmise seulement aux Workers authentifiés (invalid_transcription_api_key si elle contient un espace ou un caractère non imprimable)."
           }
         }
       },
@@ -22822,7 +22888,8 @@
           "endpoint",
           "model",
           "language",
-          "version"
+          "version",
+          "has_api_key"
         ],
         "properties": {
           "mode": {
@@ -22852,6 +22919,10 @@
           },
           "version": {
             "type": "string"
+          },
+          "has_api_key": {
+            "type": "boolean",
+            "description": "Une clé du serveur de transcription est enregistrée (sa valeur n’est jamais renvoyée)."
           }
         }
       },
@@ -35486,6 +35557,118 @@
                 }
               }
             }
+          }
+        }
+      },
+      "TranscriptionServerTestInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "endpoint"
+        ],
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Modèle à essayer ; absent, seule la liste des modèles est lue."
+          },
+          "api_key": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Clé à essayer. Absente ou vide : la clé enregistrée, seulement si endpoint est l’adresse enregistrée."
+          }
+        }
+      },
+      "TranscriptionServerTest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reachable",
+          "latency_ms",
+          "failure",
+          "status_code",
+          "models_listed",
+          "models",
+          "model_status",
+          "sample",
+          "sample_failure",
+          "sample_status_code",
+          "sample_latency_ms"
+        ],
+        "properties": {
+          "reachable": {
+            "type": "boolean",
+            "description": "Le serveur a répondu en HTTP à GET /v1/models."
+          },
+          "latency_ms": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "failure": {
+            "type": "string",
+            "enum": [
+              "",
+              "address_refused",
+              "timeout",
+              "connection",
+              "unauthorized"
+            ]
+          },
+          "status_code": {
+            "type": "integer"
+          },
+          "models_listed": {
+            "type": "boolean",
+            "description": "Le serveur expose une liste de modèles (facultative dans l’API)."
+          },
+          "models": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string"
+            }
+          },
+          "model_status": {
+            "type": "string",
+            "enum": [
+              "none",
+              "listed",
+              "not_listed",
+              "unlisted_server"
+            ],
+            "description": "none : aucun modèle demandé ; unlisted_server : le serveur ne liste pas ses modèles, l’échantillon tranche."
+          },
+          "sample": {
+            "type": "string",
+            "enum": [
+              "skipped",
+              "ok",
+              "failed"
+            ],
+            "description": "Transcription d’une seconde de silence synthétique par le modèle choisi. Jamais tentée pour un modèle absent de la liste du serveur."
+          },
+          "sample_failure": {
+            "type": "string",
+            "enum": [
+              "",
+              "address_refused",
+              "timeout",
+              "connection",
+              "unauthorized",
+              "http_status",
+              "invalid_response"
+            ]
+          },
+          "sample_status_code": {
+            "type": "integer"
+          },
+          "sample_latency_ms": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       }

@@ -33,6 +33,9 @@ class TranscriptionSettingsInput:
             language (str): Code de langue Whisper : l’un des 100 codes que Whisper accepte (liste fermée, codes de Whisper
                 tels quels, par exemple jw pour le javanais, haw, yue). Ignoré si mode vaut disabled.
             profile (TranscriptionPipeline | Unset):
+            api_key (str | Unset): Clé bearer du serveur de transcription. Absente : la clé enregistrée est gardée. Vide :
+                elle est supprimée. Jamais renvoyée ; scellée au repos et transmise seulement aux Workers authentifiés
+                (invalid_transcription_api_key si elle contient un espace ou un caractère non imprimable).
      """
 
     mode: TranscriptionSettingsInputMode
@@ -40,6 +43,7 @@ class TranscriptionSettingsInput:
     model: str
     language: str
     profile: TranscriptionPipeline | Unset = UNSET
+    api_key: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
 
@@ -60,6 +64,8 @@ class TranscriptionSettingsInput:
         if not isinstance(self.profile, Unset):
             profile = self.profile.to_dict()
 
+        api_key = self.api_key
+
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -71,6 +77,8 @@ class TranscriptionSettingsInput:
         })
         if profile is not UNSET:
             field_dict["profile"] = profile
+        if api_key is not UNSET:
+            field_dict["api_key"] = api_key
 
         return field_dict
 
@@ -101,12 +109,15 @@ class TranscriptionSettingsInput:
 
 
 
+        api_key = d.pop("api_key", UNSET)
+
         transcription_settings_input = cls(
             mode=mode,
             endpoint=endpoint,
             model=model,
             language=language,
             profile=profile,
+            api_key=api_key,
         )
 
 

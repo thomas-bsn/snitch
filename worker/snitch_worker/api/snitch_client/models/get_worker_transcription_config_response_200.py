@@ -30,6 +30,8 @@ class GetWorkerTranscriptionConfigResponse200:
             version (str):
             test_requested (bool):
             endpoint_override (str):
+            api_key (str): Clé bearer centrale du serveur de transcription, vide s’il n’y en a pas. Le Worker la préfère à
+                TRANSCRIPTION_API_KEY et ne la journalise jamais.
      """
 
     mode: GetWorkerTranscriptionConfigResponse200Mode
@@ -39,6 +41,7 @@ class GetWorkerTranscriptionConfigResponse200:
     version: str
     test_requested: bool
     endpoint_override: str
+    api_key: str
 
 
 
@@ -59,6 +62,8 @@ class GetWorkerTranscriptionConfigResponse200:
 
         endpoint_override = self.endpoint_override
 
+        api_key = self.api_key
+
 
         field_dict: dict[str, Any] = {}
 
@@ -70,6 +75,7 @@ class GetWorkerTranscriptionConfigResponse200:
             "version": version,
             "test_requested": test_requested,
             "endpoint_override": endpoint_override,
+            "api_key": api_key,
         })
 
         return field_dict
@@ -96,6 +102,8 @@ class GetWorkerTranscriptionConfigResponse200:
 
         endpoint_override = d.pop("endpoint_override")
 
+        api_key = d.pop("api_key")
+
         get_worker_transcription_config_response_200 = cls(
             mode=mode,
             endpoint=endpoint,
@@ -104,6 +112,7 @@ class GetWorkerTranscriptionConfigResponse200:
             version=version,
             test_requested=test_requested,
             endpoint_override=endpoint_override,
+            api_key=api_key,
         )
 
         return get_worker_transcription_config_response_200

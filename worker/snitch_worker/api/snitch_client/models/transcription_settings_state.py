@@ -30,6 +30,7 @@ class TranscriptionSettingsState:
             model (str):
             language (str):
             version (str):
+            has_api_key (bool): Une clé du serveur de transcription est enregistrée (sa valeur n’est jamais renvoyée).
      """
 
     mode: TranscriptionSettingsStateMode
@@ -38,6 +39,7 @@ class TranscriptionSettingsState:
     model: str
     language: str
     version: str
+    has_api_key: bool
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
 
@@ -57,6 +59,8 @@ class TranscriptionSettingsState:
 
         version = self.version
 
+        has_api_key = self.has_api_key
+
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -67,6 +71,7 @@ class TranscriptionSettingsState:
             "model": model,
             "language": language,
             "version": version,
+            "has_api_key": has_api_key,
         })
 
         return field_dict
@@ -94,6 +99,8 @@ class TranscriptionSettingsState:
 
         version = d.pop("version")
 
+        has_api_key = d.pop("has_api_key")
+
         transcription_settings_state = cls(
             mode=mode,
             status=status,
@@ -101,6 +108,7 @@ class TranscriptionSettingsState:
             model=model,
             language=language,
             version=version,
+            has_api_key=has_api_key,
         )
 
 
