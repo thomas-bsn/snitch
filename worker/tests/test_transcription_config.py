@@ -275,3 +275,72 @@ class SyncConfigurationTests(unittest.TestCase):
 
         # Should not activate on conflict
         self.assertIsNone(active_configuration())
+
+class CentralKeyTests(unittest.TestCase):
+    """#285: the central key of the transcription server reaches the test, the probe and the active configuration."""
+
+    def setUp(self):
+        import snitch_worker.transcription_config as tc
+        tc._active = None
+
+    def _client(self, desired):
+        client = Mock()
+        http = MagicMock()
+        http.get.return_value = Mock(status_code=200, json=Mock(return_value=desired), raise_for_status=Mock())
+        http.post.return_value = Mock(status_code=200, raise_for_status=Mock())
+        client.get_httpx_client.return_value = http
+        return client
+
+    def test_server_checks_the_bearer_key(self):
+        seen = []
+
+        class Models(BaseHTTPRequestHandler):
+            def do_GET(self):
+                seen.append(self.headers.get("Authorization"))
+                if self.headers.get("Authorization") != "Bearer synthetic-key":
+                    self.send_response(401)
+                    self.end_headers()
+                    return
+                body = json.dumps({"data": [{"id": "m"}]}).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Models)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            endpoint = f"http://127.0.0.1:{server.server_port}"
+            self.assertEqual(_test_configuration(endpoint, "m"), "connection_failed")
+            self.assertIsNone(_test_configuration(endpoint, "m", "synthetic-key"))
+            from snitch_worker.transcription_config import _check
+            reachable, failure, _ = _check(endpoint, 2.0, "synthetic-key")
+            self.assertTrue(reachable)
+            self.assertIsNone(failure)
+            self.assertFalse(_check(endpoint, 2.0)[0])
+        finally:
+            server.shutdown()
+            thread.join()
+            server.server_close()
+        self.assertEqual(seen[1], "Bearer synthetic-key")
+
+    def test_central_key_wins_over_the_local_one(self):
+        desired = {"mode": "enabled", "version": "v1", "endpoint": "http://asr:8000", "model": "m", "language": "fr", "test_requested": False, "api_key": "central-key"}
+        with patch.dict("os.environ", {"TRANSCRIPTION_API_KEY": "local-key"}), \
+                patch("snitch_worker.transcription_config.test_configuration", return_value=None) as tested:
+            sync_configuration(self._client(desired))
+        tested.assert_called_once_with("http://asr:8000", "m", "central-key")
+        self.assertEqual(active_configuration().api_key, "central-key")
+
+    def test_local_key_without_a_central_one(self):
+        desired = {"mode": "enabled", "version": "v1", "endpoint": "http://asr:8000", "model": "m", "language": "fr", "test_requested": False, "api_key": ""}
+        with patch.dict("os.environ", {"TRANSCRIPTION_API_KEY": "local-key"}), \
+                patch("snitch_worker.transcription_config.test_configuration", return_value=None) as tested:
+            sync_configuration(self._client(desired))
+        tested.assert_called_once_with("http://asr:8000", "m", "local-key")
+        from snitch_worker import runner
+        self.assertEqual(runner.configured_transcriber().api_key, "local-key")

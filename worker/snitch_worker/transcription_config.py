@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import threading
 import time
@@ -19,6 +20,11 @@ class ActiveConfiguration:
     endpoint: str
     model: str
     language: str
+    api_key: str = ""
+
+
+def _auth(api_key: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {api_key}"} if api_key else {}
 
 
 _lock = threading.Lock()
@@ -36,13 +42,13 @@ def activate(configuration: ActiveConfiguration) -> None:
         _active = configuration
 
 
-def test_configuration(endpoint: str, model: str) -> str | None:
+def test_configuration(endpoint: str, model: str, api_key: str = "") -> str | None:
     """Return a stable error code, or None when the model is advertised."""
     parsed = urlparse(endpoint)
     if parsed.scheme not in ("http", "https") or not parsed.netloc or not model:
         return "connection_failed"
     try:
-        response = httpx.get(endpoint.rstrip("/") + "/v1/models", timeout=5.0)
+        response = httpx.get(endpoint.rstrip("/") + "/v1/models", headers=_auth(api_key), timeout=5.0)
         response.raise_for_status()
         payload = response.json()
     except (httpx.HTTPError, ValueError):
@@ -72,15 +78,19 @@ def sync_configuration(client: AuthenticatedClient) -> None:
     endpoint, model, language = desired.get("endpoint"), desired.get("model"), desired.get("language")
     if not all(isinstance(item, str) for item in (endpoint, model, language)):
         raise ValueError("invalid transcription configuration from server")
-    reachability.set_target(endpoint, model)
-    error = test_configuration(endpoint, model)
+    # The central key (#285) wins; the local TRANSCRIPTION_API_KEY remains for Workers configured by hand.
+    api_key = desired.get("api_key")
+    if not isinstance(api_key, str) or not api_key:
+        api_key = os.environ.get("TRANSCRIPTION_API_KEY", "")
+    reachability.set_target(endpoint, model, api_key)
+    error = test_configuration(endpoint, model, api_key)
     result = client.get_httpx_client().post(
         "/api/worker/transcription-config/status",
         json={"version": version, "active": error is None, "error_code": error or ""},
     )
     result.raise_for_status()
     if error is None:
-        activate(ActiveConfiguration(version, endpoint, model, language))
+        activate(ActiveConfiguration(version, endpoint, model, language, api_key))
 
 
 # Reachability is probed every 60 s, off the presence thread, and reported in each pulse (issue #212).
@@ -104,7 +114,7 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def _check(endpoint: str, timeout: float) -> tuple[bool, dict | None, int]:
+def _check(endpoint: str, timeout: float, api_key: str = "") -> tuple[bool, dict | None, int]:
     """Return (reachable, failure details or None, latency in ms) for GET /v1/models."""
     parts = urlsplit(endpoint)
     url = urlunsplit((parts.scheme, parts.netloc, parts.path.rstrip("/") + "/v1/models", parts.query, ""))
@@ -125,7 +135,7 @@ def _check(endpoint: str, timeout: float) -> tuple[bool, dict | None, int]:
         }
 
     try:
-        response = httpx.get(url, timeout=timeout)
+        response = httpx.get(url, headers=_auth(api_key), timeout=timeout)
     except httpx.TimeoutException:
         return False, failure("timeout"), latency()
     except httpx.HTTPError:
@@ -152,15 +162,15 @@ class ReachabilityMonitor:
         self.interval = interval
         self.timeout = timeout
         self._lock = threading.Lock()
-        self._target: tuple[str, str] | None = None
+        self._target: tuple[str, str, str] | None = None
         self._kick = False
         self._result: dict | None = None
         self._last_failure: dict | None = None
 
-    def set_target(self, endpoint: str, model: str) -> None:
+    def set_target(self, endpoint: str, model: str, api_key: str = "") -> None:
         with self._lock:
-            if self._target != (endpoint, model):
-                self._target = (endpoint, model)
+            if self._target != (endpoint, model, api_key):
+                self._target = (endpoint, model, api_key)
                 self._last_failure = None
                 self._result = None
                 self._kick = True
@@ -177,7 +187,7 @@ class ReachabilityMonitor:
             self._kick = False
         if target is None:
             return
-        reachable, failure, latency_ms = _check(target[0], self.timeout)
+        reachable, failure, latency_ms = _check(target[0], self.timeout, target[2])
         with self._lock:
             if self._target != target:
                 return  # The target changed while probing; the next probe reports the new one.

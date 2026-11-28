@@ -275,7 +275,7 @@ def configured_transcriber(model: str = "", override: str | None = None) -> Open
     return OpenAICompatibleTranscriber(
         active.endpoint if active is not None else os.environ.get("TRANSCRIPTION_API_URL", ""),
         ((active.model if active is not None else os.environ.get("TRANSCRIPTION_MODEL", "").strip()) if override is None else override.strip()) or model.strip(),
-        os.environ.get("TRANSCRIPTION_API_KEY", ""),
+        (active.api_key if active is not None and active.api_key else os.environ.get("TRANSCRIPTION_API_KEY", "")),
     )
 
 
