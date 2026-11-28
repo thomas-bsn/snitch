@@ -107,9 +107,12 @@ func testTranscriptionServer(t *testing.T, pool *pgxpool.Pool) {
 	if raw := h.adminCall(http.MethodGet, "/api/admin/transcription-settings", nil, http.StatusOK); bytes.Contains(raw, []byte(key)) || !bytes.Contains(raw, []byte(`"has_api_key":true`)) {
 		t.Fatalf("admin read: %s", raw)
 	}
-	// The saved key is used for the saved address only, never sent to another host.
+	// The saved key is used for the saved address only, never sent to another host; an empty key tests without one.
 	if p := probe(string(testBody)); p.Sample != "ok" {
 		t.Fatalf("probe with saved key: %+v", p)
+	}
+	if p := probe(`{"endpoint":"` + fake.URL + `","model":"fixture-model","api_key":""}`); p.Failure != "unauthorized" {
+		t.Fatalf("empty key fell back to the saved one: %+v", p)
 	}
 	other := httptest.NewServer(&fakeASR{models: listing("fixture-model"), key: key, sampleBody: `{"segments":[]}`})
 	defer other.Close()
@@ -138,10 +141,21 @@ func testTranscriptionServer(t *testing.T, pool *pgxpool.Pool) {
 		t.Fatalf("removed: %+v", removed)
 	}
 
-	// Disabling keeps no server and no key.
+	// A Worker with its own address is another host: it never receives the common server's key.
 	settings(`{"mode":"enabled","endpoint":"` + fake.URL + `","model":"fixture-model","language":"fr","api_key":"` + key + `"}`)
-	if disabled := settings(`{"mode":"disabled","endpoint":"","model":"","language":""}`); disabled.HasAPIKey {
-		t.Fatalf("disabled keeps a key: %+v", disabled)
+	var workerID string
+	if err := pool.QueryRow(ctx, `SELECT id FROM workers WHERE revoked_at IS NULL ORDER BY created_at LIMIT 1`).Scan(&workerID); err != nil {
+		t.Fatal(err)
+	}
+	h.adminCall(http.MethodPut, "/api/admin/workers/"+workerID+"/transcription/override", []byte(`{"endpoint_override":"http://other-host:8000"}`), http.StatusOK)
+	if got := workerConfig()["api_key"]; got != "" {
+		t.Fatalf("override worker got the central key: %v", got)
+	}
+	h.adminCall(http.MethodDelete, "/api/admin/workers/"+workerID+"/transcription/override", nil, http.StatusOK)
+
+	// Disabling sends the key to no Worker, but does not delete it silently.
+	if disabled := settings(`{"mode":"disabled","endpoint":"","model":"","language":""}`); !disabled.HasAPIKey {
+		t.Fatalf("disabling deleted the key: %+v", disabled)
 	}
 	if got := workerConfig()["api_key"]; got != "" {
 		t.Fatalf("disabled worker key: %v", got)

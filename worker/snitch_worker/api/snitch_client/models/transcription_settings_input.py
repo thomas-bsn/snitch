@@ -34,8 +34,9 @@ class TranscriptionSettingsInput:
                 tels quels, par exemple jw pour le javanais, haw, yue). Ignoré si mode vaut disabled.
             profile (TranscriptionPipeline | Unset):
             api_key (str | Unset): Clé bearer du serveur de transcription. Absente : la clé enregistrée est gardée. Vide :
-                elle est supprimée. Jamais renvoyée ; scellée au repos et transmise seulement aux Workers authentifiés
-                (invalid_transcription_api_key si elle contient un espace ou un caractère non imprimable).
+                elle est supprimée. Gardée quand la transcription est désactivée. Jamais renvoyée ; scellée au repos et
+                transmise seulement aux Workers authentifiés (invalid_transcription_api_key si elle contient un espace ou un
+                caractère non imprimable).
      """
 
     mode: TranscriptionSettingsInputMode

@@ -18,7 +18,7 @@ Snitch n’héberge pas le modèle de transcription et le Worker non plus : chaq
 
 Le test refuse les adresses link-local, multicast et non spécifiées, ne suit aucune redirection et ne renvoie aucun corps de réponse ; les adresses du réseau local et loopback sont admises, car le serveur est en général sur le LAN. `localhost` désigne le conteneur de Snitch, pas l’hôte : utiliser l’adresse locale de la machine du serveur. Ne publiez pas un serveur de transcription sans authentification sur Internet.
 
-La clé est chiffrée par la clé maître et jamais réaffichée ; un champ vide la garde, « Supprimer la clé enregistrée » la retire, désactiver la transcription la supprime. Elle part avec la configuration vers les seuls Workers authentifiés, qui la préfèrent à `TRANSCRIPTION_API_KEY`. Une nouvelle clé, une nouvelle adresse ou un nouveau modèle change la version de configuration : chaque Worker reteste avant de prendre un job, et les jobs en cours finissent avec la configuration active.
+La clé est chiffrée par la clé maître et jamais réaffichée ; un champ vide la garde, « Supprimer la clé enregistrée » la retire ; désactiver la transcription la garde sans l’envoyer. Elle part avec la configuration vers les seuls Workers authentifiés, qui la préfèrent à `TRANSCRIPTION_API_KEY`, sauf vers un Worker qui a sa propre adresse : un autre hôte ne reçoit jamais la clé du serveur commun. Dans l’assistant, enregistrer un modèle que le test n’a pas confirmé demande de cocher une confirmation. Une nouvelle clé, une nouvelle adresse ou un nouveau modèle change la version de configuration : chaque Worker reteste avant de prendre un job, et les jobs en cours finissent avec la configuration active.
 
 ## Configurer un fournisseur compatible
 

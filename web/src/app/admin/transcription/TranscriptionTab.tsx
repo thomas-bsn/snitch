@@ -369,9 +369,10 @@ export function TranscriptionTab() {
               type="url"
               maxLength={300}
               value={settings.endpoint ?? ""}
-              onChange={(event) =>
-                changeSettings({ endpoint: event.target.value })
-              }
+              onChange={(event) => {
+                changeSettings({ endpoint: event.target.value });
+                setServerTest(undefined);
+              }}
             />
             <ApiKeyField
               value={apiKey}
@@ -405,7 +406,7 @@ export function TranscriptionTab() {
           <ServerTestPanel
             endpoint={settings.endpoint ?? ""}
             model={config.model}
-            apiKey={removeKey ? "" : apiKey}
+            apiKey={removeKey ? null : apiKey}
             onResult={setServerTest}
           />
         )}

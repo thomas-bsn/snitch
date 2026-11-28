@@ -5702,7 +5702,7 @@ export interface components {
       /** @description Code de langue Whisper : l’un des 100 codes que Whisper accepte (liste fermée, codes de Whisper tels quels, par exemple jw pour le javanais, haw, yue). Ignoré si mode vaut disabled. */
       language: string;
       profile?: components["schemas"]["TranscriptionPipeline"];
-      /** @description Clé bearer du serveur de transcription. Absente : la clé enregistrée est gardée. Vide : elle est supprimée. Jamais renvoyée ; scellée au repos et transmise seulement aux Workers authentifiés (invalid_transcription_api_key si elle contient un espace ou un caractère non imprimable). */
+      /** @description Clé bearer du serveur de transcription. Absente : la clé enregistrée est gardée. Vide : elle est supprimée. Gardée quand la transcription est désactivée. Jamais renvoyée ; scellée au repos et transmise seulement aux Workers authentifiés (invalid_transcription_api_key si elle contient un espace ou un caractère non imprimable). */
       api_key?: string;
     };
     TranscriptionSettingsState: {
@@ -9806,7 +9806,7 @@ export interface components {
       endpoint: string;
       /** @description Modèle à essayer ; absent, seule la liste des modèles est lue. */
       model?: string;
-      /** @description Clé à essayer. Absente ou vide : la clé enregistrée, seulement si endpoint est l’adresse enregistrée. */
+      /** @description Clé à essayer. Absente : la clé enregistrée, seulement si endpoint est l’adresse enregistrée. Vide : aucune clé. */
       api_key?: string;
     };
     TranscriptionServerTest: {
@@ -13097,7 +13097,7 @@ export interface operations {
             version: string;
             test_requested: boolean;
             endpoint_override: string;
-            /** @description Clé bearer centrale du serveur de transcription, vide s’il n’y en a pas. Le Worker la préfère à TRANSCRIPTION_API_KEY et ne la journalise jamais. */
+            /** @description Clé bearer centrale du serveur de transcription, vide s’il n’y en a pas, si la transcription n’est pas activée ou si ce Worker a sa propre adresse. Le Worker la préfère à TRANSCRIPTION_API_KEY et ne la journalise jamais. */
             api_key: string;
           };
         };

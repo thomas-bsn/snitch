@@ -30,8 +30,9 @@ class GetWorkerTranscriptionConfigResponse200:
             version (str):
             test_requested (bool):
             endpoint_override (str):
-            api_key (str): Clé bearer centrale du serveur de transcription, vide s’il n’y en a pas. Le Worker la préfère à
-                TRANSCRIPTION_API_KEY et ne la journalise jamais.
+            api_key (str): Clé bearer centrale du serveur de transcription, vide s’il n’y en a pas, si la transcription
+                n’est pas activée ou si ce Worker a sa propre adresse. Le Worker la préfère à TRANSCRIPTION_API_KEY et ne la
+                journalise jamais.
      """
 
     mode: GetWorkerTranscriptionConfigResponse200Mode

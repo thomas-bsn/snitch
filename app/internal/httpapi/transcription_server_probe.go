@@ -105,7 +105,8 @@ func silentWAV() []byte {
 
 // probeTranscriptionServer checks, in order: the server answers, it lists its models (optional in the API), the
 // chosen model is among them, and a real transcription of a synthetic sample returns the contract the Worker needs.
-// A model the server does not list is never sent a sample, so a test never makes a server fetch weights.
+// A model a listing server does not have is never sent a sample, so the test does not make it fetch weights. A server
+// that lists nothing gets the sample for the model the Administrator typed: their explicit choice, not a guess.
 func probeTranscriptionServer(ctx context.Context, endpoint, model, apiKey string) transcriptionProbe {
 	base := strings.TrimRight(endpoint, "/")
 	out := transcriptionProbe{Models: []string{}, ModelStatus: "none", Sample: "skipped"}
@@ -205,8 +206,9 @@ func probeTranscriptionServer(ctx context.Context, endpoint, model, apiKey strin
 	return out
 }
 
-// testTranscriptionServer runs the probe on the address in the request. The saved key is used only when the request
-// names the saved address and brings no key of its own, so a stored key never leaves for another host.
+// testTranscriptionServer runs the probe on the address in the request. An absent key means the saved one, used only
+// when the request names the saved address, so a stored key never leaves for another host; an empty key means none,
+// as in a save.
 func (s *Server) testTranscriptionServer(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		Endpoint string  `json:"endpoint"`
@@ -230,7 +232,7 @@ func (s *Server) testTranscriptionServer(w http.ResponseWriter, r *http.Request)
 			return
 		}
 	}
-	if key == "" {
+	if input.APIKey == nil {
 		var saved string
 		err := s.Pool.QueryRow(r.Context(), `SELECT endpoint FROM transcription_settings WHERE id=true AND mode='enabled'`).Scan(&saved)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {

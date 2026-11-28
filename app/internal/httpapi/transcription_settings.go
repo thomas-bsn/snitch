@@ -130,8 +130,7 @@ func (s *Server) putTranscriptionSettings(w http.ResponseWriter, r *http.Request
 	}
 	if input.Mode == "disabled" {
 		input.Endpoint = ""
-		none := ""
-		input.APIKey = &none // No server, no secret kept for it.
+		input.APIKey = nil // The key is kept, never silently deleted; a disabled configuration sends it to no Worker.
 	}
 	tx, err := s.Pool.Begin(r.Context())
 	if err != nil {

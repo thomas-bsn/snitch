@@ -25,8 +25,8 @@ class TranscriptionServerTestInput:
         Attributes:
             endpoint (str):
             model (str | Unset): Modèle à essayer ; absent, seule la liste des modèles est lue.
-            api_key (str | Unset): Clé à essayer. Absente ou vide : la clé enregistrée, seulement si endpoint est l’adresse
-                enregistrée.
+            api_key (str | Unset): Clé à essayer. Absente : la clé enregistrée, seulement si endpoint est l’adresse
+                enregistrée. Vide : aucune clé.
      """
 
     endpoint: str

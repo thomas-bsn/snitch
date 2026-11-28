@@ -22,8 +22,8 @@ export function ServerTestPanel({
 }: {
   endpoint: string;
   model: string;
-  /** The key typed in the form; empty uses the saved one for the saved address. */
-  apiKey: string;
+  /** The key typed in the form; empty uses the saved one for the saved address, null tests without a key. */
+  apiKey: string | null;
   onResult: (result: ServerTest | undefined) => void;
 }) {
   const { t, error } = useI18n();
@@ -41,7 +41,11 @@ export function ServerTestPanel({
         body: {
           endpoint: endpoint.trim(),
           ...(model.trim() ? { model: model.trim() } : {}),
-          ...(apiKey.trim() ? { api_key: apiKey.trim() } : {}),
+          ...(apiKey === null
+            ? { api_key: "" }
+            : apiKey.trim()
+              ? { api_key: apiKey.trim() }
+              : {}),
         },
       });
       setResult(answer.data);
@@ -137,9 +141,9 @@ export function ApiKeyField({
 }: {
   value: string;
   onChange: (value: string) => void;
-  saved: boolean;
-  remove: boolean;
-  onRemoveChange: (remove: boolean) => void;
+  saved?: boolean;
+  remove?: boolean;
+  onRemoveChange?: (remove: boolean) => void;
 }) {
   const { t } = useI18n();
   const id = useId();
@@ -167,7 +171,7 @@ export function ApiKeyField({
           <input
             type="checkbox"
             checked={remove}
-            onChange={(event) => onRemoveChange(event.target.checked)}
+            onChange={(event) => onRemoveChange?.(event.target.checked)}
           />
           {t("transServer.keyRemove")}
         </label>

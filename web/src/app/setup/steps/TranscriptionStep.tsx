@@ -43,6 +43,7 @@ export function TranscriptionStep({
   const [language, setLanguage] = useState("");
   const [test, setTest] = useState<ServerTest>();
   const [testedModel, setTestedModel] = useState("");
+  const [untestedAccepted, setUntestedAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
 
@@ -158,13 +159,7 @@ export function TranscriptionStep({
               setTest(undefined);
             }}
           />
-          <ApiKeyField
-            value={apiKey}
-            onChange={setApiKey}
-            saved={false}
-            remove={false}
-            onRemoveChange={() => undefined}
-          />
+          <ApiKeyField value={apiKey} onChange={setApiKey} />
           <NetworkHelp />
           <ServerTestPanel
             endpoint={endpoint}
@@ -192,16 +187,28 @@ export function TranscriptionStep({
             onChange={setLanguage}
           />
           {!confirmed && model.trim() !== "" && (
-            <p className="text-sm text-mute">
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={untestedAccepted}
+                onChange={(event) => setUntestedAccepted(event.target.checked)}
+              />
               {t("transServer.untestedWarning")}
-            </p>
+            </label>
           )}
           {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
           <div className="flex flex-wrap gap-2">
             {skip}
             <button
               type="submit"
-              disabled={busy || !endpoint.trim() || !model.trim() || !language}
+              disabled={
+                busy ||
+                !endpoint.trim() ||
+                !model.trim() ||
+                !language ||
+                (!confirmed && !untestedAccepted)
+              }
               className={buttonClass("primary")}
             >
               {busy ? t("setup.saving") : t("setup.saveContinue")}

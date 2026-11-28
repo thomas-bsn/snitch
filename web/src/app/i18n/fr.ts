@@ -693,7 +693,7 @@ export const fr: Messages = {
     },
     listed: "{count} modèles listés par le serveur.",
     notListed:
-      "Ce serveur ne liste pas ses modèles : saisissez le nom de modèle qu’il attend.",
+      "Joignable, mais ce serveur ne liste pas ses modèles : la compatibilité n’est confirmée que lorsqu’un modèle transcrit l’échantillon. Saisissez le nom de modèle qu’il attend.",
     model: {
       listed: "Le modèle est listé par le serveur.",
       not_listed:
@@ -726,7 +726,7 @@ export const fr: Messages = {
       "Une clé est enregistrée. Laissez vide pour la garder, ou saisissez-en une nouvelle.",
     keyRemove: "Supprimer la clé enregistrée",
     untestedWarning:
-      "Le dernier test n’a pas confirmé ce modèle. Vous pouvez enregistrer quand même : les Workers le testent à nouveau avant tout job.",
+      "Enregistrer sans test réussi de ce modèle : les Workers le testent à nouveau avant tout job.",
     network: {
       title: "Aide réseau",
       localhost:

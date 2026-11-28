@@ -681,7 +681,7 @@ export const en = {
     },
     listed: "{count} models listed by the server.",
     notListed:
-      "This server does not list its models: type the model name it expects.",
+      "Reachable, but this server does not list its models: compatibility is not confirmed until a model transcribes the sample. Type the model name it expects.",
     model: {
       listed: "The model is listed by the server.",
       not_listed:
@@ -712,7 +712,7 @@ export const en = {
     keyKept: "A key is saved. Leave empty to keep it, or type a new one.",
     keyRemove: "Remove the saved key",
     untestedWarning:
-      "The last test did not confirm this model. You can save anyway: Workers test it again before any job.",
+      "Save without a successful test of this model: Workers test it again before any job.",
     network: {
       title: "Network help",
       localhost:
