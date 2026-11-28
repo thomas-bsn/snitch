@@ -270,6 +270,8 @@ export const errorsFr: Record<keyof typeof errorsEn, string> = {
     "Ces réglages de transcription ne sont pas valides.",
   invalid_transcription_settings:
     "Saisissez une URL Whisper/Speaches et un modèle valides, et choisissez une langue dans la liste.",
+  invalid_transcription_api_key:
+    "La clé d’API doit compter 1 à 500 caractères imprimables, sans espace.",
   invalid_transcription_config_status:
     "L'état de configuration du Worker est invalide.",
   stale_transcription_config:

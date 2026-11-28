@@ -256,6 +256,8 @@ export const errorsEn = {
   invalid_transcription_pipeline: "These transcription settings are not valid.",
   invalid_transcription_settings:
     "Enter a valid Whisper/Speaches URL and model, and choose a language from the list.",
+  invalid_transcription_api_key:
+    "The API key must be 1 to 500 printable characters, without spaces.",
   invalid_transcription_config_status:
     "The Worker configuration status is invalid.",
   stale_transcription_config:

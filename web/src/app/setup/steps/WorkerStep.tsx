@@ -18,8 +18,8 @@ export function WorkerStep({
   return (
     <div className="flex flex-col gap-5">
       <StepHeader
-        position={6}
-        total={9}
+        position={7}
+        total={10}
         title={t("setup.worker.title")}
         lead={t("setup.worker.lead")}
       />

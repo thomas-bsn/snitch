@@ -666,6 +666,108 @@ export const en = {
       attention: "Needs attention",
     },
   },
+  transServer: {
+    test: "Test the connection",
+    testing: "Testing…",
+    reachable: "Server reachable from Snitch ({ms} ms).",
+    failure: {
+      address_refused:
+        "Address refused: link-local, multicast and unspecified addresses are never tested.",
+      timeout:
+        "No answer within 5 s: check the address, the port and the firewall.",
+      connection:
+        "Connection failed: nothing answers at this address from Snitch.",
+      unauthorized: "The server refuses the key: enter the right one.",
+    },
+    listed: "{count} models listed by the server.",
+    notListed:
+      "This server does not list its models: type the model name it expects.",
+    model: {
+      listed: "The model is listed by the server.",
+      not_listed:
+        "The model is not on this server: download it there first (no sample was sent, so nothing is downloaded).",
+      unlisted_server:
+        "The server does not list its models: the sample below decides.",
+    },
+    sampleOk: "The model transcribed a one-second test sample ({ms} ms).",
+    sampleFailure: {
+      address_refused: "The sample was refused before sending.",
+      timeout:
+        "The model did not answer within 20 s. A first load can be slow: test again in a minute.",
+      connection: "The sample could not be sent.",
+      unauthorized: "The server refuses the key for transcription.",
+      http_status:
+        "The server answered HTTP {status} to the sample: this model does not transcribe here.",
+      invalid_response:
+        "The answer is not an OpenAI-compatible transcription (no segments).",
+    },
+    chooseModel:
+      "Choose a model, then test again to check that it really transcribes.",
+    model_field: "Model",
+    modelHint:
+      "An identifier the connected server offers. The list comes from the server; you can also type a name.",
+    key: "API key (optional)",
+    keyHint:
+      "Only if the server requires one. Stored encrypted, sent only to your Workers, never shown again.",
+    keyKept: "A key is saved. Leave empty to keep it, or type a new one.",
+    keyRemove: "Remove the saved key",
+    untestedWarning:
+      "The last test did not confirm this model. You can save anyway: Workers test it again before any job.",
+    network: {
+      title: "Network help",
+      localhost:
+        "localhost means the container itself: from Snitch or a Worker in Docker, it is not the host. Use the host's local address, for example http://192.168.1.20:8000.",
+      workers:
+        "Snitch tests from the server that runs it; each Worker tests the same address again (Workers table). A Worker can get its own address there.",
+      nas: "Run the transcription server on the PC with the graphics card rather than on the NAS. The NAS only needs to reach it on the local network.",
+      remote:
+        "Outside your local network, use HTTPS and a key. Never expose port 8000 to the Internet without authentication.",
+      roles:
+        "Server: Speaches or any compatible implementation. Model: an identifier offered by that server. Worker: calls the server for each job; its own voice models are managed in Voice processing.",
+    },
+    speaches: {
+      title: "Install Speaches",
+      lead: "Speaches is a reference OpenAI-compatible server, powered by faster-whisper; it does not run every speech recognition model. You run these commands yourself, on the machine you choose: Snitch never runs them.",
+      host: "Machine",
+      cpu: "Linux, Docker, CPU",
+      gpu: "Linux, Docker, NVIDIA GPU (CUDA)",
+      windows:
+        "On Windows, install WSL2 and Docker Desktop with the WSL2 back end, then run the commands in the Linux terminal:",
+      checks: "1. Check Docker, Compose, memory, disk and port 8000",
+      checksHint:
+        "Docker and Docker Compose must answer. Nothing must be printed after the disk usage: if a line appears, port 8000 is taken.",
+      gpuCheck: "2. Check that Docker sees the graphics card",
+      gpuCheckHint:
+        "Must list your GPU and its memory (VRAM). If it fails, install the NVIDIA Container Toolkit first.",
+      resources:
+        "Memory, VRAM and disk depend on the model, its precision, the runtime and the number of parallel jobs: there is no official minimum. Start with a small model and check the usage with the commands above.",
+      key: "3. Choose a key for the server",
+      keyHint:
+        "Type the key (nothing is shown), then Enter. It stays in this terminal only; enter the same key in the field below.",
+      run: "4. Start Speaches",
+      runHint:
+        "Port 8000, the downloaded models are kept in the hf-hub-cache Docker volume. To start it again later, set the key and run this command again.",
+      registry: "5. List the models Speaches can download",
+      registryHint:
+        "Pick a speech recognition model in the answer, then type MODEL_ID=its-identifier in the terminal.",
+      download: "6. Download the chosen model",
+      downloadHint:
+        "Only this model is downloaded, at your request. Snitch never downloads one.",
+      installed: "7. Check the installed models",
+      installedHint:
+        "The model must now be listed; this is the list the test below reads.",
+      stop: "Stop Speaches",
+      stopHint:
+        "The container is removed when stopped; the models stay in the volume.",
+      update: "Update Speaches",
+      updateHint:
+        "Pull the new image, stop the container, then start it again with command 4. The latest tags follow Speaches releases: pin a release tag to control updates.",
+      internet:
+        "Do not publish a transcription server without authentication on the Internet: keep it on the local network, or behind HTTPS with a key.",
+      sources:
+        "Commands from the official documentation, read in November 2026 (latest-cpu and latest-cuda images):",
+    },
+  },
   transAdmin: {
     configureBeforeWorker:
       "Set transcription here before adding your first Worker.",
@@ -1721,6 +1823,7 @@ export const en = {
       admin: "Super-administrator",
       discord: "Discord",
       semantic: "Semantic search",
+      transcription: "Transcription server",
       worker: "First Worker",
       huggingface: "Hugging Face token",
       import: "Import videos",
@@ -1737,6 +1840,7 @@ export const en = {
       semantic: "Administration, Semantic index",
       huggingface: "Administration, Voice processing",
       worker: "Administration, Workers",
+      transcription: "Administration, Transcription",
       import: "the Import page",
     },
     back: "Back",
@@ -1807,6 +1911,24 @@ export const en = {
         "The embeddings service is part of the deployment, but its model is chosen in the deployment variables. To enable it, set the model, make it available, then restart the application.",
       howToHint:
         "Replace the model with the one you prefer. You can also do this later.",
+    },
+    transcription: {
+      title: "Transcription server (optional)",
+      lead: "Snitch does not host the transcription model: each Worker calls a compatible server. Choose it now, or later in Administration, Transcription.",
+      choice: "Your transcription server",
+      existing: "Use an existing server",
+      existingHint:
+        "Recommended if you already run Speaches or another OpenAI-compatible server.",
+      install: "Install my transcription server",
+      installHint: "A guide for Speaches, with commands you run yourself.",
+      later: "Configure later",
+      laterHint:
+        "Nothing is installed or faked: transcription stays not configured until you choose a server.",
+      address: "Server address",
+      addressHint:
+        "Base URL, for example http://192.168.1.20:8000. Snitch adds /v1/….",
+      configured:
+        "A transcription server is already configured: {endpoint}, model {model}. It is kept; change it in Administration, Transcription.",
     },
     worker: {
       title: "Create your first Worker",
