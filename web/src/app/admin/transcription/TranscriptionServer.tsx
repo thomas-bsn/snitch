@@ -279,7 +279,7 @@ export function SpeachesGuide() {
       <p className="text-sm">
         {t("transServer.speaches.windows")}{" "}
         <a
-          className="inline-flex min-h-11 items-center text-accent-ink underline"
+          className="inline-flex min-h-11 min-w-11 items-center text-accent-ink underline"
           href="https://learn.microsoft.com/windows/wsl/install"
           target="_blank"
           rel="noreferrer"
@@ -288,7 +288,7 @@ export function SpeachesGuide() {
         </a>
         {" · "}
         <a
-          className="inline-flex min-h-11 items-center text-accent-ink underline"
+          className="inline-flex min-h-11 min-w-11 items-center text-accent-ink underline"
           href="https://docs.docker.com/desktop/features/wsl/"
           target="_blank"
           rel="noreferrer"
@@ -299,7 +299,7 @@ export function SpeachesGuide() {
           <>
             {" · "}
             <a
-              className="inline-flex min-h-11 items-center text-accent-ink underline"
+              className="inline-flex min-h-11 min-w-11 items-center text-accent-ink underline"
               href="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html"
               target="_blank"
               rel="noreferrer"
@@ -325,7 +325,7 @@ export function SpeachesGuide() {
       <p className="text-sm">
         {t("transServer.speaches.sources")}{" "}
         <a
-          className="inline-flex min-h-11 items-center text-accent-ink underline"
+          className="inline-flex min-h-11 min-w-11 items-center text-accent-ink underline"
           href="https://speaches.ai/installation/"
           target="_blank"
           rel="noreferrer"
@@ -334,7 +334,7 @@ export function SpeachesGuide() {
         </a>
         {" · "}
         <a
-          className="inline-flex min-h-11 items-center text-accent-ink underline"
+          className="inline-flex min-h-11 min-w-11 items-center text-accent-ink underline"
           href="https://speaches.ai/usage/model-discovery/"
           target="_blank"
           rel="noreferrer"
