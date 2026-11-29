@@ -125,7 +125,7 @@ export function TranscriptionStep({
           {t("setup.transcription.choice")}
         </legend>
         {(["existing", "install", "later"] as const).map((option) => (
-          <label key={option} className="flex items-start gap-2">
+          <label key={option} className="flex min-h-11 items-start gap-2">
             <input
               type="radio"
               name={name}
@@ -187,7 +187,7 @@ export function TranscriptionStep({
             onChange={setLanguage}
           />
           {!confirmed && model.trim() !== "" && (
-            <label className="flex items-start gap-2 text-sm">
+            <label className="flex min-h-11 items-start gap-2 text-sm">
               <input
                 type="checkbox"
                 className="mt-1"

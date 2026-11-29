@@ -167,7 +167,7 @@ export function ApiKeyField({
         {saved ? t("transServer.keyKept") : t("transServer.keyHint")}
       </p>
       {saved && (
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-h-11 items-center gap-2 text-sm">
           <input
             type="checkbox"
             checked={remove}
@@ -257,7 +257,7 @@ export function SpeachesGuide() {
         <legend className="mb-1 font-medium">
           {t("transServer.speaches.host")}
         </legend>
-        <label className="flex items-center gap-2">
+        <label className="flex min-h-11 items-center gap-2">
           <input
             type="radio"
             name={name}
@@ -266,7 +266,7 @@ export function SpeachesGuide() {
           />
           {t("transServer.speaches.cpu")}
         </label>
-        <label className="flex items-center gap-2">
+        <label className="flex min-h-11 items-center gap-2">
           <input
             type="radio"
             name={name}
@@ -279,7 +279,7 @@ export function SpeachesGuide() {
       <p className="text-sm">
         {t("transServer.speaches.windows")}{" "}
         <a
-          className="text-accent-ink underline"
+          className="inline-flex min-h-11 items-center text-accent-ink underline"
           href="https://learn.microsoft.com/windows/wsl/install"
           target="_blank"
           rel="noreferrer"
@@ -288,7 +288,7 @@ export function SpeachesGuide() {
         </a>
         {" · "}
         <a
-          className="text-accent-ink underline"
+          className="inline-flex min-h-11 items-center text-accent-ink underline"
           href="https://docs.docker.com/desktop/features/wsl/"
           target="_blank"
           rel="noreferrer"
@@ -299,7 +299,7 @@ export function SpeachesGuide() {
           <>
             {" · "}
             <a
-              className="text-accent-ink underline"
+              className="inline-flex min-h-11 items-center text-accent-ink underline"
               href="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html"
               target="_blank"
               rel="noreferrer"
@@ -325,7 +325,7 @@ export function SpeachesGuide() {
       <p className="text-sm">
         {t("transServer.speaches.sources")}{" "}
         <a
-          className="text-accent-ink underline"
+          className="inline-flex min-h-11 items-center text-accent-ink underline"
           href="https://speaches.ai/installation/"
           target="_blank"
           rel="noreferrer"
@@ -334,7 +334,7 @@ export function SpeachesGuide() {
         </a>
         {" · "}
         <a
-          className="text-accent-ink underline"
+          className="inline-flex min-h-11 items-center text-accent-ink underline"
           href="https://speaches.ai/usage/model-discovery/"
           target="_blank"
           rel="noreferrer"
