@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useId, useState, type FormEvent } from "react";
 import type { components } from "../../../api.gen";
 import { api, errorCode, mutation } from "../../api/client";
 import { useLoaded } from "../../api/loaded";
@@ -9,6 +9,14 @@ import { Modal } from "../../components/Modal";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session";
 import { fetchWorkers, type Worker } from "../workers/workersApi";
+import {
+  ApiKeyField,
+  ModelOptions,
+  NetworkHelp,
+  ServerTestPanel,
+  SpeachesGuide,
+  type ServerTest,
+} from "./TranscriptionServer";
 import { WhisperLanguageField } from "./WhisperLanguageField";
 
 type Pipeline = components["schemas"]["TranscriptionPipeline"];
@@ -59,6 +67,10 @@ export function TranscriptionTab() {
   const [settingsDraft, setSettingsDraft] = useState<Partial<Settings>>();
   const [busy, setBusy] = useState(false);
   const [testingWorker, setTestingWorker] = useState<string | null>(null);
+  const [apiKey, setApiKey] = useState("");
+  const [removeKey, setRemoveKey] = useState(false);
+  const [serverTest, setServerTest] = useState<ServerTest>();
+  const modelsId = useId();
   const read = useCallback(() => reload(), [reload]);
 
   if (state.status === "loading")
@@ -101,6 +113,12 @@ export function TranscriptionTab() {
           model: config.model,
           language: config.language,
           profile: settings.mode === "disabled" ? undefined : config,
+          // Absent keeps the saved key; empty removes it (#285).
+          ...(removeKey
+            ? { api_key: "" }
+            : apiKey.trim()
+              ? { api_key: apiKey.trim() }
+              : {}),
         },
       });
       if (saved.error) {
@@ -109,6 +127,8 @@ export function TranscriptionTab() {
       }
       setDraft(undefined);
       setSettingsDraft(undefined);
+      setApiKey("");
+      setRemoveKey(false);
       setNotice(true);
       read();
     } catch {
@@ -342,16 +362,30 @@ export function TranscriptionTab() {
           </select>
         </label>
         {settings.mode !== "disabled" && (
-          <Field
-            label={t("transAdmin.endpoint")}
-            required
-            type="url"
-            maxLength={300}
-            value={settings.endpoint ?? ""}
-            onChange={(event) =>
-              changeSettings({ endpoint: event.target.value })
-            }
-          />
+          <>
+            <Field
+              label={t("transAdmin.endpoint")}
+              required
+              type="url"
+              maxLength={300}
+              value={settings.endpoint ?? ""}
+              onChange={(event) => {
+                changeSettings({ endpoint: event.target.value });
+                setServerTest(undefined);
+              }}
+            />
+            <ApiKeyField
+              value={apiKey}
+              onChange={(value) => {
+                setApiKey(value);
+                setNotice(false);
+              }}
+              saved={state.value.settings.has_api_key}
+              remove={removeKey}
+              onRemoveChange={setRemoveKey}
+            />
+            <NetworkHelp />
+          </>
         )}
         <p className="text-mute">
           {t("transAdmin.version", {
@@ -360,11 +394,22 @@ export function TranscriptionTab() {
         </p>
         <Field
           label={t("transAdmin.model")}
+          hint={t("transServer.modelHint")}
           required={settings.mode !== "disabled"}
           maxLength={100}
+          list={modelsId}
           value={config.model}
           onChange={(event) => change({ model: event.target.value })}
         />
+        <ModelOptions id={modelsId} models={serverTest?.models ?? []} />
+        {settings.mode !== "disabled" && (
+          <ServerTestPanel
+            endpoint={settings.endpoint ?? ""}
+            model={config.model}
+            apiKey={removeKey ? null : apiKey}
+            onResult={setServerTest}
+          />
+        )}
         <WhisperLanguageField
           label={t("transAdmin.language")}
           required={settings.mode !== "disabled"}
@@ -429,6 +474,16 @@ export function TranscriptionTab() {
             </div>
           )}
         </details>
+        {settings.mode !== "disabled" && (
+          <details className="rounded-lg border border-line p-4">
+            <summary className="cursor-pointer font-medium">
+              {t("setup.transcription.install")}
+            </summary>
+            <div className="mt-3">
+              <SpeachesGuide />
+            </div>
+          </details>
+        )}
         {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
         {notice && <StatusNotice>{t("transAdmin.saved")}</StatusNotice>}
         <div>

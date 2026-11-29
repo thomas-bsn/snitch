@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { startFakeAsr } from "./fake-asr";
 
 // The guided installation, from the installation code to the summary, then the banner that
 // resumes it. The instance is brand new: nothing is prepared through the API, every step
@@ -113,7 +114,7 @@ test.describe.serial("assistant d'installation", () => {
     ).toBeVisible();
     await expect(page).toHaveURL(/\/setup$/);
     const steps = page.getByRole("list", { name: "Setup steps" });
-    await expect(steps.getByRole("listitem")).toHaveCount(9);
+    await expect(steps.getByRole("listitem")).toHaveCount(10);
     await expect(steps.getByRole("listitem").nth(3)).toHaveAttribute(
       "aria-current",
       "step",
@@ -173,6 +174,30 @@ test.describe.serial("assistant d'installation", () => {
 
     // Skipping is always possible.
     await page.getByRole("button", { name: "Skip for now" }).click();
+
+    // The transcription server, before the first Worker: an existing server, a Speaches guide, or later.
+    await expect(
+      page.getByRole("heading", { name: "Transcription server (optional)" }),
+    ).toBeVisible();
+    const asr = await startFakeAsr(["fixture/whisper-small"]);
+    await page.getByLabel("Server address").fill(asr.url);
+    await page
+      .getByLabel("Model", { exact: true })
+      .fill("fixture/whisper-small");
+    await page.getByRole("button", { name: "Test the connection" }).click();
+    await expect(
+      page.getByText("The model transcribed a one-second test sample"),
+    ).toBeVisible();
+    await asr.close();
+    await page.getByLabel("Install my transcription server").check();
+    await expect(
+      page.getByRole("heading", { name: "Install Speaches" }),
+    ).toBeVisible();
+    await expectNoViolations(page);
+    // Later saves nothing: no fake server, the Worker step still works.
+    await page.getByLabel("Configure later").check();
+    await expect(page.getByLabel("Server address")).toHaveCount(0);
+    await page.getByRole("button", { name: "Skip for now" }).click();
     await expect(
       page.getByRole("heading", { name: "Create your first Worker" }),
     ).toBeVisible();
@@ -186,7 +211,7 @@ test.describe.serial("assistant d'installation", () => {
     await expect(page.getByLabel("Whisper server address")).toHaveValue("");
     await page.getByRole("button", { name: "Back", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Semantic search" }),
+      page.getByRole("heading", { name: "Transcription server (optional)" }),
     ).toBeVisible();
     await page
       .getByRole("list", { name: "Setup steps" })
@@ -256,6 +281,9 @@ test.describe.serial("assistant d'installation", () => {
       "Finish it in Administration, Semantic index",
     );
     await expect(row("Import videos")).toContainText("Skipped");
+    await expect(row("Transcription server")).toContainText(
+      "Finish it in Administration, Transcription",
+    );
     await expectNoViolations(page);
 
     // Nothing started by itself: no task was queued and the library is empty.

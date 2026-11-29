@@ -8,6 +8,18 @@ Dans la bibliothèque, l’administrateur peut prévisualiser un lot avec les fi
 
 Le panneau **Vocabulaire de transcription** permet d’ajouter, modifier, activer, désactiver ou supprimer un terme, ses variantes et sa graphie préférée. La version de l’ensemble actif est incluse dans chaque tâche de transcription. Les termes et variantes sont envoyés dans le champ `prompt` du fournisseur compatible lorsqu’il accepte ce champ. Modifier le vocabulaire ne lance pas un scan général : l’administrateur planifie une transcription ciblée depuis le clip concerné. La transcription précédente reste visible pendant l’attente et le traitement, puis est remplacée seulement après le succès de la nouvelle tâche. Les autres étapes et les métadonnées du clip ne sont pas invalidées.
 
+## Choisir le serveur de transcription
+
+Snitch n’héberge pas le modèle de transcription et le Worker non plus : chaque Worker appelle un serveur compatible OpenAI. Le serveur se choisit dans l’étape facultative « Serveur de transcription » de l’assistant, avant le premier Worker, ou dans **Administration → Transcription** ([ADR 0068](adr/0068-serveur-de-transcription-teste-par-snitch.md)).
+
+- **Serveur existant** : adresse de base, clé facultative, puis **Tester la connexion**. Snitch appelle `GET /v1/models` (5 s), affiche les modèles que le serveur liste (ou dit qu’il n’en liste pas), puis envoie une seconde de silence synthétique à `POST /v1/audio/transcriptions` pour le modèle choisi (20 s). Joignable, modèle listé et modèle qui transcrit sont trois lignes distinctes. Un modèle absent de la liste du serveur ne reçoit jamais d’échantillon : le test ne provoque aucun téléchargement. Le champ modèle propose la liste du serveur et accepte un nom saisi.
+- **Installer Speaches** : un guide de référence (Speaches, alimenté par faster-whisper) avec les commandes officielles copiables pour Linux/Docker CPU ou GPU NVIDIA, les vérifications (Docker, Compose, mémoire, disque, port 8000, GPU), la clé passée par variable (`API_KEY`), le téléchargement explicite d’un modèle, l’arrêt et la mise à jour. Vous les exécutez sur la machine de votre choix ; Snitch n’exécute rien. Le serveur lancé, son adresse passe par le même test.
+- **Plus tard** : rien n’est enregistré ; la transcription reste « non configurée ».
+
+Le test refuse les adresses link-local, multicast et non spécifiées, ne suit aucune redirection et ne renvoie aucun corps de réponse ; les adresses du réseau local et loopback sont admises, car le serveur est en général sur le LAN. `localhost` désigne le conteneur de Snitch, pas l’hôte : utiliser l’adresse locale de la machine du serveur. Ne publiez pas un serveur de transcription sans authentification sur Internet.
+
+La clé est chiffrée par la clé maître et jamais réaffichée ; un champ vide la garde, « Supprimer la clé enregistrée » la retire ; désactiver la transcription la garde sans l’envoyer. Elle part avec la configuration vers les seuls Workers authentifiés, qui la préfèrent à `TRANSCRIPTION_API_KEY`, sauf vers un Worker qui a sa propre adresse : un autre hôte ne reçoit jamais la clé du serveur commun. Dans l’assistant, enregistrer un modèle que le test n’a pas confirmé demande de cocher une confirmation. Une nouvelle clé, une nouvelle adresse ou un nouveau modèle change la version de configuration : chaque Worker reteste avant de prendre un job, et les jobs en cours finissent avec la configuration active.
+
 ## Configurer un fournisseur compatible
 
 Le dépôt ne choisit ni ne télécharge un modèle définitif. Le worker accepte un endpoint compatible avec `POST /v1/audio/transcriptions`, par exemple un serveur local qui implémente ce protocole. Configurer dans l’environnement du conteneur :

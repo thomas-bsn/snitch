@@ -29,8 +29,8 @@ export function HuggingFaceStep({ onDone, skip }: StepProps) {
 
   const header = (
     <StepHeader
-      position={7}
-      total={9}
+      position={8}
+      total={10}
       title={t("setup.huggingface.title")}
       lead={t("setup.huggingface.lead")}
     />

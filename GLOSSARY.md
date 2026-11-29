@@ -117,6 +117,8 @@ _Avoid_ : Dernière transcription (qui ne précise pas laquelle est publiée).
 
 **Configuration de transcription** : Les réglages définis dans Snitch pour produire les transcriptions de la bibliothèque : serveur, modèle et langue. Elle peut exister avant tout Worker.
 
+**Serveur de transcription** : Le service externe, compatible avec l'API de transcription d'OpenAI, que les Workers appellent pour transcrire ; Speaches en est une installation de référence. Snitch ne l'héberge pas et ne gère pas ses modèles : le modèle est un identifiant proposé par ce serveur.
+
 **Adresse de transcription propre au Worker** : Une adresse de serveur de transcription choisie pour un Worker lorsque l'adresse commune n'est pas accessible depuis sa machine. Elle ne change ni le modèle ni la langue de la bibliothèque.
 
 **Configuration de transcription active** : La version des réglages qu'un Worker a testée et utilise pour les nouveaux travaux. Une version demandée peut être différente tant que sa validation n'a pas réussi.

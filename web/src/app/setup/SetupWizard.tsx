@@ -18,6 +18,7 @@ import { HuggingFaceStep } from "./steps/HuggingFaceStep";
 import { ImportStep } from "./steps/ImportStep";
 import { SemanticStep } from "./steps/SemanticStep";
 import { SummaryStep } from "./steps/SummaryStep";
+import { TranscriptionStep } from "./steps/TranscriptionStep";
 import { WorkerStep } from "./steps/WorkerStep";
 import {
   OPTIONAL_STEPS,
@@ -184,7 +185,7 @@ export function SetupWizard() {
           <div data-active-step className="flex max-w-xl flex-col gap-5">
             <StepHeader
               position={STEP_IDS.indexOf(step) + 1}
-              total={9}
+              total={10}
               title={t(STEP_LABELS[step])}
             />
             <p>{t("setup.completed")}</p>
@@ -199,7 +200,7 @@ export function SetupWizard() {
         )}
         {progress && step === "location" && (
           <div data-active-step className="flex max-w-xl flex-col gap-5">
-            <StepHeader position={3} total={9} title={t("metadata.title")} />
+            <StepHeader position={3} total={10} title={t("metadata.title")} />
             <MetadataSettings onSaved={() => void leave("location", "done")} />
             {skip("location")}
           </div>
@@ -226,6 +227,17 @@ export function SetupWizard() {
             />
           </div>
         )}
+        {progress && visited.has("transcription") && (
+          <div
+            hidden={step !== "transcription"}
+            data-active-step={step === "transcription" ? "" : undefined}
+          >
+            <TranscriptionStep
+              onDone={() => leave("transcription", "done")}
+              skip={skip("transcription")}
+            />
+          </div>
+        )}
         {progress && visited.has("worker") && (
           <div
             hidden={step !== "worker"}
@@ -234,8 +246,8 @@ export function SetupWizard() {
             {stepState(progress, "worker") === "done" ? (
               <div className="flex max-w-xl flex-col gap-5">
                 <StepHeader
-                  position={6}
-                  total={9}
+                  position={7}
+                  total={10}
                   title={t("setup.worker.title")}
                 />
                 <p>{t("setup.completed")}</p>

@@ -39,7 +39,7 @@ export function DiscordStep({ onDone, skip }: StepProps) {
   const header = (
     <StepHeader
       position={4}
-      total={9}
+      total={10}
       title={t("setup.discord.title")}
       lead={t("setup.discord.lead")}
     />

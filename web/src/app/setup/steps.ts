@@ -8,6 +8,7 @@ export const STEP_IDS = [
   "location",
   "discord",
   "semantic",
+  "transcription",
   "worker",
   "huggingface",
   "import",
@@ -22,13 +23,14 @@ export const STEP_LABELS: Record<StepId, MessageKey> = {
   location: "metadata.title",
   discord: "setup.steps.discord",
   semantic: "setup.steps.semantic",
+  transcription: "setup.steps.transcription",
   worker: "setup.steps.worker",
   huggingface: "setup.steps.huggingface",
   import: "setup.steps.import",
   summary: "setup.steps.summary",
 };
 
-/** The four optional steps, with the name the server keeps their progress under and where to finish them. */
+/** The optional steps, with the name the server keeps their progress under and where to finish them. */
 export const OPTIONAL_STEPS: {
   id: StepId;
   server: SetupStep;
@@ -52,6 +54,12 @@ export const OPTIONAL_STEPS: {
     server: "semantic_search",
     where: "/admin/semantic",
     whereLabel: "setup.where.semantic",
+  },
+  {
+    id: "transcription",
+    server: "transcription",
+    where: "/admin/transcription",
+    whereLabel: "setup.where.transcription",
   },
   {
     id: "worker",

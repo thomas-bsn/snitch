@@ -283,6 +283,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PUT /api/admin/transcription-pipeline", s.protected(true, http.HandlerFunc(s.putTranscriptionPipeline)))
 	mux.Handle("GET /api/admin/transcription-settings", s.protected(true, http.HandlerFunc(s.getTranscriptionSettings)))
 	mux.Handle("PUT /api/admin/transcription-settings", s.protected(true, http.HandlerFunc(s.putTranscriptionSettings)))
+	mux.Handle("POST /api/admin/transcription-settings/test", s.protected(true, http.HandlerFunc(s.testTranscriptionServer)))
 	mux.Handle("POST /api/admin/workers/{id}/transcription-test", s.protected(true, http.HandlerFunc(s.requestWorkerTranscriptionTest)))
 	mux.Handle("POST /api/admin/vocabulary", s.protected(true, http.HandlerFunc(s.createVocabulary)))
 	mux.Handle("PUT /api/admin/vocabulary/{id}", s.protected(true, http.HandlerFunc(s.updateVocabulary)))

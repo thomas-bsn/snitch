@@ -487,6 +487,12 @@ from .transcription_pipeline_provider import TranscriptionPipelineProvider
 from .transcription_pipeline_state import TranscriptionPipelineState
 from .transcription_pipeline_vad import TranscriptionPipelineVad
 from .transcription_pipeline_vad_mode import TranscriptionPipelineVadMode
+from .transcription_server_test import TranscriptionServerTest
+from .transcription_server_test_failure import TranscriptionServerTestFailure
+from .transcription_server_test_input import TranscriptionServerTestInput
+from .transcription_server_test_model_status import TranscriptionServerTestModelStatus
+from .transcription_server_test_sample import TranscriptionServerTestSample
+from .transcription_server_test_sample_failure import TranscriptionServerTestSampleFailure
 from .transcription_settings_input import TranscriptionSettingsInput
 from .transcription_settings_input_mode import TranscriptionSettingsInputMode
 from .transcription_settings_state import TranscriptionSettingsState
@@ -1255,6 +1261,12 @@ __all__ = (
     "TranscriptionPipelineState",
     "TranscriptionPipelineVad",
     "TranscriptionPipelineVadMode",
+    "TranscriptionServerTest",
+    "TranscriptionServerTestFailure",
+    "TranscriptionServerTestInput",
+    "TranscriptionServerTestModelStatus",
+    "TranscriptionServerTestSample",
+    "TranscriptionServerTestSampleFailure",
     "TranscriptionSettingsInput",
     "TranscriptionSettingsInputMode",
     "TranscriptionSettingsState",

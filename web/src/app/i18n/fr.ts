@@ -678,6 +678,111 @@ export const fr: Messages = {
       attention: "À vérifier",
     },
   },
+  transServer: {
+    test: "Tester la connexion",
+    testing: "Test en cours…",
+    reachable: "Serveur joignable depuis Snitch ({ms} ms).",
+    failure: {
+      address_refused:
+        "Adresse refusée : les adresses link-local, multicast et non spécifiées ne sont jamais testées.",
+      timeout:
+        "Aucune réponse en 5 s : vérifiez l’adresse, le port et le pare-feu.",
+      connection:
+        "Connexion impossible : rien ne répond à cette adresse depuis Snitch.",
+      unauthorized: "Le serveur refuse la clé : saisissez la bonne.",
+    },
+    listed: "{count} modèles listés par le serveur.",
+    notListed:
+      "Joignable, mais ce serveur ne liste pas ses modèles : la compatibilité n’est confirmée que lorsqu’un modèle transcrit l’échantillon. Saisissez le nom de modèle qu’il attend.",
+    model: {
+      listed: "Le modèle est listé par le serveur.",
+      not_listed:
+        "Le modèle n’est pas sur ce serveur : téléchargez-le d’abord sur le serveur (aucun échantillon envoyé, donc rien n’est téléchargé).",
+      unlisted_server:
+        "Le serveur ne liste pas ses modèles : l’échantillon ci-dessous tranche.",
+    },
+    sampleOk:
+      "Le modèle a transcrit un échantillon de test d’une seconde ({ms} ms).",
+    sampleFailure: {
+      address_refused: "L’échantillon a été refusé avant l’envoi.",
+      timeout:
+        "Le modèle n’a pas répondu en 20 s. Un premier chargement peut être lent : retestez dans une minute.",
+      connection: "L’échantillon n’a pas pu être envoyé.",
+      unauthorized: "Le serveur refuse la clé pour la transcription.",
+      http_status:
+        "Le serveur a répondu HTTP {status} à l’échantillon : ce modèle ne transcrit pas ici.",
+      invalid_response:
+        "La réponse n’est pas une transcription compatible OpenAI (pas de segments).",
+    },
+    chooseModel:
+      "Choisissez un modèle, puis retestez pour vérifier qu’il transcrit vraiment.",
+    model_field: "Modèle",
+    modelHint:
+      "Un identifiant proposé par le serveur connecté. La liste vient du serveur ; vous pouvez aussi saisir un nom.",
+    key: "Clé d’API (facultative)",
+    keyHint:
+      "Seulement si le serveur en exige une. Chiffrée, transmise uniquement à vos Workers, jamais réaffichée.",
+    keyKept:
+      "Une clé est enregistrée. Laissez vide pour la garder, ou saisissez-en une nouvelle.",
+    keyRemove: "Supprimer la clé enregistrée",
+    untestedWarning:
+      "Enregistrer sans test réussi de ce modèle : les Workers le testent à nouveau avant tout job.",
+    network: {
+      title: "Aide réseau",
+      localhost:
+        "localhost désigne le conteneur lui-même : depuis Snitch ou un Worker dans Docker, ce n’est pas l’hôte. Utilisez l’adresse locale de l’hôte, par exemple http://192.168.1.20:8000.",
+      workers:
+        "Snitch teste depuis le serveur qui l’héberge ; chaque Worker reteste la même adresse (tableau des Workers). Un Worker peut y recevoir sa propre adresse.",
+      nas: "Lancez le serveur de transcription sur le PC équipé de la carte graphique plutôt que sur le NAS. Le NAS doit seulement le joindre sur le réseau local.",
+      remote:
+        "Hors de votre réseau local, utilisez HTTPS et une clé. N’exposez jamais le port 8000 sur Internet sans authentification.",
+      roles:
+        "Serveur : Speaches ou toute implémentation compatible. Modèle : un identifiant proposé par ce serveur. Worker : appelle le serveur pour chaque job ; ses propres modèles vocaux se gèrent dans Traitement vocal.",
+    },
+    speaches: {
+      title: "Installer Speaches",
+      lead: "Speaches est un serveur de référence compatible OpenAI, alimenté par faster-whisper ; il ne fait pas tourner tous les modèles de reconnaissance vocale. Vous exécutez ces commandes vous-même, sur la machine de votre choix : Snitch ne les exécute jamais.",
+      host: "Machine",
+      cpu: "Linux, Docker, CPU",
+      gpu: "Linux, Docker, GPU NVIDIA (CUDA)",
+      windows:
+        "Sous Windows, installez WSL2 et Docker Desktop avec le moteur WSL2, puis lancez les commandes dans le terminal Linux :",
+      checks:
+        "1. Vérifier Docker, Compose, la mémoire, le disque et le port 8000",
+      checksHint:
+        "Docker et Docker Compose doivent répondre. Rien ne doit s’afficher après l’occupation du disque : si une ligne apparaît, le port 8000 est pris.",
+      gpuCheck: "2. Vérifier que Docker voit la carte graphique",
+      gpuCheckHint:
+        "Doit lister votre GPU et sa mémoire (VRAM). En cas d’échec, installez d’abord le NVIDIA Container Toolkit.",
+      resources:
+        "Mémoire, VRAM et disque dépendent du modèle, de sa précision, du runtime et du nombre de jobs en parallèle : il n’existe pas de minimum officiel. Commencez par un petit modèle et vérifiez l’occupation avec les commandes ci-dessus.",
+      key: "3. Choisir une clé pour le serveur",
+      keyHint:
+        "Tapez la clé (rien ne s’affiche), puis Entrée. Elle reste dans ce terminal ; saisissez la même clé dans le champ ci-dessous.",
+      run: "4. Démarrer Speaches",
+      runHint:
+        "Port 8000 ; les modèles téléchargés restent dans le volume Docker hf-hub-cache. Pour le relancer plus tard, définissez la clé et relancez cette commande.",
+      registry: "5. Lister les modèles que Speaches peut télécharger",
+      registryHint:
+        "Choisissez un modèle de reconnaissance vocale dans la réponse, puis tapez MODEL_ID=son-identifiant dans le terminal.",
+      download: "6. Télécharger le modèle choisi",
+      downloadHint:
+        "Seul ce modèle est téléchargé, à votre demande. Snitch n’en télécharge jamais.",
+      installed: "7. Vérifier les modèles installés",
+      installedHint:
+        "Le modèle doit maintenant être listé ; c’est la liste que lit le test ci-dessous.",
+      stop: "Arrêter Speaches",
+      stopHint:
+        "Le conteneur est supprimé à l’arrêt ; les modèles restent dans le volume.",
+      update: "Mettre à jour Speaches",
+      updateHint:
+        "Récupérez la nouvelle image, arrêtez le conteneur, puis relancez-le avec la commande 4. Les tags latest suivent les versions de Speaches : épinglez un tag de version pour maîtriser les mises à jour.",
+      internet:
+        "Ne publiez pas un serveur de transcription sans authentification sur Internet : gardez-le sur le réseau local, ou derrière HTTPS avec une clé.",
+      sources:
+        "Commandes tirées de la documentation officielle, lue en novembre 2026 (images latest-cpu et latest-cuda) :",
+    },
+  },
   transAdmin: {
     configureBeforeWorker:
       "Réglez la transcription ici avant d'ajouter votre premier Worker.",
@@ -1751,6 +1856,7 @@ export const fr: Messages = {
       admin: "Super-administrateur",
       discord: "Discord",
       semantic: "Recherche sémantique",
+      transcription: "Serveur de transcription",
       worker: "Premier Worker",
       huggingface: "Token Hugging Face",
       import: "Import de vidéos",
@@ -1767,6 +1873,7 @@ export const fr: Messages = {
       semantic: "Administration, Index sémantique",
       huggingface: "Administration, Traitement vocal",
       worker: "Administration, Workers",
+      transcription: "Administration, Transcription",
       import: "la page Importer",
     },
     back: "Retour",
@@ -1839,6 +1946,25 @@ export const fr: Messages = {
         "Le service d’embeddings fait partie du déploiement, mais son modèle se choisit dans les variables du déploiement. Pour l’activer, indiquez le modèle, rendez-le disponible, puis redémarrez l’application.",
       howToHint:
         "Remplacez le modèle par celui de votre choix. Vous pouvez aussi le faire plus tard.",
+    },
+    transcription: {
+      title: "Serveur de transcription (facultatif)",
+      lead: "Snitch n’héberge pas le modèle de transcription : chaque Worker appelle un serveur compatible. Choisissez-le maintenant, ou plus tard dans Administration, Transcription.",
+      choice: "Votre serveur de transcription",
+      existing: "Utiliser un serveur existant",
+      existingHint:
+        "Recommandé si vous avez déjà Speaches ou un autre serveur compatible OpenAI.",
+      install: "Installer mon serveur de transcription",
+      installHint:
+        "Un guide pour Speaches, avec des commandes que vous exécutez vous-même.",
+      later: "Configurer plus tard",
+      laterHint:
+        "Rien n’est installé ni simulé : la transcription reste non configurée jusqu’au choix d’un serveur.",
+      address: "Adresse du serveur",
+      addressHint:
+        "URL de base, par exemple http://192.168.1.20:8000. Snitch ajoute /v1/….",
+      configured:
+        "Un serveur de transcription est déjà configuré : {endpoint}, modèle {model}. Il est conservé ; modifiez-le dans Administration, Transcription.",
     },
     worker: {
       title: "Créez votre premier Worker",
