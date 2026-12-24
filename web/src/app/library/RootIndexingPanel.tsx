@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ErrorAlert, StatusNotice } from "../components/Alert";
 import { buttonClass } from "../components/buttons";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { Disclosure } from "../components/Disclosure";
 import { StatusPill } from "../components/StatusPill";
 import { useI18n } from "../i18n";
 import { useSession } from "../session";
@@ -140,7 +141,106 @@ export function RootIndexingPanel({
     cancelled: "idle",
   } as const;
 
-  if (statusOnly && !active) return null;
+  const controls = run && active && (
+    <div className="flex flex-wrap gap-2">
+      {run.status === "running" ? (
+        <button
+          type="button"
+          className={buttonClass("secondary")}
+          disabled={busy}
+          onClick={() => void act("pause")}
+        >
+          {t("libraryIndex.pause")}
+        </button>
+      ) : (
+        <button
+          type="button"
+          className={buttonClass("primary")}
+          disabled={busy}
+          onClick={() => void act("resume")}
+        >
+          {t("libraryIndex.resume")}
+        </button>
+      )}
+      <button
+        type="button"
+        className={buttonClass("danger")}
+        disabled={busy}
+        aria-label={t("libraryIndex.cancel")}
+        onClick={() => setConfirm("cancel")}
+      >
+        {t(statusOnly ? "workers.dialog.cancel" : "libraryIndex.cancel")}
+      </button>
+    </div>
+  );
+  const failures = run && (
+    <ul className="m-0 list-disc pl-5 text-mute">
+      {run.failures.map((item) => (
+        <li key={item.path} className="break-all">
+          {item.path} · {failureText(item.code)}
+        </li>
+      ))}
+    </ul>
+  );
+  const cancelDialog = (
+    <ConfirmDialog
+      open={confirm === "cancel"}
+      onOpenChange={(open) => !open && setConfirm(null)}
+      title={t("libraryIndex.cancelTitle")}
+      cancelLabel={t("libraryIndex.keep")}
+      confirmLabel={t("libraryIndex.cancel")}
+      danger
+      onConfirm={() => void act("cancel")}
+      busy={busy}
+    >
+      <p>{t("libraryIndex.cancelBody")}</p>
+    </ConfirmDialog>
+  );
+
+  if (statusOnly) {
+    if (!run || !active) return null;
+    return (
+      <section
+        aria-labelledby={`${id}-title`}
+        className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-xl bg-side px-4 py-3 text-sm"
+      >
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 id={`${id}-title`} className="m-0 text-sm font-semibold">
+              {t("libraryIndex.title")}
+            </h2>
+            <StatusPill tone={statusTone[run.status]}>
+              {t(`libraryIndex.status.${run.status}`)}
+            </StatusPill>
+          </div>
+          <p className="m-0 mt-1 text-mute">
+            {t("libraryIndex.progress", {
+              done: run.indexed,
+              total: run.total,
+            })}
+            {run.mode === "full" &&
+              ` · ${t("libraryIndex.analysisStarted", { count: run.analysis_started })}`}
+          </p>
+          {run.waiting_for_worker && run.status === "running" && (
+            <p className="m-0 text-warn-fg">
+              {t("libraryIndex.waitingForWorker")}
+            </p>
+          )}
+          {run.failed > 0 && (
+            <Disclosure
+              id={`${id}-failures`}
+              label={t("libraryIndex.failures", { count: run.failed })}
+            >
+              {failures}
+            </Disclosure>
+          )}
+          {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
+        </div>
+        {controls}
+        {cancelDialog}
+      </section>
+    );
+  }
 
   return (
     <section
@@ -150,7 +250,7 @@ export function RootIndexingPanel({
       <h2 id={`${id}-title`} className="text-lg font-semibold">
         {t("libraryIndex.title")}
       </h2>
-      {!statusOnly && <p className="text-mute">{t("libraryIndex.lead")}</p>}
+      <p className="text-mute">{t("libraryIndex.lead")}</p>
       {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
 
       {run === undefined && !failure && <p role="status">{t("app.loading")}</p>}
@@ -196,46 +296,10 @@ export function RootIndexingPanel({
               <p className="font-medium">
                 {t("libraryIndex.failures", { count: run.failed })}
               </p>
-              <ul className="m-0 list-disc pl-5 text-mute">
-                {run.failures.map((item) => (
-                  <li key={item.path} className="break-all">
-                    {item.path} · {failureText(item.code)}
-                  </li>
-                ))}
-              </ul>
+              {failures}
             </div>
           )}
-          {active && (
-            <div className="flex flex-wrap gap-2">
-              {run.status === "running" ? (
-                <button
-                  type="button"
-                  className={buttonClass("secondary")}
-                  disabled={busy}
-                  onClick={() => void act("pause")}
-                >
-                  {t("libraryIndex.pause")}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className={buttonClass("primary")}
-                  disabled={busy}
-                  onClick={() => void act("resume")}
-                >
-                  {t("libraryIndex.resume")}
-                </button>
-              )}
-              <button
-                type="button"
-                className={buttonClass("danger")}
-                disabled={busy}
-                onClick={() => setConfirm("cancel")}
-              >
-                {t("libraryIndex.cancel")}
-              </button>
-            </div>
-          )}
+          {controls}
         </div>
       )}
 
@@ -296,18 +360,7 @@ export function RootIndexingPanel({
         <p className="text-mute">{t(`libraryIndex.modeHelp.${mode}`)}</p>
         <p className="text-mute">{t("libraryIndex.safety")}</p>
       </ConfirmDialog>
-      <ConfirmDialog
-        open={confirm === "cancel"}
-        onOpenChange={(open) => !open && setConfirm(null)}
-        title={t("libraryIndex.cancelTitle")}
-        cancelLabel={t("libraryIndex.keep")}
-        confirmLabel={t("libraryIndex.cancel")}
-        danger
-        onConfirm={() => void act("cancel")}
-        busy={busy}
-      >
-        <p>{t("libraryIndex.cancelBody")}</p>
-      </ConfirmDialog>
+      {cancelDialog}
     </section>
   );
 }
