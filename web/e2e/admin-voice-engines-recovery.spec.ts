@@ -97,6 +97,18 @@ test("un échec propose Réessayer, Remplacer et Nettoyer, et un ordre en cours 
   await page.route("**/api/admin/workers/*/voice-engines/*/*", (route) => {
     const verb = route.request().url().split("/").pop();
     sent.push(`${route.request().method()} ${verb}`);
+    // The Worker reports a request only once it is made: the view may be read again at any time.
+    if (verb === "cleanup")
+      engines = [
+        entry({ cleanup: "requested" }),
+        entry({
+          digest: DIGEST_B,
+          version: "2.0.0",
+          state: "installing",
+          cause_code: "",
+          cancel_requested: true,
+        }),
+      ];
     return verb === "retry"
       ? route.fulfill({ status: 201, json: {} })
       : route.fulfill({
@@ -151,16 +163,6 @@ test("un échec propose Réessayer, Remplacer et Nettoyer, et un ordre en cours 
   await expect(
     page.getByText("Cancellation requested", { exact: false }),
   ).toBeVisible();
-  engines = [
-    entry({ cleanup: "requested" }),
-    entry({
-      digest: DIGEST_B,
-      version: "2.0.0",
-      state: "installing",
-      cause_code: "",
-      cancel_requested: true,
-    }),
-  ];
   await page
     .getByRole("button", {
       name: `Clean up the incomplete files of ${failed}`,
