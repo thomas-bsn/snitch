@@ -1808,6 +1808,8 @@ export const fr: Messages = {
   connection: {
     title: "Snitch est injoignable",
     body: "Le serveur ne répond pas. Vérifiez qu’il fonctionne, puis réessayez.",
+    notice:
+      "Rien ne peut être enregistré pour l’instant. Ce que vous écrivez reste ici, et Snitch continue d’essayer.",
     retry: "Réessayer",
   },
   setup: {
@@ -3489,6 +3491,7 @@ export const fr: Messages = {
     transcript: {
       empty: "Ce clip n’a pas encore de transcription.",
       listLabel: "Segments de la transcription",
+      follow: "Suivre la lecture",
       partsLabel: "Parts du segment",
       play: "Lire à partir de {time}",
       textCorrected: "Texte corrigé par {author}",

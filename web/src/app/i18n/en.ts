@@ -1781,6 +1781,8 @@ export const en = {
   connection: {
     title: "Can't reach Snitch",
     body: "The server did not answer. Check that it is running, then try again.",
+    notice:
+      "Nothing can be saved for now. What you are writing stays here, and Snitch keeps trying.",
     retry: "Try again",
   },
   setup: {
@@ -3434,6 +3436,7 @@ export const en = {
     transcript: {
       empty: "This clip has no transcript yet.",
       listLabel: "Transcript segments",
+      follow: "Follow the playback",
       partsLabel: "Parts of the segment",
       play: "Play from {time}",
       textCorrected: "Text corrected by {author}",

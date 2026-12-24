@@ -6,6 +6,7 @@ import {
   type Person,
   type VoiceProfileDeletion,
 } from "../../api/client";
+import { onReconnected } from "../../api/connection";
 import { fetchPersonImpact, type PersonImpact } from "../../people/peopleApi";
 import { useSession, type Outcome } from "../../session";
 
@@ -66,6 +67,7 @@ export function useMyVoice() {
 
   useEffect(() => {
     void load();
+    return onReconnected(() => void load());
   }, [load]);
 
   const erase = useCallback(

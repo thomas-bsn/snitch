@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
 
 // Tracks whether the server answers. Any request that gets no usable answer marks it
-// unreachable; the interface then shows a message with a "try again" button, and the
-// retry clears the mark before loading everything again.
+// unreachable; the interface then says so and tries again, and only a retry that read the
+// session clears the mark.
 
 let unreachable = false;
 const listeners = new Set<() => void>();
@@ -30,10 +30,14 @@ function subscribe(listener: () => void) {
   };
 }
 
+export const isUnreachable = () => unreachable;
+
+/** Calls back each time the server answers again; answers how to stop. */
+export const onReconnected = (callback: () => void) =>
+  subscribe(() => {
+    if (!unreachable) callback();
+  });
+
 export function useServerUnreachable(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => unreachable,
-    () => false,
-  );
+  return useSyncExternalStore(subscribe, isUnreachable, () => false);
 }

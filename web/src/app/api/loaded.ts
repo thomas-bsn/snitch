@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { errorCode } from "./client";
+import { isUnreachable, onReconnected } from "./connection";
 
 /** A call that can fail with the stable code the server gave. */
 export type Result<T> = { ok: true; value: T } | { ok: false; code: string };
@@ -23,7 +24,8 @@ export async function guard<T>(
 
 /**
  * Loads something from the server, with a way to load it again. With `keep`, a reload that fails
- * keeps what was read before and says why it is out of date (`stale`).
+ * keeps what was read before and says why it is out of date (`stale`); a lost connection always
+ * does, and what it made fail is loaded again when the server answers.
  */
 export function useLoaded<T>(load: () => Promise<Result<T>>, keep = false) {
   const [state, setState] = useState<
@@ -36,9 +38,11 @@ export function useLoaded<T>(load: () => Promise<Result<T>>, keep = false) {
   const source = useRef<typeof load>(undefined);
   useEffect(() => {
     let current = true;
-    void load().then((result) => {
+    let failed = false;
+    void guard(load).then((result) => {
       if (!current) return;
-      const kept = keep && source.current === load;
+      failed = !result.ok;
+      const kept = (keep || isUnreachable()) && source.current === load;
       if (result.ok) source.current = load;
       setState((before) =>
         result.ok
@@ -48,8 +52,12 @@ export function useLoaded<T>(load: () => Promise<Result<T>>, keep = false) {
             : { status: "failed", code: result.code },
       );
     });
+    const stop = onReconnected(() => {
+      if (failed) setVersion((n) => n + 1);
+    });
     return () => {
       current = false;
+      stop();
     };
   }, [load, version, keep]);
   const reload = useCallback(() => setVersion((n) => n + 1), []);

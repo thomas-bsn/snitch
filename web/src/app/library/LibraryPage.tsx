@@ -10,7 +10,7 @@ import {
   HardDrive,
   Play,
 } from "lucide-react";
-import { api, errorCode, mutation } from "../api/client";
+import { api, errorCode, lost, mutation } from "../api/client";
 import { useLoaded } from "../api/loaded";
 import { useAddressParams } from "../api/useAddressParams";
 import { ErrorAlert } from "../components/Alert";
@@ -329,17 +329,16 @@ export function LibraryPage() {
     if (!privacyTarget) return;
     setPrivacyBusy(true);
     setPrivacyError(null);
-    const { error: failure } = await api.PUT(
-      "/api/admin/library/folders/privacy",
-      {
+    const { error: failure } = await api
+      .PUT("/api/admin/library/folders/privacy", {
         params: { header: mutation(csrf) } as never,
         body: {
           source_id: sourceId,
           folder: privacyTarget.name,
           private: !privacyTarget.private,
         },
-      },
-    );
+      })
+      .catch(lost);
     setPrivacyBusy(false);
     if (failure) {
       setPrivacyError(error(errorCode(failure) ?? "internal_error"));
@@ -428,13 +427,12 @@ export function LibraryPage() {
     let aborted: string | undefined;
     for (const id of new Set(clips)) {
       // Complete analysis of what is missing: valid results and human work are reused, never replaced.
-      const { error: failure, response } = await api.POST(
-        "/api/admin/clips/{id}/analysis",
-        {
+      const { error: failure, response } = await api
+        .POST("/api/admin/clips/{id}/analysis", {
           params: { path: { id }, header: mutation(csrf) },
           body: { scope: "full", mode: "missing" },
-        },
-      );
+        })
+        .catch(() => ({ ...lost(), response: { status: 0 } }));
       if (!failure) {
         requested += 1;
       } else if (errorCode(failure) === "analysis_scope_conflict") {
@@ -496,7 +494,7 @@ export function LibraryPage() {
         {/* On a phone the header names the folder and leads back to the one above. */}
         <button
           type="button"
-          className="flex size-11 items-center justify-center rounded-lg border border-line-strong disabled:opacity-40 max-md:hidden md:size-9"
+          className="flex size-9 items-center justify-center rounded-lg border border-line-strong disabled:opacity-40 max-md:hidden"
           onClick={() => openFolder(parentPath)}
           disabled={!folder}
           aria-label={t("library.parentFolder")}
@@ -511,7 +509,7 @@ export function LibraryPage() {
             <li>
               <button
                 type="button"
-                className="inline-flex min-h-11 items-center gap-1 rounded px-1.5 py-0.5 hover:bg-side md:min-h-0"
+                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-side"
                 onClick={() => openFolder("")}
                 aria-current={folder ? undefined : "page"}
               >
@@ -531,7 +529,7 @@ export function LibraryPage() {
                   />
                   <button
                     type="button"
-                    className="inline-flex min-h-11 items-center rounded px-1.5 py-0.5 hover:bg-side md:min-h-0"
+                    className="inline-flex items-center rounded px-1.5 py-0.5 hover:bg-side"
                     onClick={() => openFolder(path)}
                     aria-current={last ? "page" : undefined}
                   >
@@ -1035,7 +1033,7 @@ function ExplorerRow({
               {entry.directory ? (
                 <button
                   type="button"
-                  className="inline-flex min-h-11 max-w-full items-center text-left font-medium text-ink hover:underline disabled:cursor-not-allowed disabled:no-underline md:min-h-0"
+                  className="inline-flex max-w-full items-center text-left font-medium text-ink hover:underline disabled:cursor-not-allowed disabled:no-underline"
                   disabled={entry.locked}
                   title={
                     entry.locked
@@ -1053,14 +1051,14 @@ function ExplorerRow({
                   onClick={clipOrigin.remember}
                   data-clip-id={entry.clip_id}
                   aria-label={t("library.card.open", { name: entry.name })}
-                  className="inline-flex min-h-11 max-w-full items-center font-medium text-ink hover:underline md:min-h-0"
+                  className="inline-flex max-w-full items-center font-medium text-ink hover:underline"
                 >
                   {name}
                 </Link>
               ) : (
                 <button
                   type="button"
-                  className="inline-flex min-h-11 max-w-full items-center text-left font-medium text-ink hover:underline disabled:opacity-60 md:min-h-0"
+                  className="inline-flex max-w-full items-center text-left font-medium text-ink hover:underline disabled:opacity-60"
                   disabled={busy}
                   onClick={() => onOpenVideo(entry)}
                 >

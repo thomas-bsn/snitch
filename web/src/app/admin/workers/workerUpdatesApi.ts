@@ -1,5 +1,5 @@
 import type { paths } from "../../../api.gen";
-import { api, errorCode, mutation } from "../../api/client";
+import { api, errorCode, lost, mutation } from "../../api/client";
 import type { Result } from "../../api/loaded";
 import { useSession } from "../../session";
 
@@ -25,10 +25,12 @@ export function useWorkerUpdateActions() {
       mode: "disabled" | "pinned" | "latest",
       version: string | null,
     ): Promise<Result<null>> {
-      const { error } = await api.PUT("/api/admin/worker-updates", {
-        params: { header: mutation(csrf) },
-        body: { mode, version },
-      });
+      const { error } = await api
+        .PUT("/api/admin/worker-updates", {
+          params: { header: mutation(csrf) },
+          body: { mode, version },
+        })
+        .catch(lost);
       return error ? failure(error) : { ok: true, value: null };
     },
   };

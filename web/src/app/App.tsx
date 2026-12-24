@@ -8,6 +8,7 @@ import { BenchmarkRunPage } from "./admin/benchmark/BenchmarkRunPage";
 import { BenchmarkResultsPage } from "./admin/benchmark/BenchmarkResultsPage";
 import { VocabularyTab } from "./admin/transcription/VocabularyTab";
 import { TranscriptionTab } from "./admin/transcription/TranscriptionTab";
+import { Fragment } from "react";
 import {
   BrowserRouter,
   Navigate,
@@ -28,7 +29,11 @@ import { I18nProvider } from "./i18n";
 import { Forbidden, NotFound } from "./pages/pages";
 import { isAdministrator } from "./roles";
 import { AccountPage } from "./screens/account/AccountPage";
-import { ConnectionLost, Splash } from "./screens/ConnectionLost";
+import {
+  ConnectionLost,
+  ConnectionNotice,
+  Splash,
+} from "./screens/ConnectionLost";
 import { ClipPage } from "./library/ClipPage";
 import { ImportPage } from "./import/ImportPage";
 import { LibraryPage } from "./library/LibraryPage";
@@ -59,7 +64,12 @@ function RequireSession() {
       />
     );
   }
-  return <Outlet />;
+  // Another account found after a reconnection starts afresh, without the screens of this one.
+  return (
+    <Fragment key={user.id}>
+      <Outlet />
+    </Fragment>
+  );
 }
 
 /** Administration screens: reserved to administrators. */
@@ -80,12 +90,19 @@ function Routing() {
   const { phase, setup, reload } = useSession();
   const unreachable = useServerUnreachable();
 
-  if (unreachable || phase === "failed") {
+  if (phase === "failed") {
     return <ConnectionLost onRetry={() => void reload()} />;
   }
   if (phase === "loading") return <Splash />;
-  if (setup && !setup.initialized) return <SetupWizard />;
+  return (
+    <>
+      {unreachable && <ConnectionNotice onRetry={reload} />}
+      {setup && !setup.initialized ? <SetupWizard /> : <Screens />}
+    </>
+  );
+}
 
+function Screens() {
   return (
     <Routes>
       <Route index element={<Home />} />

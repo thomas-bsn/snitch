@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -16,7 +17,7 @@ import {
   type Setup,
   type User,
 } from "./api/client";
-import { markReachable } from "./api/connection";
+import { markReachable, markUnreachable } from "./api/connection";
 import { useI18n } from "./i18n";
 import { isLanguage, storedLanguage, type Language } from "./preferences";
 
@@ -87,12 +88,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const { setLanguage } = useI18n();
   const [boot, setBoot] = useState<Boot>({ phase: "loading" });
 
+  // Only the last reading counts: a slow one must not bring back a session that ended since.
+  const latest = useRef(0);
   const reload = useCallback(async () => {
-    markReachable();
+    const turn = ++latest.current;
     setBoot((current) =>
       current.phase === "ready" ? current : { phase: "loading" },
     );
-    setBoot(await fetchBoot());
+    const next = await fetchBoot();
+    if (turn !== latest.current) return;
+    // Once read, the session stays through a lost connection, and the screens with their drafts.
+    setBoot((current) =>
+      next.phase === "failed" && current.phase === "ready" ? current : next,
+    );
+    if (next.phase === "ready") markReachable();
+    else markUnreachable();
   }, []);
 
   useEffect(() => {
@@ -201,9 +211,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         params: { header: mutation(csrfToken) },
       });
     } catch {
-      // The gate shows the unreachable message; the session is still there.
+      // The notice says that the server is unreachable; the session is still there.
       return;
     }
+    // Signed out even if the state cannot be read again right now.
+    setBoot((current) =>
+      current.phase === "ready" ? { ...current, session: null } : current,
+    );
     await reload();
   }, [csrfToken, reload]);
 
