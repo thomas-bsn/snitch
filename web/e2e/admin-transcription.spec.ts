@@ -1,6 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { ADMIN, installAdministrator, sessionFor } from "./shell-fixture";
+import {
+  ADMIN,
+  installAdministrator,
+  sessionFor,
+  setAccountLanguage,
+} from "./shell-fixture";
 
 const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -362,5 +367,75 @@ test("la langue de la bibliothèque se choisit dans la liste des langues de Whis
     ).violations,
   ).toEqual([]);
   await langue.press("Escape");
+  await context.close();
+});
+
+test("une relecture en échec garde la saisie, et l'erreur d'un Worker est dite sous le titre", async ({
+  browser,
+}) => {
+  await setAccountLanguage(ADMIN, "en");
+  const context = await browser.newContext({
+    storageState: await sessionFor(ADMIN),
+  });
+  const page = await context.newPage();
+  const me = await (await page.request.get("/api/auth/me")).json();
+  const headers = {
+    Origin: process.env.SNITCH_TEST_URL!,
+    "X-CSRF-Token": me.csrf_token,
+  };
+  const { id } = await (
+    await page.request.post("/api/admin/workers", {
+      headers,
+      data: { name: "refused-worker", max_concurrency: 1 },
+    })
+  ).json();
+  await page.route("**/api/admin/workers", async (route) => {
+    const body = await (await route.fetch()).json();
+    for (const worker of body.items)
+      if (worker.id === id)
+        worker.transcription_config = {
+          ...worker.transcription_config,
+          error_code: "connection_failed",
+        };
+    await route.fulfill({ json: body });
+  });
+  await page.goto("/admin/transcription");
+  await expect(
+    page.getByRole("status").filter({ hasText: "refused-worker" }),
+  ).toContainText("refused-worker: Connection failed");
+  await expect(page.getByText("Connection failed")).toHaveCount(1);
+
+  const model = page.getByLabel("Library model");
+  await model.fill("half-typed-model");
+  const pipeline = "**/api/admin/transcription-pipeline";
+  await page.route(pipeline, (route) =>
+    route.fulfill({ status: 500, json: { error: "internal_error" } }),
+  );
+  await page
+    .getByRole("button", { name: "Worker model refused-worker" })
+    .click();
+  await page.getByLabel("Worker model name").fill("server-model");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("could not be refreshed")).toBeVisible();
+  await expect(model).toHaveValue("half-typed-model");
+  expect(
+    (await new AxeBuilder({ page }).withTags(tags).analyze()).violations,
+  ).toEqual([]);
+
+  // What was just saved stays on screen too, even when it cannot be read again.
+  await page
+    .getByLabel("Whisper/Speaches server URL")
+    .fill("http://fixture:8000");
+  await chooseLanguage(page, "fren", "French (fr)");
+  await page.getByRole("button", { name: "Save and version" }).click();
+  await expect(
+    page.getByText("Settings saved for future transcriptions."),
+  ).toBeVisible();
+  await expect(model).toHaveValue("half-typed-model");
+  await page.unroute(pipeline);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("could not be refreshed")).toHaveCount(0);
+  await expect(model).toHaveValue("half-typed-model");
+  await page.request.delete(`/api/admin/workers/${id}`, { headers });
   await context.close();
 });

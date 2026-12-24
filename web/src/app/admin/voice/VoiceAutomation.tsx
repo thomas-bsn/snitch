@@ -5,7 +5,7 @@ import { ErrorAlert, StatusNotice } from "../../components/Alert";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session";
-import { AdminSection, DiagnosticNotice, Fact, Facts } from "../AdminPage";
+import { AdminSection, Fact, Facts } from "../AdminPage";
 
 type Accuracy = components["schemas"]["VoiceAccuracy"];
 
@@ -87,11 +87,6 @@ export function VoiceAutomation({
             {precision ?? t("voiceAdmin.notMeasured")}
           </Fact>
         </Facts>
-        {accuracy.calibration.group && !accuracy.calibration.thresholds && (
-          <DiagnosticNotice tone="warn">
-            {t("voiceScreen.autoSuspended")}
-          </DiagnosticNotice>
-        )}
         {accuracy.activation_proposed && (
           <StatusNotice>{t("voiceAdmin.proposed")}</StatusNotice>
         )}

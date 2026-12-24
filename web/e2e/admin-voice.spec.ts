@@ -710,3 +710,62 @@ test("la matrice B conserve la sélection, le catalogue est éditable et les ong
   await context.close();
   await admin.dispose();
 });
+
+test("une relecture en échec garde la saisie en cours", async ({ browser }) => {
+  const context = await browser.newContext({
+    storageState: await sessionFor(ADMIN),
+  });
+  const page = await context.newPage();
+  await page.goto("/admin/voice?view=access");
+  const token = page.getByRole("textbox", { name: "Hugging Face token" });
+  await token.fill("synthetic-half-typed");
+  await page.route("**/api/admin/voice-overview", (route) =>
+    route.fulfill({ status: 500, json: { error: "internal_error" } }),
+  );
+  await expect(page.getByText("could not be refreshed")).toBeVisible({
+    timeout: 20000,
+  });
+  await expect(token).toHaveValue("synthetic-half-typed");
+  await expectNoViolations(page);
+  await page.unroute("**/api/admin/voice-overview");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("could not be refreshed")).toHaveCount(0);
+  await expect(token).toHaveValue("synthetic-half-typed");
+  await context.close();
+});
+
+test("l'attribution automatique n'est dite suspendue que si elle est activée", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    storageState: await sessionFor(ADMIN),
+  });
+  const page = await context.newPage();
+  let enabled = true;
+  await page.route("**/api/admin/voice-accuracy", async (route) => {
+    const body = await (await route.fetch()).json();
+    await route.fulfill({
+      json: {
+        ...body,
+        auto_enabled: enabled,
+        calibration: {
+          ...body.calibration,
+          group: { model: "synthetic", model_version: "v1", dimensions: 3 },
+          thresholds: null,
+        },
+      },
+    });
+  });
+  await page.goto("/admin/voice?view=identification");
+  const toggle = page.getByRole("switch", {
+    name: "Automatic voice attribution",
+  });
+  const suspended = page.getByText("Automatic attribution is suspended");
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await expect(suspended).toHaveCount(1);
+  enabled = false;
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  await expect(suspended).toHaveCount(0);
+  await context.close();
+});

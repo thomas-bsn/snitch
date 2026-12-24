@@ -54,7 +54,7 @@ Les pièces sont dans `web/src/app/admin/AdminPage.tsx` et s'appuient sur `web/s
 | `ItemList`, `ItemRow` | Une chose par ligne : nom, faits, état, action. Remplace les tableaux qui défilent sur téléphone. Exception : les mesures que l'on compare colonne à colonne (résultats de benchmark, calibration) restent des tableaux, dans une zone qui défile seule et s'atteint au clavier. |
 | `Facts`, `Fact` | Des valeurs que l'on ne modifie pas. |
 | `AdvancedSettings` | Replié, en fin d'écran ou de section, pour ce que presque personne ne change. Jamais pour un avertissement. |
-| `Loaded`, `EmptyState` | Chargement annoncé, erreur avec un nouvel essai, vide qui dit pourquoi et quoi faire. |
+| `Loaded`, `EmptyState` | Chargement annoncé, erreur avec un nouvel essai (une relecture en échec garde les dernières données et le dit), vide qui dit pourquoi et quoi faire. |
 
 - Titres : `h1` Administration, `h2` écran, `h3` section.
 - Un état est toujours un symbole et un texte (`StatusPill`), jamais une couleur seule. Le ton `warn` signale un état à regarder, `bad` un échec.

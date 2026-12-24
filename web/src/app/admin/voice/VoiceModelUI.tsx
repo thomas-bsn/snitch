@@ -1,10 +1,4 @@
-import {
-  AudioLines,
-  Fingerprint,
-  FlaskConical,
-  PackageCheck,
-  Waves,
-} from "lucide-react";
+import { FlaskConical, PackageCheck } from "lucide-react";
 import type { components } from "../../../api.gen";
 import { StatusPill } from "../../components/StatusPill";
 import { useI18n } from "../../i18n";
@@ -22,15 +16,6 @@ export const progressBar =
 /** A choice that stays pressed: a filter, a type, a version. */
 export const choiceButton =
   "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong px-3 text-sm aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-medium aria-pressed:text-accent-ink md:min-h-9";
-export function KindIcon({ kind }: { kind: Kind }) {
-  const Icon =
-    kind === "diarization"
-      ? AudioLines
-      : kind === "fingerprint"
-        ? Fingerprint
-        : Waves;
-  return <Icon size={18} aria-hidden className="shrink-0" />;
-}
 export function ModelBadges({ model }: { model: Model }) {
   const { t } = useI18n();
   return (

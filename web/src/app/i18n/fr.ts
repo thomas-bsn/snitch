@@ -2478,6 +2478,8 @@ export const fr: Messages = {
       access: "Accès et sorties",
     },
     screens: {
+    stale:
+      "Cet écran n’a pas pu être actualisé : ce qu’il montre n’est peut-être plus à jour.",
       workers: "Workers",
       workerUpdates: "Mises à jour",
       transcription: "Transcription",

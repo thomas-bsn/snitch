@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { errorCode } from "./client";
 
 /** A call that can fail with the stable code the server gave. */
@@ -21,28 +21,37 @@ export async function guard<T>(
   }
 }
 
-/** Loads something from the server, with a way to load it again. */
-export function useLoaded<T>(load: () => Promise<Result<T>>) {
+/**
+ * Loads something from the server, with a way to load it again. With `keep`, a reload that fails
+ * keeps what was read before and says why it is out of date (`stale`).
+ */
+export function useLoaded<T>(load: () => Promise<Result<T>>, keep = false) {
   const [state, setState] = useState<
     | { status: "loading" }
     | { status: "failed"; code: string }
-    | { status: "ready"; value: T }
+    | { status: "ready"; value: T; stale?: string }
   >({ status: "loading" });
   const [version, setVersion] = useState(0);
+  // The load the value comes from: another one that fails keeps nothing.
+  const source = useRef<typeof load>(undefined);
   useEffect(() => {
     let current = true;
     void load().then((result) => {
       if (!current) return;
-      setState(
+      const kept = keep && source.current === load;
+      if (result.ok) source.current = load;
+      setState((before) =>
         result.ok
           ? { status: "ready", value: result.value }
-          : { status: "failed", code: result.code },
+          : kept && before.status === "ready"
+            ? { ...before, stale: result.code }
+            : { status: "failed", code: result.code },
       );
     });
     return () => {
       current = false;
     };
-  }, [load, version]);
+  }, [load, version, keep]);
   const reload = useCallback(() => setVersion((n) => n + 1), []);
   return {
     state,

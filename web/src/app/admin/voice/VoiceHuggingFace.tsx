@@ -148,7 +148,7 @@ export function VoiceHuggingFace() {
             required
             maxLength={210}
           />
-          <div className="flex flex-wrap gap-2">
+          <div>
             <button
               type="submit"
               disabled={busy || token.trim() === ""}
@@ -158,16 +158,6 @@ export function VoiceHuggingFace() {
                 ? t("voiceAdmin.hf.replace")
                 : t("voiceAdmin.hf.save")}
             </button>
-            {view.configured && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setConfirmRemoval(true)}
-                className={buttonClass("danger")}
-              >
-                {t("voiceAdmin.hf.remove")}
-              </button>
-            )}
           </div>
         </form>
       )}
@@ -207,6 +197,18 @@ export function VoiceHuggingFace() {
             ))}
           </ItemList>
         </>
+      )}
+      {owner && view.configured && (
+        <div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setConfirmRemoval(true)}
+            className={buttonClass("danger")}
+          >
+            {t("voiceAdmin.hf.remove")}
+          </button>
+        </div>
       )}
       <ConfirmDialog
         open={confirmRemoval}

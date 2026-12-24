@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import type { components } from "../../../api.gen";
 import { StatusNotice } from "../../components/Alert";
@@ -37,6 +37,8 @@ type Props = {
   matching: components["schemas"]["VoiceMatchingSettings"];
   accuracy: components["schemas"]["VoiceAccuracy"];
   onChanged: () => void;
+  /** Shown under the title. */
+  notice?: ReactNode;
 };
 
 /** The parts of the screen, in the order of the tabs; the first one needs no address parameter. */
@@ -60,6 +62,7 @@ export function VoiceWorkspace({
   matching,
   accuracy,
   onChanged,
+  notice,
 }: Props) {
   const { t } = useI18n();
   const { user } = useSession();
@@ -106,6 +109,7 @@ export function VoiceWorkspace({
         )
       }
     >
+      {notice}
       {added && (
         <StatusNotice>
           {t("voiceModels.add.added", { model: added })}

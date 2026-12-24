@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { api } from "../../api/client";
 import { failure, guard, useLoaded } from "../../api/loaded";
 import { useI18n } from "../../i18n";
-import { AdminPage, Loaded } from "../AdminPage";
+import { AdminPage, Loaded, StaleNotice } from "../AdminPage";
 import { VoiceWorkspace } from "./VoiceWorkspace";
 
 const load = () =>
@@ -59,7 +59,8 @@ const load = () =>
 /** Shared live data for the Worker matrix, catalogue and history. */
 export function VoiceTab() {
   const { t } = useI18n();
-  const { state, reload } = useLoaded(load);
+  // Read again on a timer: a failed read must not take away a dialog or a field being filled.
+  const { state, reload } = useLoaded(load, true);
   const preparing =
     state.status === "ready" &&
     state.value.workers.workers.some((w) =>
@@ -95,6 +96,9 @@ export function VoiceTab() {
       catalogue={models}
       workers={workers.workers}
       onChanged={reload}
+      notice={
+        state.stale && <StaleNotice code={state.stale} onRetry={reload} />
+      }
     />
   );
 }

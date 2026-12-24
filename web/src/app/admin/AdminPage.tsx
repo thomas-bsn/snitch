@@ -276,6 +276,30 @@ export function EmptyState({ children }: { children: ReactNode }) {
   );
 }
 
+/** The last read failed: what was read before stays on the screen, and this says so. */
+export function StaleNotice({
+  code,
+  onRetry,
+}: {
+  code: string;
+  onRetry: () => void;
+}) {
+  const { t, error } = useI18n();
+  return (
+    <DiagnosticNotice tone="warn">
+      <p>{t("admin.stale")}</p>
+      <p>{error(code)}</p>
+      <button
+        type="button"
+        className={`${buttonClass()} self-start`}
+        onClick={onRetry}
+      >
+        {t("admin.retry")}
+      </button>
+    </DiagnosticNotice>
+  );
+}
+
 /** What comes from the server: a loading text, an error with a way to try again, or the content. */
 export function Loaded<T>({
   state,
@@ -304,5 +328,10 @@ export function Loaded<T>({
         </button>
       </div>
     );
-  return children(state.value);
+  return (
+    <>
+      {state.stale && <StaleNotice code={state.stale} onRetry={onRetry} />}
+      {children(state.value)}
+    </>
+  );
 }

@@ -181,9 +181,7 @@ export function ModelsByWorker({
             return {
               danger: false,
               confirm: t("voiceModels.byWorker.confirmAction"),
-              title: pending.replaces
-                ? t("voiceModels.byWorker.confirmTitle", { model, worker })
-                : t("voiceModels.byWorker.confirmTitle", { model, worker }),
+              title: t("voiceModels.byWorker.confirmTitle", { model, worker }),
               body: (
                 <>
                   <p>

@@ -70,7 +70,8 @@ const SETTINGS_PILLS = {
 /** The Transcription screen: the server and model every Worker uses, then each Worker's own state. */
 export function TranscriptionTab() {
   const { t } = useI18n();
-  const { state, reload } = useLoaded(load);
+  // Read again after each action on a Worker: a failed read must not take away what is being typed.
+  const { state, reload, set } = useLoaded(load, true);
   const status =
     state.status === "ready" ? state.value.settings.status : undefined;
   return (
@@ -95,7 +96,14 @@ export function TranscriptionTab() {
                 <p>{t("transAdmin.configureBeforeWorker")}</p>
               </DiagnosticNotice>
             )}
-            <SettingsForm value={value} reload={reload} />
+            <WorkerErrors workers={value.workers.items} />
+            <SettingsForm
+              value={value}
+              onSaved={(saved) => {
+                set(saved);
+                reload();
+              }}
+            />
             <TranscriptionWorkers
               workers={value.workers.items}
               enabled={value.settings.mode === "enabled"}
@@ -108,7 +116,40 @@ export function TranscriptionTab() {
   );
 }
 
-function SettingsForm({ value, reload }: { value: Value; reload: () => void }) {
+/** The Workers whose last test failed, each with its cause; the row keeps the detail of the test. */
+function WorkerErrors({ workers }: { workers: Worker[] }) {
+  const { t } = useI18n();
+  const failed = workers.flatMap(({ id, name, transcription_config }) => {
+    const code = transcription_config?.error_code;
+    return code ? [{ id, name, code }] : [];
+  });
+  if (failed.length === 0) return null;
+  return (
+    <DiagnosticNotice tone="bad">
+      {failed.map(({ id, name, code }) => (
+        <p key={id}>
+          {t("admin.fact", {
+            label: name,
+            value:
+              code === "connection_failed"
+                ? t("transAdmin.errorConnectionFailed")
+                : code === "model_missing"
+                  ? t("transAdmin.errorModelMissing")
+                  : code,
+          })}
+        </p>
+      ))}
+    </DiagnosticNotice>
+  );
+}
+
+function SettingsForm({
+  value,
+  onSaved,
+}: {
+  value: Value;
+  onSaved: (value: Value) => void;
+}) {
   const { t, error } = useI18n();
   const { session } = useSession();
   const [failure, setFailure] = useState<string>();
@@ -162,7 +203,7 @@ function SettingsForm({ value, reload }: { value: Value; reload: () => void }) {
               : {}),
         },
       });
-      if (saved.error) {
+      if (!saved.data) {
         setFailure(errorCode(saved.error) ?? "unknown");
         return;
       }
@@ -171,7 +212,12 @@ function SettingsForm({ value, reload }: { value: Value; reload: () => void }) {
       setApiKey("");
       setRemoveKey(false);
       setNotice(true);
-      reload();
+      // What was saved is shown at once: the reload that follows may fail.
+      onSaved({
+        ...value,
+        settings: saved.data,
+        pipeline: enabled ? { ...value.pipeline, config } : value.pipeline,
+      });
     } catch {
       setFailure("unavailable");
     } finally {
@@ -589,15 +635,6 @@ function WorkerFacts({
             tested: config.tested_version || "—",
             active: config.active_version || "—",
           })}
-        </p>
-      )}
-      {config?.error_code && (
-        <p className="text-bad-fg">
-          {config.error_code === "connection_failed"
-            ? t("transAdmin.errorConnectionFailed")
-            : config.error_code === "model_missing"
-              ? t("transAdmin.errorModelMissing")
-              : config.error_code}
         </p>
       )}
       <p>

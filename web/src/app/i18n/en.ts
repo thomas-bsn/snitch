@@ -2435,6 +2435,8 @@ export const en = {
       access: "Access and outputs",
     },
     screens: {
+    stale:
+      "This screen could not be refreshed: what it shows may be out of date.",
       workers: "Workers",
       workerUpdates: "Updates",
       transcription: "Transcription",
