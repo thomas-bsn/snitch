@@ -396,6 +396,13 @@ export const en = {
     },
     stepsDone: "{n} of {total} steps finished",
     clipNumber: "no. {id}",
+    unnamed: "Clip no. {id}",
+    stillRunning: "Still running: {what}",
+    alsoFailed: "Also failed: {what}",
+    time: {
+      step: "Step {time}",
+      total: "Total {time}",
+    },
     privateFolder: "Private folder",
     unknownStep:
       "Unknown step: {step}. It is shown as reported by the server; check that the interface and the server are up to date.",
@@ -416,7 +423,7 @@ export const en = {
     },
     panel: {
       close: "Close",
-      lastActivity: "Last activity",
+      lastActivity: "Last activity:",
       steps: "Steps of the analysis of {clip}",
       duration: "Duration {time}",
       openClip: "Open clip",
@@ -479,9 +486,9 @@ export const en = {
       total: "{n} analyses",
     },
     failure: {
-      cause: "Cause",
+      cause: "Cause:",
       code: "Code",
-      action: "Advised action",
+      action: "Advised action:",
       unknownCause: "Unknown cause",
       noAction: "No action advised.",
       causes: {
@@ -2428,6 +2435,8 @@ export const en = {
     advanced: "Advanced settings",
     retry: "Try again",
     fact: "{label}: {value}",
+    stale:
+      "This screen could not be refreshed: what it shows may be out of date.",
     groups: {
       machines: "Machines",
       analysis: "Analysis",
@@ -2435,8 +2444,6 @@ export const en = {
       access: "Access and outputs",
     },
     screens: {
-    stale:
-      "This screen could not be refreshed: what it shows may be out of date.",
       workers: "Workers",
       workerUpdates: "Updates",
       transcription: "Transcription",
@@ -2662,6 +2669,8 @@ export const en = {
       copyFailed: "Copy is not available here: select the command and copy it.",
       waiting:
         "Waiting for a new pulse. Nothing has been restarted by Snitch; the Worker is only shown back online once it sends a pulse.",
+      waitingClaims:
+        "The Worker answers but still asks for no task. It is only shown back online once it asks for one.",
       returned: "The Worker is back online: new pulse received {date}.",
     },
     status: {
@@ -2669,8 +2678,6 @@ export const en = {
       notClaiming: "Online, no longer claiming tasks",
       offline: "Offline",
       revoked: "Revoked",
-      waitingClaims:
-        "The Worker answers but still asks for no task. It is only shown back online once it asks for one.",
     },
     never: "Never",
     notDeclared: "Not declared",

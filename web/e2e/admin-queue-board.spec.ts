@@ -677,7 +677,7 @@ test("un clip qui change d'onglet dit où il va, et son panneau le suit", async 
   await expect(count(page, "running")).toHaveText("3");
   await expect(count(page, "errors")).toHaveText("4");
   await expect(page.locator("[data-announce]")).toHaveText(
-    "Clutch 1v4 sur Haven : Moved to Errors",
+    "Clutch 1v4 sur Haven: Moved to Errors",
   );
   await page.keyboard.press("Escape");
   await expect(panel(page)).toHaveCount(0);
@@ -803,5 +803,181 @@ test("l'indexation de toute la Racine tient en une ligne, ses erreurs à la dema
   await expect(batch.getByText("folder/broken.mp4")).toBeVisible();
   await expect(batch.getByRole("button", { name: "Pause" })).toBeVisible();
   await expect(page.locator("[data-run-card]")).toHaveCount(14);
+  await context.close();
+});
+
+test("une première lecture en échec se retente, et laisse la pause et la concurrence", async ({
+  browser,
+}) => {
+  const { context, queue } = await synthetic(browser);
+  const held = { queue };
+  await serveQueue(context, held);
+  let broken = true;
+  await context.route(/\/api\/admin\/analysis\/queue$/, (route) =>
+    broken
+      ? route.fulfill({ status: 500, json: { error: "internal_error" } })
+      : route.fallback(),
+  );
+  const page = await context.newPage();
+  await page.goto("/queue");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByText("Loading")).toHaveCount(0);
+  // The controls are read apart: they say what the server really holds.
+  await expect(page.getByLabel("Simultaneous tasks")).toBeVisible();
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(page.locator("[data-paused]")).toBeVisible();
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await expect(page.locator("[data-paused]")).toHaveCount(0);
+
+  broken = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(card(page, 8001)).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+
+  // A later failure keeps the last view, and the controls still follow the server.
+  broken = true;
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(page.locator("[data-paused]")).toBeVisible();
+  await expect(card(page, 8001)).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await expect(page.locator("[data-paused]")).toHaveCount(0);
+  await context.close();
+});
+
+test("une ligne dit ce qui avance encore, et une tâche perdue ne cache pas une voix à vérifier", async ({
+  browser,
+}) => {
+  const { context, queue } = await synthetic(browser);
+  queue.active.push(
+    syntheticRun(
+      9002,
+      "active",
+      steps("done", "done", "failed", "running", "waiting"),
+    ),
+    syntheticRun(
+      9003,
+      "active",
+      steps(
+        "done",
+        ["blocked", { reason: "audio_publication_changed" }],
+        "waiting",
+        "running",
+        "waiting",
+      ),
+      { clip_name: "" },
+    ),
+  );
+  queue.tasks.push(
+    task(604, 8051, { status: "dead", failure_code: "worker_failed" }),
+  );
+  await liveQueue(context, queue);
+  const page = await context.newPage();
+  await page.goto("/queue?tab=errors");
+  await expect(card(page, 9002)).toContainText(
+    "Still running: Voice detection",
+  );
+  await expect(card(page, 8040)).not.toContainText("Still running");
+  await expect(card(page, 8051)).toHaveCount(0);
+  // The time an analysis took, from its own dates.
+  await expect(card(page, 8040)).toContainText("Total 19:00");
+
+  await page.goto("/queue?tab=review");
+  await expect(card(page, 9003)).toContainText(
+    "Still running: Voice detection",
+  );
+  await expect(card(page, 9003)).toContainText("Clip no. 9003");
+  await expect(card(page, 8051)).toContainText("Voices to check (2)");
+  await expect(card(page, 8051)).toContainText("Also failed: Transcription");
+  await openPanel(page, 8051);
+  await expect(panel(page)).toContainText("Last activity: ");
+  const dead = panel(page).locator('[data-task-card="604"]');
+  await expect(dead).toContainText("Cause: Worker failure");
+  await expect(dead.getByRole("button", { name: "Retry" })).toBeVisible();
+
+  await page.goto("/queue");
+  await expect(card(page, 8001)).toContainText(/Step 3:\d\d/);
+  await context.close();
+});
+
+test("un clip poussé hors des terminés n'est pas annoncé", async ({
+  browser,
+}) => {
+  const { context, queue } = await synthetic(browser);
+  const push = await liveQueue(context, queue);
+  const page = await context.newPage();
+  await page.goto("/queue");
+  await expect(card(page, 8001)).toBeVisible();
+  const next = structuredClone(queue);
+  next.active = next.active.filter((run) => run.id !== 8001);
+  next.completed = [
+    syntheticRun(8001, "completed", steps("done"), {
+      clip_name: "Clutch 1v4 sur Haven",
+    }),
+    ...queue.completed.slice(0, 2),
+  ];
+  await push(page, next);
+  await expect(page.locator("[data-announce]")).toHaveText(
+    "Clutch 1v4 sur Haven: Moved to Done",
+  );
+  await context.close();
+});
+
+test("l'historique ouvert suit les analyses qui finissent et se retente", async ({
+  browser,
+}) => {
+  const { context, queue } = await synthetic(browser);
+  const push = await liveQueue(context, queue);
+  let broken = true;
+  let items = [syntheticRun(7001, "completed", steps("done"))];
+  await context.route("**/api/admin/analysis/history*", (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    return broken
+      ? route.fulfill({ status: 500, json: { error: "internal_error" } })
+      : route.fulfill({
+          json: {
+            items: params.get("q") === "simulated" ? items : [],
+            total: 25,
+            page: Number(params.get("page")),
+            page_size: 10,
+          },
+        });
+  });
+  const page = await context.newPage();
+  await page.goto("/queue?tab=history");
+  const history = page.locator("[data-history]");
+  await expect(history.getByRole("alert")).toBeVisible();
+  broken = false;
+  await history.getByRole("button", { name: "Try again" }).click();
+  await expect(history.getByRole("alert")).toHaveCount(0);
+
+  await history.getByLabel("Search a clip").fill("simulated");
+  await history.getByRole("button", { name: "Search" }).click();
+  await history.getByRole("button", { name: "Next" }).click();
+  await expect(history).toContainText("Page 2");
+  await expect(history.locator("[data-history-run]")).toHaveCount(1);
+
+  // An analysis finishes: the same page of the same search is read again.
+  const finish = (id: number) => {
+    queue.active = queue.active.filter((run) => run.id !== id);
+    const run = syntheticRun(id, "completed", steps("done"));
+    queue.completed = [run, ...queue.completed].slice(0, 3);
+    items = [run, ...items];
+    return push(page, queue);
+  };
+  await finish(8001);
+  await expect(history.locator('[data-history-run="8001"]')).toBeVisible();
+  await expect(history).toContainText("Page 2");
+  await expect(history.getByLabel("Search a clip")).toHaveValue("simulated");
+
+  // A refresh that fails keeps the list and can be tried again.
+  broken = true;
+  await finish(8002);
+  await expect(history.getByRole("alert")).toBeVisible();
+  await expect(history.locator('[data-history-run="8001"]')).toBeVisible();
+  broken = false;
+  await history.getByRole("button", { name: "Try again" }).click();
+  await expect(history.locator('[data-history-run="8002"]')).toBeVisible();
+  await expect(history.getByRole("alert")).toHaveCount(0);
   await context.close();
 });

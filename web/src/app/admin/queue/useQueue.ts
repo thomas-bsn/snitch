@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { components } from "../../../api.gen";
+import { failure as refused, guard } from "../../api/loaded";
 import { useEventStream } from "../../api/useEventStream";
 import {
   rowsIn,
@@ -12,6 +13,15 @@ import {
 } from "./model";
 
 type QueueDelta = components["schemas"]["AnalysisQueueDelta"];
+type Controls = Pick<Queue["summary"], "paused" | "max_concurrency">;
+
+/** Reads without the shared client, which would raise the global unreachable screen. */
+const read = <T>(path: string) =>
+  guard<T>(async () => {
+    const response = await fetch(path);
+    const body: unknown = await response.json();
+    return response.ok ? { ok: true, value: body as T } : refused(body);
+  });
 
 /** How long a clip that changed section stays where it was, saying where it went. */
 const LINGER_MS = 8000;
@@ -54,6 +64,8 @@ function movesBetween(before: Row[], after: Row[]): Move[] {
 /** The live queue as rows, with the transitions that are still worth showing. */
 export function useQueue() {
   const [view, setView] = useState<View>();
+  const [failure, setFailure] = useState<string>();
+  const [controls, setControls] = useState<Controls>();
   // The stream sends what changed after the first snapshot: the view it applies it to is kept here.
   const held = useRef<View | undefined>(undefined);
   const show = useCallback((next: View) => {
@@ -70,6 +82,8 @@ export function useQueue() {
         if (!move.from) return [];
         const row = now.get(move.clipId);
         const to = row && TAB_OF[row.state];
+        // The server lists the last few finished clips only: one pushed out by another did not move.
+        if (!to && move.from === "done") return [];
         return to === "running" || to === "waiting"
           ? []
           : [{ row: row ?? move.row, to }];
@@ -112,16 +126,26 @@ export function useQueue() {
   }, [moves, show]);
 
   // The server pushes the whole queue once, then only the runs that changed; polling only covers a stream that is down.
-  // A failed refresh keeps the last known view and never raises the global unreachable screen:
-  // the page says it is reconnecting and the next snapshot or poll replaces the view.
+  // A failed refresh keeps the last known view: the page says it is reconnecting and the next
+  // snapshot or poll replaces the view. The pause and the concurrency are then read on their own.
   const refresh = useCallback(async () => {
-    try {
-      const response = await fetch("/api/admin/analysis/queue");
-      if (response.ok) apply((await response.json()) as Queue);
-    } catch {
-      // Still offline.
-    }
-  }, [apply]);
+    const queue = await read<Queue>("/api/admin/analysis/queue");
+    if (queue.ok) return apply(queue.value);
+    setFailure(queue.code);
+    const result = await read<Controls>("/api/admin/job-controls");
+    if (!result.ok) return;
+    const { paused, max_concurrency } = result.value;
+    setControls({ paused, max_concurrency });
+    const last = held.current;
+    if (last)
+      show({
+        ...last,
+        queue: {
+          ...last.queue,
+          summary: { ...last.queue.summary, paused, max_concurrency },
+        },
+      });
+  }, [apply, show]);
   const applyDelta = useCallback(
     (delta: QueueDelta) => {
       const before = held.current?.queue;
@@ -152,5 +176,13 @@ export function useQueue() {
     undefined,
     applyDelta,
   );
-  return { view, stream, refresh };
+  return {
+    view,
+    stream,
+    refresh,
+    /** Why there is no view yet. */
+    failure: stream === "forbidden" ? "forbidden" : failure,
+    /** Known even when the queue could not be read. */
+    controls: view?.queue.summary ?? controls,
+  };
 }

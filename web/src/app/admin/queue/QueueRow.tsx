@@ -13,10 +13,13 @@ import {
 } from "lucide-react";
 import { memo } from "react";
 import { useI18n } from "../../i18n";
+import { formatTimecode } from "../../library/clipFormat";
 import { ClipThumbnail } from "./ClipThumbnail";
 import { useKnownText } from "./Diagnosis";
 import {
+  besides,
   currentSteps,
+  durationOf,
   folderOf,
   lastActivity,
   STEPS,
@@ -128,6 +131,13 @@ export function Ago({ at, now }: { at: number; now: number }) {
   );
 }
 
+/** The name of a clip, or its number when it has none. */
+export function useClipName() {
+  const { t } = useI18n();
+  return ({ name, clipId }: Pick<Row, "name" | "clipId">) =>
+    name || t("queue.unnamed", { id: clipId });
+}
+
 /** A technical task in words, or its raw name when this interface does not know it. */
 export function useTaskName() {
   const { t } = useI18n();
@@ -137,6 +147,22 @@ export function useTaskName() {
       : step.startsWith("voice.")
         ? t("queue.scope.voice")
         : step;
+}
+
+/** What goes on, or went wrong, beside the state of the row. */
+function useBesides(row: Row): string[] {
+  const { t } = useI18n();
+  const taskName = useTaskName();
+  const { runningSteps, runningTasks, failedTasks } = besides(row);
+  const running = [
+    ...runningSteps.map((step) => t(`clip.analysis.step.${step}`)),
+    ...runningTasks.map((task) => taskName(task.step)),
+  ].join(", ");
+  const failed = failedTasks.map((task) => taskName(task.step)).join(", ");
+  return [
+    ...(running ? [t("queue.stillRunning", { what: running })] : []),
+    ...(failed ? [t("queue.alsoFailed", { what: failed })] : []),
+  ];
 }
 
 /** What the clip is at, and why it does not move when it does not. */
@@ -195,6 +221,9 @@ export const QueueRow = memo(
   }) {
     const { t } = useI18n();
     const { what, why } = useSituation(row);
+    const also = useBesides(row);
+    const clipName = useClipName();
+    const duration = durationOf(row, now);
     const folder = folderOf(row.run);
     return (
       <li
@@ -214,7 +243,7 @@ export const QueueRow = memo(
             <ClipThumbnail clipId={row.clipId} />
           </span>
           <span className="col-start-2 min-w-0">
-            <b className="block truncate font-medium">{row.name}</b>
+            <b className="block truncate font-medium">{clipName(row)}</b>
             <span className="hidden truncate text-xs text-mute md:block">
               {[
                 folder.private ? t("queue.privateFolder") : folder.name,
@@ -249,11 +278,27 @@ export const QueueRow = memo(
                     {why}
                   </span>
                 )}
+                {also.map((text) => (
+                  <span
+                    key={text}
+                    title={text}
+                    className="block truncate text-xs"
+                  >
+                    {text}
+                  </span>
+                ))}
               </>
             )}
           </span>
           <span className="hidden text-sm text-mute md:col-start-5 md:block">
             <Ago at={lastActivity(row)} now={now} />
+            {duration && (
+              <span className="block text-xs tabular-nums">
+                {t(`queue.time.${duration.of}`, {
+                  time: formatTimecode(duration.seconds),
+                })}
+              </span>
+            )}
           </span>
           <ChevronRight
             aria-hidden="true"

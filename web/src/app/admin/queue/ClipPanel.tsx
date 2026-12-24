@@ -25,7 +25,7 @@ import {
   type Step,
   type Task,
 } from "./model";
-import { Ago, StateMark, useTaskName } from "./QueueRow";
+import { Ago, StateMark, useClipName, useTaskName } from "./QueueRow";
 import { StepTimeline } from "./StepTimeline";
 import { fetchWorkers } from "./workers";
 
@@ -243,6 +243,7 @@ export function ClipPanel({
   const { t, error } = useI18n();
   const { session } = useSession();
   const taskName = useTaskName();
+  const name = useClipName()(row);
   const { state: loaded } = useLoaded(fetchWorkers);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
@@ -313,7 +314,7 @@ export function ClipPanel({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title={row.name}
+      title={name}
       closeLabel={t("queue.panel.close")}
     >
       <div data-clip-panel={clipId} className="flex flex-col gap-4">
@@ -358,7 +359,7 @@ export function ClipPanel({
             )}
           </p>
           <p className="m-0 text-sm text-mute">
-            {t("queue.panel.lastActivity")} :{" "}
+            {t("queue.panel.lastActivity")}{" "}
             <Ago at={lastActivity(row)} now={now} />
           </p>
           {run && <IdentificationBadge run={run} />}
@@ -455,7 +456,7 @@ export function ClipPanel({
         </div>
         {run && (
           <ol
-            aria-label={t("queue.panel.steps", { clip: row.name })}
+            aria-label={t("queue.panel.steps", { clip: name })}
             className="m-0 flex list-none flex-col border-y border-line p-0"
           >
             {steps.map((step) => (

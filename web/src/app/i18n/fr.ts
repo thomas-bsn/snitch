@@ -401,6 +401,13 @@ export const fr: Messages = {
     },
     stepsDone: "{n} étapes finies sur {total}",
     clipNumber: "nº {id}",
+    unnamed: "Clip nº {id}",
+    stillRunning: "Encore en cours : {what}",
+    alsoFailed: "Aussi en échec : {what}",
+    time: {
+      step: "Étape {time}",
+      total: "Total {time}",
+    },
     privateFolder: "Dossier privé",
     unknownStep:
       "Étape inconnue : {step}. Elle est affichée telle que le serveur la rapporte ; vérifiez que l’interface et le serveur sont à jour.",
@@ -421,7 +428,7 @@ export const fr: Messages = {
     },
     panel: {
       close: "Fermer",
-      lastActivity: "Dernière activité",
+      lastActivity: "Dernière activité :",
       steps: "Étapes de l’analyse de {clip}",
       duration: "Durée {time}",
       openClip: "Ouvrir le clip",
@@ -485,9 +492,9 @@ export const fr: Messages = {
       total: "{n} analyses",
     },
     failure: {
-      cause: "Cause",
+      cause: "Cause :",
       code: "Code",
-      action: "Action conseillée",
+      action: "Action conseillée :",
       unknownCause: "Cause inconnue",
       noAction: "Aucune action conseillée.",
       causes: {
@@ -2471,6 +2478,8 @@ export const fr: Messages = {
     advanced: "Réglages avancés",
     retry: "Réessayer",
     fact: "{label} : {value}",
+    stale:
+      "Cet écran n’a pas pu être actualisé : ce qu’il montre n’est peut-être plus à jour.",
     groups: {
       machines: "Machines",
       analysis: "Analyse",
@@ -2478,8 +2487,6 @@ export const fr: Messages = {
       access: "Accès et sorties",
     },
     screens: {
-    stale:
-      "Cet écran n’a pas pu être actualisé : ce qu’il montre n’est peut-être plus à jour.",
       workers: "Workers",
       workerUpdates: "Mises à jour",
       transcription: "Transcription",
@@ -2708,6 +2715,8 @@ export const fr: Messages = {
         "La copie n’est pas disponible ici : sélectionnez la commande et copiez-la.",
       waiting:
         "En attente d’un nouveau pouls. Snitch n’a rien redémarré ; le Worker n’est affiché de retour en ligne qu’à son prochain pouls.",
+      waitingClaims:
+        "Le Worker répond mais ne demande toujours aucune tâche. Il n’est affiché de retour en ligne qu’une fois qu’il en demande une.",
       returned:
         "Le Worker est de nouveau en ligne : nouveau pouls reçu {date}.",
     },
@@ -2715,8 +2724,6 @@ export const fr: Messages = {
       online: "En ligne",
       notClaiming: "En ligne, ne réclame plus de tâches",
       offline: "Hors ligne",
-      waitingClaims:
-        "Le Worker répond mais ne demande toujours aucune tâche. Il n’est affiché de retour en ligne qu’une fois qu’il en demande une.",
       revoked: "Révoqué",
     },
     never: "Jamais",
