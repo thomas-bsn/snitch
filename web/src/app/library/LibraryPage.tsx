@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { takeScroll, useClipOrigin } from "./clipOrigin";
 import { takeLastSeen } from "./clipNeighbours";
@@ -10,7 +10,7 @@ import {
   HardDrive,
   Play,
 } from "lucide-react";
-import { api, errorCode, mutation } from "../api/client";
+import { api, errorCode, lost, mutation } from "../api/client";
 import { useLoaded } from "../api/loaded";
 import { useAddressParams } from "../api/useAddressParams";
 import { ErrorAlert } from "../components/Alert";
@@ -29,6 +29,7 @@ import {
 import { useI18n } from "../i18n";
 import { isAdministrator, isSuperAdministrator } from "../roles";
 import { useSession } from "../session";
+import { usePhone } from "../shell/usePhone";
 import { formatSize, formatTimecode } from "./clipFormat";
 import { ExplorerThumbnail } from "./ExplorerThumbnail";
 import { ExplorerTree } from "./ExplorerTree";
@@ -121,13 +122,17 @@ export function LibraryPage() {
     [navigate, clipOrigin],
   );
 
-  useDocumentTitle(t("pages.library.title"));
   const { user, session } = useSession();
   const csrf = session?.csrf_token ?? "";
   const admin = user ? isAdministrator(user) : false;
   const superAdmin = user ? isSuperAdministrator(user) : false;
 
   const folder = (params.get("folder") ?? "").replace(/^\/+|\/+$/g, "");
+  useDocumentTitle(
+    t("pages.library.title"),
+    folder ? baseName(folder) : undefined,
+  );
+  const phone = usePhone();
   const asked = params.get("view");
   const view: View =
     asked === "icons" || asked === "list" ? asked : storedView();
@@ -324,17 +329,16 @@ export function LibraryPage() {
     if (!privacyTarget) return;
     setPrivacyBusy(true);
     setPrivacyError(null);
-    const { error: failure } = await api.PUT(
-      "/api/admin/library/folders/privacy",
-      {
+    const { error: failure } = await api
+      .PUT("/api/admin/library/folders/privacy", {
         params: { header: mutation(csrf) } as never,
         body: {
           source_id: sourceId,
           folder: privacyTarget.name,
           private: !privacyTarget.private,
         },
-      },
-    );
+      })
+      .catch(lost);
     setPrivacyBusy(false);
     if (failure) {
       setPrivacyError(error(errorCode(failure) ?? "internal_error"));
@@ -423,13 +427,12 @@ export function LibraryPage() {
     let aborted: string | undefined;
     for (const id of new Set(clips)) {
       // Complete analysis of what is missing: valid results and human work are reused, never replaced.
-      const { error: failure, response } = await api.POST(
-        "/api/admin/clips/{id}/analysis",
-        {
+      const { error: failure, response } = await api
+        .POST("/api/admin/clips/{id}/analysis", {
           params: { path: { id }, header: mutation(csrf) },
           body: { scope: "full", mode: "missing" },
-        },
-      );
+        })
+        .catch(() => ({ ...lost(), response: { status: 0 } }));
       if (!failure) {
         requested += 1;
       } else if (errorCode(failure) === "analysis_scope_conflict") {
@@ -485,24 +488,28 @@ export function LibraryPage() {
   const toggle =
     "rounded-md px-2.5 py-1 text-sm min-h-11 min-w-11 md:min-h-0 md:min-w-0";
   return (
-    <section className="flex min-h-[85vh] flex-col">
+    <section className="flex flex-col md:min-h-[85vh]">
       <h1 className="sr-only">{t("pages.library.title")}</h1>
-      <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 md:px-6">
+      <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 max-md:gap-2 md:px-6">
+        {/* On a phone the header names the folder and leads back to the one above. */}
         <button
           type="button"
-          className="flex size-11 items-center justify-center rounded-lg border border-line-strong disabled:opacity-40 md:size-9"
+          className="flex size-9 items-center justify-center rounded-lg border border-line-strong disabled:opacity-40 max-md:hidden"
           onClick={() => openFolder(parentPath)}
           disabled={!folder}
           aria-label={t("library.parentFolder")}
         >
           <ChevronLeft size={16} aria-hidden="true" />
         </button>
-        <nav aria-label={t("library.explorer.breadcrumb")} className="min-w-0">
+        <nav
+          aria-label={t("library.explorer.breadcrumb")}
+          className="min-w-0 max-md:hidden"
+        >
           <ol className="m-0 flex list-none flex-wrap items-center gap-1 p-0 text-sm">
             <li>
               <button
                 type="button"
-                className="inline-flex min-h-11 items-center gap-1 rounded px-1.5 py-0.5 hover:bg-side md:min-h-0"
+                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-side"
                 onClick={() => openFolder("")}
                 aria-current={folder ? undefined : "page"}
               >
@@ -522,7 +529,7 @@ export function LibraryPage() {
                   />
                   <button
                     type="button"
-                    className="inline-flex min-h-11 items-center rounded px-1.5 py-0.5 hover:bg-side md:min-h-0"
+                    className="inline-flex items-center rounded px-1.5 py-0.5 hover:bg-side"
                     onClick={() => openFolder(path)}
                     aria-current={last ? "page" : undefined}
                   >
@@ -605,30 +612,34 @@ export function LibraryPage() {
       )}
 
       <div className="grid min-w-0 flex-1 grid-cols-1 md:grid-cols-[230px_minmax(0,1fr)]">
-        <ExplorerTree
-          current={folder}
-          onOpen={openFolder}
-          refresh={treeVersion}
-        />
+        {!phone && (
+          <ExplorerTree
+            current={folder}
+            onOpen={openFolder}
+            refresh={treeVersion}
+          />
+        )}
 
-        <div className="flex min-w-0 flex-col gap-3 p-4 md:px-6">
-          {listing.state.status === "ready" && (
-            <p className="m-0 text-sm text-mute" aria-live="polite">
-              {t("library.explorer.counts", {
-                folders: items.filter((item) => item.directory).length,
-                videos: total - items.filter((item) => item.directory).length,
-              })}
-            </p>
-          )}
-          {listing.state.status === "ready" && rootConfigured && (
-            <button
-              type="button"
-              className={`${buttonClass("secondary")} w-fit`}
-              onClick={refreshExplorer}
-            >
-              {t("library.explorer.refresh")}
-            </button>
-          )}
+        <div className="flex min-w-0 flex-col gap-3 p-4 max-md:gap-2 max-md:pt-1 md:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 md:contents">
+            {listing.state.status === "ready" && (
+              <p className="m-0 text-sm text-mute" aria-live="polite">
+                {t("library.explorer.counts", {
+                  folders: items.filter((item) => item.directory).length,
+                  videos: total - items.filter((item) => item.directory).length,
+                })}
+              </p>
+            )}
+            {listing.state.status === "ready" && rootConfigured && (
+              <button
+                type="button"
+                className={`${buttonClass("secondary")} w-fit`}
+                onClick={refreshExplorer}
+              >
+                {t("library.explorer.refresh")}
+              </button>
+            )}
+          </div>
           {listing.state.status === "ready" && !rootConfigured && (
             <div className="flex flex-col gap-2 rounded-xl border border-line p-4">
               <p className="font-semibold">
@@ -713,7 +724,26 @@ export function LibraryPage() {
 
           {listing.state.status === "ready" &&
             items.length > 0 &&
-            view === "list" && (
+            view === "list" &&
+            (phone ? (
+              <ul
+                aria-label={t("library.explorer.listCaption")}
+                className="m-0 list-none p-0"
+              >
+                {items.map((entry) => (
+                  <PhoneRow
+                    key={entry.path}
+                    entry={entry}
+                    language={language}
+                    rights={rights}
+                    actions={actions}
+                    onOpenFolder={openFolder}
+                    onOpenVideo={openVideo}
+                    busyPath={opening}
+                  />
+                ))}
+              </ul>
+            ) : (
               <div className="relative overflow-x-auto">
                 <table className="w-full min-w-[40rem] border-collapse text-sm">
                   <caption className="sr-only">
@@ -783,7 +813,7 @@ export function LibraryPage() {
                   </tbody>
                 </table>
               </div>
-            )}
+            ))}
 
           {listing.state.status === "ready" &&
             items.length > 0 &&
@@ -1003,7 +1033,7 @@ function ExplorerRow({
               {entry.directory ? (
                 <button
                   type="button"
-                  className="inline-flex min-h-11 max-w-full items-center text-left font-medium text-ink hover:underline disabled:cursor-not-allowed disabled:no-underline md:min-h-0"
+                  className="inline-flex max-w-full items-center text-left font-medium text-ink hover:underline disabled:cursor-not-allowed disabled:no-underline"
                   disabled={entry.locked}
                   title={
                     entry.locked
@@ -1021,14 +1051,14 @@ function ExplorerRow({
                   onClick={clipOrigin.remember}
                   data-clip-id={entry.clip_id}
                   aria-label={t("library.card.open", { name: entry.name })}
-                  className="inline-flex min-h-11 max-w-full items-center font-medium text-ink hover:underline md:min-h-0"
+                  className="inline-flex max-w-full items-center font-medium text-ink hover:underline"
                 >
                   {name}
                 </Link>
               ) : (
                 <button
                   type="button"
-                  className="inline-flex min-h-11 max-w-full items-center text-left font-medium text-ink hover:underline disabled:opacity-60 md:min-h-0"
+                  className="inline-flex max-w-full items-center text-left font-medium text-ink hover:underline disabled:opacity-60"
                   disabled={busy}
                   onClick={() => onOpenVideo(entry)}
                 >
@@ -1082,6 +1112,154 @@ function ExplorerRow({
             />
           </td>
         </tr>
+      }
+    />
+  );
+}
+
+/**
+ * One line of the list on a phone: the whole line opens the folder or the clip, and what the table
+ * says in columns fits under the name.
+ */
+function PhoneRow({
+  entry,
+  language,
+  rights,
+  actions,
+  onOpenFolder,
+  onOpenVideo,
+  busyPath,
+}: RowProps) {
+  const { t } = useI18n();
+  const clipOrigin = useClipOrigin();
+  const row = useRef<HTMLLIElement>(null);
+  // The totals of a folder cost a walk through it: asked only for the lines that come in sight.
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (!row.current || !entry.directory) return;
+    const observer = new IntersectionObserver(([line]) => {
+      if (!line.isIntersecting) return;
+      setSeen(true);
+      observer.disconnect();
+    });
+    observer.observe(row.current);
+    return () => observer.disconnect();
+  }, [entry.directory]);
+  const folder = useFolderSummary(
+    entry.path,
+    entry.directory && !entry.locked && seen,
+    entry,
+  );
+  const busy = busyPath === entry.path;
+  const facts = entry.directory
+    ? [
+        folder &&
+          t("library.explorer.videoCount", { count: folder.video_count }),
+        entry.private && t("library.privateFolder.label"),
+      ]
+    : [
+        entry.duration_seconds != null &&
+          formatTimecode(entry.duration_seconds),
+        entry.added_at &&
+          new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(
+            new Date(entry.added_at),
+          ),
+      ];
+  // The name is the link; its area is the whole line, under the menu.
+  const line =
+    "line-clamp-2 text-left text-base leading-snug font-medium outline-none [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent disabled:opacity-60";
+  return (
+    <ExplorerEntryContextMenu
+      entry={entry}
+      rights={rights}
+      handlers={actions}
+      trigger={
+        <li
+          ref={row}
+          className="relative flex min-h-16 items-center gap-3 border-b border-line py-2 [contain-intrinsic-size:auto_4rem] [content-visibility:auto]"
+        >
+          {entry.directory ? (
+            <span className="grid w-8 shrink-0 place-items-center *:!size-6">
+              <FolderGlyph
+                name={entry.name}
+                path={entry.path}
+                version={entry.logo_version}
+                locked={entry.locked}
+                size={16}
+              />
+            </span>
+          ) : (
+            <span className="relative grid h-12 w-20 shrink-0 place-items-center overflow-hidden rounded-md bg-side text-mute">
+              <Film size={18} aria-hidden="true" />
+              {entry.clip_id ? (
+                <ExplorerThumbnail clipId={entry.clip_id} />
+              ) : null}
+            </span>
+          )}
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+            {entry.clip_id ? (
+              <Link
+                to={`/clips/${entry.clip_id}`}
+                state={clipOrigin.state}
+                onClick={clipOrigin.remember}
+                data-clip-id={entry.clip_id}
+                aria-label={t("library.card.open", { name: entry.name })}
+                className={line}
+              >
+                {entry.name}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className={line}
+                disabled={entry.locked || busy}
+                title={
+                  entry.locked
+                    ? t("library.privateFolder.lockedHint")
+                    : undefined
+                }
+                onClick={() =>
+                  entry.directory
+                    ? onOpenFolder(entry.path)
+                    : onOpenVideo(entry)
+                }
+              >
+                {entry.name}
+              </button>
+            )}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-mute">
+              {facts.some(Boolean) && (
+                <span className="tabular-nums">
+                  {facts.filter(Boolean).join(" · ")}
+                </span>
+              )}
+              {!entry.directory && (
+                <ExplorerStatePill state={busy ? "in_progress" : entry.state} />
+              )}
+              {entry.match_count !== undefined && (
+                <span className="rounded-full bg-accent-soft px-1.5 text-xs text-accent-ink">
+                  {t("library.explorer.matchCount", {
+                    count: entry.match_count,
+                  })}
+                </span>
+              )}
+              {entry.voices_pending > 0 && (
+                <span className="rounded-full bg-warn-bg px-1.5 text-xs text-warn-fg">
+                  {t("library.explorer.voicesToProcess", {
+                    count: entry.voices_pending,
+                  })}
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="relative shrink-0">
+            <ExplorerEntryMenu
+              entry={entry}
+              rights={rights}
+              handlers={actions}
+            />
+          </div>
+        </li>
       }
     />
   );

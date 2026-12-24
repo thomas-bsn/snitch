@@ -77,11 +77,13 @@ function ReferencePanel({
       <p className="m-0 text-sm text-mute">
         {t(`people.reference.basis.${reference.basis}`)}
       </p>
-      <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+      <dl className="m-0 grid grid-cols-[fit-content(60%)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-mute">{label}</dt>
-            <dd className="m-0 font-medium tabular-nums">{value}</dd>
+            <dd className="m-0 font-medium [overflow-wrap:anywhere] tabular-nums">
+              {value}
+            </dd>
           </div>
         ))}
       </dl>
@@ -162,7 +164,7 @@ export function PersonRecord({
     <Link
       to="/people"
       aria-label={t("people.persons.back")}
-      className="inline-flex min-h-11 w-fit items-center gap-1 text-mute hover:text-ink md:min-h-0"
+      className="inline-flex min-h-11 w-fit items-center gap-1 text-mute hover:text-ink max-md:hidden md:min-h-0"
     >
       <ChevronLeft className="size-4" aria-hidden="true" />
       {t("people.persons.backShort")}
@@ -242,7 +244,10 @@ export function PersonRecord({
         />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 id={headingId} className="m-0 text-lg font-semibold">
+            <h2
+              id={headingId}
+              className="m-0 text-lg font-semibold [overflow-wrap:anywhere]"
+            >
               {person.display_name}
             </h2>
             {person.voice_profile_deleted_at !== null && (

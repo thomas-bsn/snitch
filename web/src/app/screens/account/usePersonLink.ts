@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { components } from "../../../api.gen";
 import { api, errorCode, mutation } from "../../api/client";
+import { onReconnected } from "../../api/connection";
 import type { Result } from "../../api/loaded";
 import { useSession } from "../../session";
 
@@ -54,6 +55,7 @@ export function usePersonLink(onLinkedChange?: () => void) {
 
   useEffect(() => {
     void load();
+    return onReconnected(() => void load());
   }, [load]);
 
   const request = useCallback(

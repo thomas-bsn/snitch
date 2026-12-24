@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../i18n";
 import { formatTimecode } from "./clipFormat";
 import type { Neighbour, Sequence } from "./clipNeighbours";
+import { usePhone } from "../shell/usePhone";
 import { ExplorerThumbnail } from "./ExplorerThumbnail";
 
 const OPEN_KEY = "snitch.clip.strip";
@@ -26,11 +27,12 @@ function shortTitles(items: Neighbour[]): string[] {
   return length >= 6 ? names.map((name) => name.slice(length) || name) : names;
 }
 
-function storedOpen() {
+function storedOpen(byDefault: boolean) {
   try {
-    return window.localStorage.getItem(OPEN_KEY) !== "closed";
+    const stored = window.localStorage.getItem(OPEN_KEY);
+    return stored === null ? byDefault : stored !== "closed";
   } catch {
-    return true;
+    return byDefault;
   }
 }
 
@@ -237,7 +239,7 @@ export function ClipStrip({
       <ol
         ref={list}
         aria-label={t("clip.nav.label")}
-        className="m-0 flex list-none gap-1 overflow-x-auto scroll-smooth px-4 py-2 [scrollbar-width:thin] md:px-7"
+        className="m-0 flex list-none gap-1 overflow-x-auto motion-safe:scroll-smooth px-4 py-2 [scrollbar-width:thin] md:px-7"
       >
         {sequence.items.map((item, i) => (
           <li key={`${item.clipId}-${item.at ?? ""}`}>
@@ -255,8 +257,10 @@ export function ClipStrip({
   );
 }
 
+/** Folded until asked for on a phone, where it would push the video down. */
 export function useStripOpen() {
-  const [open, setOpen] = useState(storedOpen);
+  const phone = usePhone();
+  const [open, setOpen] = useState(() => storedOpen(!phone));
   return [
     open,
     () =>

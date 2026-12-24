@@ -41,9 +41,9 @@ export function PersonVoices({
                 label={voice.label}
                 clip={voice.clip_name}
               />
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 max-md:basis-44">
                 <span className="flex flex-wrap items-center gap-2">
-                  <b>{voice.label}</b>
+                  <b className="[overflow-wrap:anywhere]">{voice.label}</b>
                   <LevelBadge level="human" />
                 </span>
                 <span className="block truncate text-mute">
@@ -52,7 +52,7 @@ export function PersonVoices({
                     aria-label={t("people.excerpt.openClip", {
                       clip: voice.clip_name,
                     })}
-                    className="text-accent underline"
+                    className="text-accent underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
                   >
                     {voice.clip_name}
                   </Link>{" "}
@@ -130,7 +130,7 @@ export function PersonVideos({
               />
               <Link
                 to={`/clips/${clipId}`}
-                className="min-w-0 flex-1 truncate hover:underline"
+                className="min-w-0 flex-1 truncate hover:underline max-md:basis-48 max-md:py-3"
               >
                 {clip.name}
               </Link>

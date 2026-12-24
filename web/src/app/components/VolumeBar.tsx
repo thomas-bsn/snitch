@@ -8,7 +8,8 @@ export function VolumeBar() {
   const volume = useVolume();
   const Icon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
   return (
-    <div className="flex items-center gap-2 text-mute">
+    // A phone has its own volume buttons, and iOS ignores the volume a page sets.
+    <div className="flex items-center gap-2 text-mute max-md:hidden">
       <button
         type="button"
         aria-label={t("volume.mute")}
@@ -28,7 +29,10 @@ export function VolumeBar() {
         aria-label={t("volume.label")}
         className="h-11 w-32 accent-[var(--color-accent,currentColor)] md:h-8"
       />
-      <span aria-hidden="true" className="w-9 text-xs tabular-nums">
+      <span
+        aria-hidden="true"
+        className="w-9 text-xs whitespace-nowrap tabular-nums"
+      >
         {Math.round(volume * 100)} %
       </span>
     </div>

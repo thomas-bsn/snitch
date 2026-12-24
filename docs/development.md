@@ -1,6 +1,6 @@
 # Développement et vérifications
 
-Go 1.27.3, Node 24.21.0/npm, Python 3.12.15 et Docker Compose v2. Installer `npm --prefix web ci`, créer `.venv` puis `.venv/bin/pip install -r contracts/generators/requirements.lock`. Installer Chromium avec `cd web && npx playwright install chromium` (Linux : `--with-deps`).
+Go 1.27.3, Node 24.21.0/npm, Python 3.12.15 et Docker Compose v2. Installer `npm --prefix web ci`, créer `.venv` puis `.venv/bin/pip install -r contracts/generators/requirements.lock`. Installer Chromium avec `cd web && npx playwright install chromium` (Linux : `--with-deps`). Les suites `mobile-*.spec.ts` tournent dans Chromium (Android) et, s'il est installé (`npx playwright install webkit`), dans WebKit (iPhone).
 
 ```sh
 npm --prefix web run lint

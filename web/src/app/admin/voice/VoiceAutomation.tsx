@@ -70,7 +70,7 @@ export function VoiceAutomation({
         >
           <span
             aria-hidden="true"
-            className={`absolute top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-surface shadow transition-all md:h-5 md:w-5 ${
+            className={`absolute top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-surface shadow motion-safe:transition-all md:h-5 md:w-5 ${
               enabled ? "left-7 md:left-6" : "left-1"
             }`}
           />

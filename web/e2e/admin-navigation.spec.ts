@@ -108,7 +108,8 @@ test.describe.serial("navigation de l'administration", () => {
   }) => {
     const context = await browser.newContext({
       storageState: await sessionFor(ADMIN),
-      viewport: { width: 320, height: 700 },
+      // A phone has the list of screens instead: mobile-navigation.spec.ts.
+      viewport: { width: 800, height: 1000 },
       hasTouch: true,
     });
     const page = await context.newPage();

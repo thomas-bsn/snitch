@@ -259,4 +259,39 @@ test.describe.serial("connexion dans la nouvelle interface", () => {
     await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
     await context.close();
   });
+
+  test("une coupure garde l'écran, se répare seule et rend la main à la connexion", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      storageState: await sessionFor(ADMIN),
+    });
+    const page = await context.newPage();
+    await page.goto("/library");
+    await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
+    const side = page.getByRole("navigation", { name: "Main navigation" });
+    const notice = page.getByRole("region", { name: "Can't reach Snitch" });
+
+    const cut = (route: { abort: () => Promise<void> }) => route.abort();
+    await page.route("**/api/**", cut);
+    await side.getByRole("link", { name: "People" }).click();
+    await expect(notice.getByRole("alert")).toContainText("Can't reach Snitch");
+    await expect(side).toBeVisible();
+    // The network says it is back: the screen that could not load does so, without a click.
+    await page.unroute("**/api/**", cut);
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(notice).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+
+    // Without that event it tries by itself; a session that ended meanwhile leads to sign-in.
+    await page.route("**/api/**", cut);
+    await side.getByRole("link", { name: "Library" }).click();
+    await side.getByRole("link", { name: "People" }).click();
+    await expect(notice).toBeVisible();
+    await context.clearCookies();
+    await page.unroute("**/api/**", cut);
+    await expect(page).toHaveURL(/\/login$/, { timeout: 20_000 });
+    await expect(notice).toHaveCount(0);
+    await context.close();
+  });
 });

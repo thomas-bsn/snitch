@@ -5,6 +5,20 @@
 /* Tailwind's dark: variant follows the theme attribute, not the device setting. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* A phone is narrow, or lies on its side: a touch screen too short for the desktop frame. Below it,
+   `max-md:` applies; from there, `md:`. Keep PHONE_QUERY of usePhone.ts in sync. */
+@custom-variant md {
+  @media (min-width: 768px) and (min-height: 480px),
+    (min-width: 768px) and (pointer: fine) {
+    @slot;
+  }
+}
+@custom-variant max-md {
+  @media (max-width: 767.98px), (max-height: 479.98px) and (pointer: coarse) {
+    @slot;
+  }
+}
+
 /* Light theme (default). Names say the role, not the color. */
 :root {
   color-scheme: light;
@@ -102,6 +116,10 @@
 }
 
 @layer base {
+  /* A fieldset grows with its content by default, past the edge of a narrow window. */
+  fieldset {
+    min-width: 0;
+  }
   html {
     background: var(--canvas);
     color: var(--ink);
@@ -154,9 +172,21 @@
   cursor: not-allowed;
   opacity: 0.6;
 }
-@media (min-width: 768px) {
-  .snitch-select {
+.snitch-select {
+  @variant md {
     min-height: 40px;
+  }
+  @variant max-md {
+    font-size: 1rem;
+  }
+}
+/* Below 16px, iOS zooms the page when a field takes the focus. Unlayered: it wins over the size utilities. */
+input,
+select,
+textarea {
+  @variant max-md {
+    max-width: 100%;
+    font-size: 1rem;
   }
 }
 

@@ -168,7 +168,7 @@ export function VoiceWaveforms({
                 }
                 seekIn(event);
               }}
-              className={`block h-6 w-full min-w-0 cursor-pointer py-2 outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default ${
+              className={`block h-6 w-full max-md:h-11 min-w-0 cursor-pointer py-2 max-md:py-[18px] outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default ${
                 activeId !== undefined && activeId !== speaker.id
                   ? "opacity-50"
                   : ""

@@ -1600,6 +1600,11 @@ export const fr: Messages = {
     peopleToProcess: "{count} voix à trancher",
     import: "Importer",
     queue: "File de tâches",
+    back: "Retour",
+    clip: "Clip",
+    tabClips: "Clips",
+    tabQueue: "File",
+    more: "Plus",
   },
   notifications: {
     bell: "Notifications",
@@ -1803,6 +1808,8 @@ export const fr: Messages = {
   connection: {
     title: "Snitch est injoignable",
     body: "Le serveur ne répond pas. Vérifiez qu’il fonctionne, puis réessayez.",
+    notice:
+      "Rien ne peut être enregistré pour l’instant. Ce que vous écrivez reste ici, et Snitch continue d’essayer.",
     retry: "Réessayer",
   },
   setup: {
@@ -3053,6 +3060,7 @@ export const fr: Messages = {
     sections: {
       server: "Déjà sur le serveur",
       computer: "Depuis mon ordinateur",
+      device: "Depuis ce téléphone",
     },
     server: {
       title: "Choisir dans la bibliothèque",
@@ -3102,6 +3110,7 @@ export const fr: Messages = {
     },
     drop: {
       browse: "Parcourir mon ordinateur",
+      pick: "Choisir des vidéos",
       title: "Glissez des vidéos ici",
       or: "ou",
       choose: "choisissez des fichiers",
@@ -3192,6 +3201,7 @@ export const fr: Messages = {
       view: "Affichage",
       list: "Liste",
       icons: "Icônes",
+      videoCount: "{count} vidéo(s)",
       counts: "{folders} dossier(s) · {videos} vidéo(s)",
       root: "videos",
       voicesToProcess: "{count} voix à traiter",
@@ -3481,6 +3491,7 @@ export const fr: Messages = {
     transcript: {
       empty: "Ce clip n’a pas encore de transcription.",
       listLabel: "Segments de la transcription",
+      follow: "Suivre la lecture",
       partsLabel: "Parts du segment",
       play: "Lire à partir de {time}",
       textCorrected: "Texte corrigé par {author}",

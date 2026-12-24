@@ -36,9 +36,12 @@ test("le profil de bibliothèque et le nom propre du Worker", async ({
   const pipeline = "**/api/admin/transcription-pipeline";
   await page.route(pipeline, (route) => route.abort());
   await page.goto("/admin/transcription");
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
   await page.unroute(pipeline);
-  await page.getByRole("button", { name: "Try again" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "Try again" })
+    .click();
   await expect(
     page.getByRole("heading", { level: 2, name: "Transcription" }),
   ).toBeVisible();
@@ -432,6 +435,8 @@ test("une relecture en échec garde la saisie, et l'erreur d'un Worker est dite 
     page.getByText("Settings saved for future transcriptions."),
   ).toBeVisible();
   await expect(model).toHaveValue("half-typed-model");
+  // The refresh that follows the save has failed too, before the server answers again.
+  await expect(page.getByText("could not be refreshed")).toBeVisible();
   await page.unroute(pipeline);
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("could not be refreshed")).toHaveCount(0);

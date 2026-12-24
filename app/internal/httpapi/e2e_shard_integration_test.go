@@ -17,6 +17,7 @@ var e2eWeights = map[string]int{
 	"shell-accessibility.spec.ts": 48, "admin-workers-live.spec.ts": 38, "admin-queue-board.spec.ts": 33,
 	"library-explorer.spec.ts": 26, "people.spec.ts": 22, "library.spec.ts": 19, "admin-queue-analysis.spec.ts": 15,
 	"people-directory.spec.ts": 15, "search-screen.spec.ts": 15, "admin-workers.spec.ts": 14,
+	"mobile-screens.spec.ts": 60, "mobile-navigation.spec.ts": 20,
 }
 
 const e2eDefaultWeight = 8
@@ -104,6 +105,7 @@ func foundationBrowserSuites() []string {
 		"segment-export.spec.ts", "video-storage.spec.ts", "voice-rediarization.spec.ts", "voice-profile.spec.ts", "clip-analysis.spec.ts", "clip-stepper-live.spec.ts", "clip-audio-selection.spec.ts", "clip-audio-activation.spec.ts", "notifications.spec.ts", "admin-queue-analysis.spec.ts", "admin-queue-board.spec.ts", "admin-queue-timeline.spec.ts", "clip-voices.spec.ts",
 		"library-explorer.spec.ts",
 		"import-server.spec.ts",
+		"mobile-navigation.spec.ts", "mobile-screens.spec.ts",
 	}
 }
 

@@ -4,7 +4,10 @@ import { Link } from "react-router";
 import type { useLoaded } from "../api/loaded";
 import { ErrorAlert } from "../components/Alert";
 import { buttonClass } from "../components/buttons";
-import { useDocumentTitle } from "../components/useDocumentTitle";
+import {
+  useDocumentTitle,
+  useScreenHeading,
+} from "../components/useDocumentTitle";
 import { useI18n } from "../i18n";
 
 // The template of the administration screens; its rules are in docs/specs/refonte-admin.md.
@@ -29,12 +32,14 @@ export function AdminPage({
   children: ReactNode;
 }) {
   useDocumentTitle(title);
+  // The header of a phone already shows the title, whole or cut.
+  const shown = useScreenHeading() === title;
   return (
     <div className="flex max-w-4xl flex-col gap-5">
       {back && (
         <Link
           to={back.to}
-          className="-my-2 inline-flex min-h-11 items-center gap-1.5 self-start text-accent-ink hover:underline"
+          className="-my-2 inline-flex min-h-11 items-center gap-1.5 self-start text-accent-ink hover:underline max-md:hidden"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
           {back.label}
@@ -43,7 +48,9 @@ export function AdminPage({
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 max-w-2xl">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 className="min-w-0 text-[22px] font-semibold break-words">
+            <h2
+              className={`min-w-0 text-[22px] font-semibold break-words ${shown ? "max-md:sr-only" : ""}`}
+            >
               {title}
             </h2>
             {status}
@@ -227,9 +234,12 @@ export function ItemRow({
 /** Names and values that cannot be edited. */
 export function Facts({ children }: { children: ReactNode }) {
   return (
-    <dl className="grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-6 gap-y-1.5">
-      {children}
-    </dl>
+    // Too narrow for two columns, a large text on a phone: the value goes under its name.
+    <div className="@container">
+      <dl className="grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-6 gap-y-1.5 @max-3xs:grid-cols-1">
+        {children}
+      </dl>
+    </div>
   );
 }
 

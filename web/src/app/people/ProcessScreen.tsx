@@ -24,6 +24,7 @@ import {
   MatchingStatusLine,
   useVoiceMatchingStatus,
 } from "../voices/MatchingStatus";
+import { usePhone } from "../shell/usePhone";
 import { useFailureText } from "./failureText";
 import { claimPlayback } from "./ExcerptPlayer";
 import { HandledNotice } from "./HandledNotice";
@@ -76,6 +77,7 @@ export function ProcessScreen({
   const { t } = useI18n();
   const failureText = useFailureText();
   const navigate = useNavigate();
+  const phone = usePhone();
 
   const clipLoad = useLoaded(useCallback(() => fetchClip(clipId), [clipId]));
   const clip = clipLoad.state;
@@ -108,7 +110,10 @@ export function ProcessScreen({
   useEffect(() => {
     if (voice)
       setInitial((known) =>
-        known.size > 0 ? known : new Set(pending.map((p) => p.id)),
+        // Unchanged when nothing waits: a new empty set would render again without end.
+        known.size > 0 || pending.length === 0
+          ? known
+          : new Set(pending.map((p) => p.id)),
       );
   }, [voice, pending]);
   // The voice just decided, until the voices have been read again.
@@ -260,14 +265,14 @@ export function ProcessScreen({
       <div className="flex flex-wrap items-center gap-3">
         <Link
           to="/people/verification"
-          className="inline-flex min-h-11 items-center gap-1 text-mute hover:text-ink md:min-h-8"
+          className="inline-flex min-h-11 items-center gap-1 text-mute hover:text-ink max-md:hidden md:min-h-8"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
           {t("people.process.backToList")}
         </Link>
         <span aria-hidden="true" className="hidden h-4 w-px bg-line md:block" />
-        <div className="min-w-0 flex-1">
-          <h1 className="m-0 truncate text-lg font-semibold">
+        <div className="min-w-0 flex-1 basis-60 max-md:basis-full">
+          <h1 className="m-0 text-lg break-words md:truncate font-semibold">
             {t("people.process.title", { clip: name })}
           </h1>
           {total > 0 && <p className="m-0 text-xs text-mute">{clock(total)}</p>}
@@ -309,7 +314,7 @@ export function ProcessScreen({
         activeId={current?.id}
       />
 
-      <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
         <ul
           aria-label={t("people.process.queueLabel")}
           className="m-0 flex list-none flex-col gap-1 p-0"
@@ -391,7 +396,11 @@ export function ProcessScreen({
                 type="button"
                 disabled={!next}
                 onClick={() =>
-                  next && navigate(`/people/verification?clip=${next}`)
+                  next &&
+                  // On a phone, Back leaves for the list, however many clips were done.
+                  navigate(`/people/verification?clip=${next}`, {
+                    replace: phone,
+                  })
                 }
                 className={buttonClass("primary")}
               >
@@ -406,7 +415,7 @@ export function ProcessScreen({
           {current && (
             <section
               aria-label={t("people.process.cardLabel")}
-              className="flex flex-col gap-5 rounded-2xl border border-line p-5"
+              className="flex flex-col gap-5 rounded-2xl border border-line p-5 max-md:p-3"
               style={{ borderTop: `4px solid ${processColor(rank)}` }}
             >
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -517,7 +526,7 @@ export function ProcessScreen({
                   </button>
                 }
               />
-              <p className="m-0 text-xs text-mute">
+              <p className="m-0 text-xs text-mute max-md:hidden">
                 {t("people.process.shortcuts")}
               </p>
             </section>

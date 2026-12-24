@@ -8,6 +8,7 @@ import { BenchmarkRunPage } from "./admin/benchmark/BenchmarkRunPage";
 import { BenchmarkResultsPage } from "./admin/benchmark/BenchmarkResultsPage";
 import { VocabularyTab } from "./admin/transcription/VocabularyTab";
 import { TranscriptionTab } from "./admin/transcription/TranscriptionTab";
+import { Fragment } from "react";
 import {
   BrowserRouter,
   Navigate,
@@ -17,7 +18,7 @@ import {
   useLocation,
 } from "react-router";
 import { MetadataTab } from "./admin/metadata/MetadataSettings";
-import { AdminLayout } from "./admin/AdminLayout";
+import { AdminIndex, AdminLayout } from "./admin/AdminLayout";
 import { FoldersTab } from "./admin/folders/FoldersTab";
 import { QueuePage } from "./admin/queue/QueuePage";
 import { SemanticTab } from "./admin/semantic/SemanticTab";
@@ -28,7 +29,11 @@ import { I18nProvider } from "./i18n";
 import { Forbidden, NotFound } from "./pages/pages";
 import { isAdministrator } from "./roles";
 import { AccountPage } from "./screens/account/AccountPage";
-import { ConnectionLost, Splash } from "./screens/ConnectionLost";
+import {
+  ConnectionLost,
+  ConnectionNotice,
+  Splash,
+} from "./screens/ConnectionLost";
 import { ClipPage } from "./library/ClipPage";
 import { ImportPage } from "./import/ImportPage";
 import { LibraryPage } from "./library/LibraryPage";
@@ -37,6 +42,7 @@ import { RegisterPage } from "./screens/RegisterPage";
 import { SessionProvider, useSession } from "./session";
 import { SetupWizard } from "./setup/SetupWizard";
 import { AppShell } from "./shell/AppShell";
+import { MorePage } from "./shell/MorePage";
 import { GroupsTab } from "./people/GroupsTab";
 import { PeopleLayout } from "./people/PeopleLayout";
 import { PersonDirectory } from "./people/PersonDirectory";
@@ -58,7 +64,12 @@ function RequireSession() {
       />
     );
   }
-  return <Outlet />;
+  // Another account found after a reconnection starts afresh, without the screens of this one.
+  return (
+    <Fragment key={user.id}>
+      <Outlet />
+    </Fragment>
+  );
 }
 
 /** Administration screens: reserved to administrators. */
@@ -79,12 +90,19 @@ function Routing() {
   const { phase, setup, reload } = useSession();
   const unreachable = useServerUnreachable();
 
-  if (unreachable || phase === "failed") {
+  if (phase === "failed") {
     return <ConnectionLost onRetry={() => void reload()} />;
   }
   if (phase === "loading") return <Splash />;
-  if (setup && !setup.initialized) return <SetupWizard />;
+  return (
+    <>
+      {unreachable && <ConnectionNotice onRetry={reload} />}
+      {setup && !setup.initialized ? <SetupWizard /> : <Screens />}
+    </>
+  );
+}
 
+function Screens() {
   return (
     <Routes>
       <Route index element={<Home />} />
@@ -106,11 +124,12 @@ function Routing() {
           </Route>
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="import" element={<ImportPage />} />
+          <Route path="more" element={<MorePage />} />
           <Route path="account/*" element={<AccountPage />} />
           <Route element={<RequireAdministrator />}>
             <Route path="queue" element={<QueuePage />} />
             <Route path="admin" element={<AdminLayout />}>
-              <Route index element={<Navigate to="workers" replace />} />
+              <Route index element={<AdminIndex />} />
               <Route path="users" element={<MembersTab />} />
               <Route path="users/signups" element={<SignupsTab />} />
               <Route path="users/person-links" element={<PersonLinksTab />} />

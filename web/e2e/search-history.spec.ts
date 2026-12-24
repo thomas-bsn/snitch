@@ -247,10 +247,10 @@ test.describe.serial("historique des recherches", () => {
       await context.addInitScript((value) => {
         localStorage.setItem("snitch-ui-theme", value);
       }, theme);
-      await page.goto("/library");
+      // On a phone the search has its own screen, and the history is there on arrival.
+      await page.goto("/search");
       await search(page, `${theme} ${"very long words ".repeat(10)}`);
-      await page.goto("/library");
-      await field(page).focus();
+      await page.goto("/search");
       await expect(entries(page).first()).toContainText(theme);
       for (const button of await history(page).getByRole("button").all()) {
         const box = (await button.boundingBox())!;
@@ -278,10 +278,12 @@ test.describe.serial("historique des recherches", () => {
     const { context, page } = await open(browser, ADMIN, {
       viewport: { width: 320, height: 640 },
     });
-    await page.goto("/library");
-    await page
-      .getByRole("searchbox", { name: "Rechercher dans les transcriptions" })
-      .focus();
+    await page.goto("/search");
+    await expect(
+      page.getByRole("searchbox", {
+        name: "Rechercher dans les transcriptions",
+      }),
+    ).toBeVisible();
     const list = page.getByRole("group", { name: "Recherches récentes" });
     await expect(
       list.getByRole("button", {

@@ -25,11 +25,19 @@ async function guardedFetch(request: Request): Promise<Response> {
   const json = response.headers.get("content-type")?.includes("json");
   if (response.status >= 502 && response.status <= 504 && !json) {
     markUnreachable();
+    // Like a network failure: an empty gateway answer has no error to read, and would pass for a success.
+    throw new TypeError("the gateway got no answer from the server");
   }
   return response;
 }
 
 export const api = createClient<paths>({ fetch: guardedFetch });
+
+/** For the `.catch` of a call: a lost connection is a failure like any other, said where it happened. */
+export const lost = () => ({
+  data: undefined,
+  error: { error: "unavailable" },
+});
 
 /** Headers every browser mutation carries (the browser sets Origin itself). */
 export function mutation(csrfToken?: string) {

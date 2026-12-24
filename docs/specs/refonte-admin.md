@@ -38,7 +38,7 @@ L'écran Voix montre toujours ce qui demande une action et la production, puis u
 
 - `web/src/app/admin/screens.ts` est la seule liste du menu. Un écran monté dans `App.tsx` y figure, dans un groupe, sous un libellé court.
 - L'écran courant est l'adresse la plus proche : la fiche d'un Worker appartient à Workers.
-- Sous la largeur `lg`, le même menu se replie sous un bouton qui nomme l'écran courant. Échap le ferme et rend le focus au bouton.
+- Sous la largeur `lg`, le même menu se replie sous un bouton qui nomme l'écran courant. Échap le ferme et rend le focus au bouton. Sur téléphone, `/admin` est la liste des écrans et chaque écran a un retour vers elle (voir [version-mobile](version-mobile.md)).
 - Le repère « À regarder » vient des notifications actives déjà chargées en direct pour la cloche, et marque l'écran où elles mènent. Il n'ajoute aucune requête. Aucun repère ne veut pas dire que tout va bien : un état que Snitch ne connaît pas à cet endroit ne s'affiche pas.
 
 ## Gabarit

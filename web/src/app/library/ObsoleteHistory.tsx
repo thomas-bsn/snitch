@@ -33,7 +33,7 @@ export function ObsoleteHistory({
   if (!state.value.items.length) return null;
   return (
     <details className="m-3 rounded-lg border border-line p-3">
-      <summary className="cursor-pointer">
+      <summary className="cursor-pointer max-md:py-3">
         {t("segmentEdit.obsolete", { count: state.value.items.length })}
       </summary>
       <p>{t("segmentEdit.obsoleteHint")}</p>

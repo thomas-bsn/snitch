@@ -237,7 +237,7 @@ export const QueueRow = memo(
           type="button"
           aria-haspopup="dialog"
           onClick={() => onOpen(row)}
-          className={`grid w-full grid-cols-[auto_minmax(0,1fr)_16px] items-center gap-x-3 gap-y-1 rounded-md py-2.5 text-left hover:bg-side focus-visible:-outline-offset-2 md:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.2fr)_100px_16px] md:gap-x-4 ${moved ? "bg-side" : ""}`}
+          className={`grid w-full grid-cols-[auto_minmax(0,1fr)_auto_16px] items-center gap-x-3 gap-y-1 rounded-md py-2.5 text-left hover:bg-side focus-visible:-outline-offset-2 md:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.2fr)_100px_16px] md:gap-x-4 ${moved ? "bg-side" : ""}`}
         >
           <span className="row-span-3 md:row-span-1">
             <ClipThumbnail clipId={row.clipId} />
@@ -253,10 +253,10 @@ export const QueueRow = memo(
                 .join(" · ")}
             </span>
           </span>
-          <span className="col-start-2 row-start-3 min-w-0 md:col-start-3 md:row-start-1">
+          <span className="col-span-2 col-start-2 row-start-3 min-w-0 md:col-span-1 md:col-start-3 md:row-start-1">
             {row.run && <StepBar run={row.run} />}
           </span>
-          <span className="col-start-2 row-start-2 min-w-0 md:col-start-4 md:row-start-1">
+          <span className="col-span-2 col-start-2 row-start-2 min-w-0 md:col-span-1 md:col-start-4 md:row-start-1">
             {moved ? (
               <span className="flex items-center gap-1.5 text-sm font-medium text-accent-ink">
                 <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
@@ -273,7 +273,7 @@ export const QueueRow = memo(
                 {why && (
                   <span
                     title={why}
-                    className="hidden truncate text-xs text-mute md:block"
+                    className="line-clamp-2 text-xs text-mute md:block md:truncate"
                   >
                     {why}
                   </span>
@@ -290,7 +290,7 @@ export const QueueRow = memo(
               </>
             )}
           </span>
-          <span className="hidden text-sm text-mute md:col-start-5 md:block">
+          <span className="col-start-3 row-start-1 text-xs whitespace-nowrap text-mute md:col-start-5 md:text-sm md:whitespace-normal">
             <Ago at={lastActivity(row)} now={now} />
             {duration && (
               <span className="block text-xs tabular-nums">
@@ -302,7 +302,7 @@ export const QueueRow = memo(
           </span>
           <ChevronRight
             aria-hidden="true"
-            className="col-start-3 row-span-3 row-start-1 size-4 text-mute md:col-start-6 md:row-span-1"
+            className="col-start-4 row-span-3 row-start-1 size-4 text-mute md:col-start-6 md:row-span-1"
           />
         </button>
       </li>

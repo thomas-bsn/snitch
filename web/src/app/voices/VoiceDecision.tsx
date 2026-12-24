@@ -49,7 +49,10 @@ const fieldClass =
 /** A key hint on a button of the processing screen; hidden from assistive technology (aria-keyshortcuts says it). */
 function Key({ children }: { children: ReactNode }) {
   return (
-    <kbd aria-hidden="true" className="ml-1 font-sans text-[10px] opacity-70">
+    <kbd
+      aria-hidden="true"
+      className="ml-1 max-md:hidden font-sans text-[10px] opacity-70"
+    >
       {children}
     </kbd>
   );
@@ -405,7 +408,7 @@ export function VoiceDecision({
             name={person.display_name}
             size="record"
           />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 max-md:basis-[calc(100%-5rem)]">
             <p className="m-0 text-xs text-accent-ink">
               {t("voiceDecision.looksLike")}
             </p>

@@ -14,7 +14,7 @@ const TABS = [
 type TabValue = (typeof TABS)[number]["value"];
 
 const tabClass =
-  "-mb-px flex h-11 cursor-pointer items-center border-b-2 border-transparent px-3 text-sm font-medium text-nav outline-none hover:text-ink data-[selected]:border-accent data-[selected]:text-accent-ink focus-visible:outline-2 focus-visible:outline-accent md:h-10";
+  "-mb-px flex h-11 cursor-pointer items-center border-b-2 border-transparent px-3 text-sm font-medium text-nav outline-none hover:text-ink data-[active]:border-accent data-[active]:text-accent-ink focus-visible:outline-2 focus-visible:outline-accent md:h-10";
 
 /**
  * Account settings: two tabs, each with its own address (the profile, and "My voice"

@@ -155,7 +155,7 @@ export function MetadataDisclosure({ clip }: { clip: Clip }) {
       >
         <ChevronRight
           aria-hidden="true"
-          className={`size-4 transition-transform ${open ? "rotate-90" : ""}`}
+          className={`size-4 motion-safe:transition-transform ${open ? "rotate-90" : ""}`}
         />
         {t(open ? "metadata.hideMetadata" : "metadata.fullMetadata")}
       </button>
@@ -256,7 +256,8 @@ function EditMetadataDialog({
 
   const field =
     "h-11 w-full rounded-lg border border-line-strong bg-canvas px-3 text-ink md:h-10";
-  const link = "min-h-8 text-accent-ink underline underline-offset-2";
+  const link =
+    "min-h-11 md:min-h-8 text-accent-ink underline underline-offset-2";
   return (
     <>
       <button

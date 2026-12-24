@@ -144,7 +144,7 @@ export function ServerSelection() {
             >
               <button
                 type="button"
-                className="inline-flex min-h-8 items-center gap-1 rounded px-1.5 py-0.5 hover:bg-side"
+                className="inline-flex min-h-11 items-center gap-1 rounded px-1.5 md:min-h-8 py-0.5 hover:bg-side"
                 onClick={() => setDirectory("")}
               >
                 <HardDrive className="size-4" aria-hidden="true" />
@@ -161,7 +161,7 @@ export function ServerSelection() {
                   />
                   <button
                     type="button"
-                    className="min-h-8 rounded px-1.5 py-0.5 hover:bg-side"
+                    className="min-h-11 min-w-11 rounded px-1.5 md:min-h-8 md:min-w-0 py-0.5 hover:bg-side"
                     onClick={() =>
                       setDirectory(parts.slice(0, index + 1).join("/"))
                     }
@@ -171,25 +171,28 @@ export function ServerSelection() {
                 </span>
               ))}
             </nav>
-            <ul className="m-0 flex max-h-[45vh] list-none flex-col overflow-y-auto rounded-lg border border-line p-1">
+            <ul className="m-0 flex max-h-[45dvh] list-none flex-col overflow-y-auto rounded-lg border border-line p-1">
               {entries.map((entry) => (
                 <li
                   key={entry.path}
-                  className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-side"
+                  className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-side max-md:py-0 max-md:pl-0"
                 >
-                  <input
-                    type="checkbox"
-                    className="size-5 shrink-0 md:size-4"
-                    checked={selected.includes(entry.path)}
-                    disabled={entry.locked || busy}
-                    aria-label={t("import.server.select", {
-                      name: last(entry.path),
-                    })}
-                    onChange={() => toggle(entry.path)}
-                  />
+                  {/* The label only widens the target; the name is the box's own. */}
+                  <label className="flex size-11 shrink-0 items-center justify-center md:contents">
+                    <input
+                      type="checkbox"
+                      className="size-5 shrink-0 md:size-4"
+                      checked={selected.includes(entry.path)}
+                      disabled={entry.locked || busy}
+                      aria-label={t("import.server.select", {
+                        name: last(entry.path),
+                      })}
+                      onChange={() => toggle(entry.path)}
+                    />
+                  </label>
                   {entry.directory ? (
                     entry.locked ? (
-                      <span className="flex min-h-9 flex-1 items-center gap-2 text-mute">
+                      <span className="flex min-h-11 md:min-h-9 flex-1 items-center gap-2 text-mute">
                         <Lock className="size-4" aria-hidden="true" />
                         {last(entry.path)}
                         <span className="text-xs">
@@ -204,7 +207,7 @@ export function ServerSelection() {
                         />
                         <button
                           type="button"
-                          className="min-h-9 min-w-0 flex-1 truncate text-left"
+                          className="min-h-11 min-w-0 md:min-h-9 flex-1 truncate text-left"
                           onClick={() => setDirectory(entry.path)}
                         >
                           {last(entry.path)}

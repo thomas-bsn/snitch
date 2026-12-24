@@ -1,6 +1,7 @@
 import { Upload } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { buttonClass } from "../components/buttons";
+import { usePhone } from "../shell/usePhone";
 import { useI18n } from "../i18n";
 
 /** Accepted by the file picker; the server stays the judge of what is a readable video. */
@@ -27,6 +28,7 @@ export function DropZone({
   const { t } = useI18n();
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const phone = usePhone();
   const hintId = useId();
 
   function receive(list: FileList | null) {
@@ -58,7 +60,7 @@ export function DropZone({
         }`}
       >
         <Upload className="size-6 text-mute" aria-hidden="true" />
-        <p className="m-0 font-medium">
+        <p className="m-0 font-medium max-md:hidden">
           {over ? t("import.drop.active") : t("import.drop.title")}
         </p>
         <button
@@ -68,7 +70,7 @@ export function DropZone({
           aria-describedby={hintId}
           className={buttonClass()}
         >
-          {t("import.drop.browse")}
+          {t(phone ? "import.drop.pick" : "import.drop.browse")}
         </button>
         <input
           ref={input}

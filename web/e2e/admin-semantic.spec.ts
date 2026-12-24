@@ -14,9 +14,12 @@ test("la configuration sémantique signale un fournisseur indisponible", async (
   const settings = "**/api/admin/embeddings/settings";
   await page.route(settings, (route) => route.abort());
   await page.goto("/admin/semantic");
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
   await page.unroute(settings);
-  await page.getByRole("button", { name: "Try again" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "Try again" })
+    .click();
   await expect(page.getByText("Not configured")).toBeVisible();
   await page
     .getByLabel("Embeddings service address")
@@ -27,7 +30,9 @@ test("la configuration sémantique signale un fournisseur indisponible", async (
   // Nothing is saveable before a successful Test.
   await expect(save).toBeDisabled();
   await test.click();
-  await expect(page.getByRole("alert")).toContainText("could not be reached");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "could not be reached",
+  );
   await expect(save).toBeDisabled();
   await page
     .getByLabel("Embeddings service address")

@@ -86,7 +86,11 @@ export function MatchingStatusLine({
       className={`m-0 flex items-center gap-1.5 text-[13px] text-mute ${className}`}
     >
       {inProgress && (
-        <LoaderCircle aria-hidden size={14} className="animate-spin" />
+        <LoaderCircle
+          aria-hidden
+          size={14}
+          className="motion-safe:animate-spin"
+        />
       )}
       <span>{text}</span>
     </p>

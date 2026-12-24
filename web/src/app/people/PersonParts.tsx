@@ -74,7 +74,7 @@ export function ReferenceBadge({ reference }: { reference: PersonReference }) {
   return (
     <span
       title={t(`people.reference.basis.${reference.basis}`)}
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap max-md:whitespace-normal ${className}`}
     >
       <Icon className="size-3.5" aria-hidden="true" />
       {t("people.reference.levelLabel", {

@@ -8,6 +8,7 @@ import { buttonClass } from "../components/buttons";
 import { useDocumentTitle } from "../components/useDocumentTitle";
 import { useI18n } from "../i18n";
 import { fetchFilterOptions } from "../library/libraryApi";
+import { usePhone } from "../shell/usePhone";
 import { SearchClipGroup, groupResults } from "./SearchClipGroup";
 import { SearchForm } from "./SearchForm";
 import { PAGE_SIZE, fetchSearch, type SearchFilters } from "./searchApi";
@@ -40,6 +41,7 @@ export function SearchPage() {
   const { t, error } = useI18n();
   const location = useLocation();
   const { params, update } = useAddressParams();
+  const phone = usePhone();
   useDocumentTitle(t("pages.search.title"));
 
   const filters = useMemo(() => readFilters(params), [params]);
@@ -95,11 +97,30 @@ export function SearchPage() {
           : t("search.clips", { count: groups.length })
       : "";
 
+  const form = (
+    <SearchForm
+      filters={filters}
+      options={
+        choices.state.status === "ready" ? choices.state.value.options : null
+      }
+      persons={
+        choices.state.status === "ready" ? choices.state.value.persons : []
+      }
+      active={active}
+      onChange={change}
+      onClear={() =>
+        update((next) => {
+          for (const key of FILTER_KEYS) next.delete(key);
+          next.delete("page");
+        })
+      }
+    />
+  );
   return (
-    <section className="flex flex-col gap-5 px-4 py-6 md:px-7">
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+    <section className="flex flex-col gap-5 px-4 py-6 max-md:gap-3 max-md:py-4 md:px-7">
+      <div className="flex flex-col gap-3 max-md:gap-1 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
-          <h1 className="text-[22px] font-semibold">
+          <h1 className="text-[22px] font-semibold max-md:sr-only">
             {t("pages.search.title")}
           </h1>
           {filters.q !== "" && result && result.total > 0 && (
@@ -136,7 +157,8 @@ export function SearchPage() {
           </div>
         </div>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_288px] lg:items-start">
+        <div className="grid gap-5 max-md:gap-4 lg:grid-cols-[minmax(0,1fr)_288px] lg:items-start">
+          {phone && form}
           <div className="flex min-w-0 flex-col gap-4">
             {search.state.status === "failed" && (
               <div className="flex flex-col items-start gap-3">
@@ -223,27 +245,7 @@ export function SearchPage() {
             )}
           </div>
 
-          <SearchForm
-            filters={filters}
-            options={
-              choices.state.status === "ready"
-                ? choices.state.value.options
-                : null
-            }
-            persons={
-              choices.state.status === "ready"
-                ? choices.state.value.persons
-                : []
-            }
-            active={active}
-            onChange={change}
-            onClear={() =>
-              update((next) => {
-                for (const key of FILTER_KEYS) next.delete(key);
-                next.delete("page");
-              })
-            }
-          />
+          {!phone && form}
         </div>
       )}
     </section>

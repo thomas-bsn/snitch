@@ -139,7 +139,7 @@ export function ActivationDialog({
               </p>
             )}
             {!done && (
-              <label className="flex items-start gap-2">
+              <label className="flex items-start gap-2 max-md:min-h-11">
                 <input
                   type="checkbox"
                   checked={understood}

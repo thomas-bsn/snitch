@@ -72,7 +72,7 @@ export function FolderGlyph({
       strokeWidth={big ? 1.2 : 2}
       aria-hidden="true"
       className="text-accent"
-      fill={big ? "var(--accent-soft)" : undefined}
+      fill={big ? "var(--accent-soft)" : "none"}
     />
   );
 }

@@ -14,8 +14,8 @@ export function Page({
 }) {
   useDocumentTitle(title);
   return (
-    <section className="flex flex-col gap-4 px-4 py-6 md:px-7">
-      <h1 className="text-[22px] font-semibold">{title}</h1>
+    <section className="flex flex-col gap-4 px-4 py-6 max-md:py-4 md:px-7">
+      <h1 className="text-[22px] font-semibold max-md:sr-only">{title}</h1>
       {children}
     </section>
   );

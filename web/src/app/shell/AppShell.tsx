@@ -5,9 +5,11 @@ import {
   useSearchParams,
   useLocation,
 } from "react-router";
+import { ArrowLeft } from "lucide-react";
 import { AddressNotice } from "../components/AddressNotice";
 import { buttonClass } from "../components/buttons";
-import { Brand, Logo } from "../components/Logo";
+import { Brand } from "../components/Logo";
+import { useScreenHeading } from "../components/useDocumentTitle";
 import { useI18n } from "../i18n";
 import { BellMenu } from "../notifications/BellMenu";
 import { NotificationsProvider } from "../notifications/useNotifications";
@@ -16,18 +18,21 @@ import { AvatarMenu } from "./AvatarMenu";
 import { HeaderSearch } from "./HeaderSearch";
 import { useSession } from "../session";
 import { isAdministrator } from "../roles";
-import { NAV_ENTRIES } from "./navigation";
+import { NAV_ENTRIES, PHONE_TABS } from "./navigation";
+import { TAB_ROOTS } from "./places";
+import { usePlaces } from "./usePlaces";
 import { useToProcessCount } from "./useToProcessCount";
 
 const sidebarLink =
   "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium text-nav aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink hover:bg-surface";
 
 const tabLink =
-  "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-xs font-medium text-nav aria-[current=page]:text-accent";
+  "relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[min(0.75rem,3.4vw)] font-medium text-nav aria-[current=page]:text-accent landscape:min-h-11 landscape:flex-row landscape:gap-2";
 
 /**
- * The frame of every signed-in screen: a sidebar with four entries, a header with the
- * search, the Import button and the avatar, and on a phone a tab bar instead of the sidebar.
+ * The frame of every signed-in screen: a sidebar with four entries, a header with the search, the
+ * Import button and the avatar. On a phone (docs/specs/version-mobile.md), a tab bar where each tab
+ * keeps its place, and a compact header: back, the name of the screen, the bell.
  */
 export function AppShell() {
   const { t } = useI18n();
@@ -37,9 +42,12 @@ export function AppShell() {
     location.pathname === "/search" ? `/library${location.search}` : "/library";
   const notice = params.get("notice");
   const { user } = useSession();
-  const entries = NAV_ENTRIES.filter(
-    (entry) => !entry.adminOnly || (user !== null && isAdministrator(user)),
-  );
+  const { tab, inner, openTab, goBack } = usePlaces();
+  const heading = useScreenHeading();
+  const allowed = (entry: { adminOnly?: boolean }) =>
+    !entry.adminOnly || (user !== null && isAdministrator(user));
+  const entries = NAV_ENTRIES.filter(allowed);
+  const searching = location.pathname === "/search";
   const toProcess = useToProcessCount();
   // The badge of the People entry: hidden to assistive names, given as a description.
   const badge = (to: string, id: string) =>
@@ -47,11 +55,11 @@ export function AppShell() {
       <>
         <b
           aria-hidden="true"
-          className="ml-auto rounded-full bg-accent-soft px-2 text-xs text-accent-ink"
+          className="ml-auto rounded-full bg-accent-soft px-2 text-xs text-accent-ink max-md:absolute max-md:top-1 max-md:left-1/2 max-md:ml-2 max-md:px-1.5 max-md:text-[0.625rem] max-md:leading-4 max-md:landscape:static max-md:landscape:ml-0"
         >
           {toProcess}
         </b>
-        <span id={id} className="sr-only">
+        <span id={id} hidden>
           {t("nav.peopleToProcess", { count: toProcess })}
         </span>
       </>
@@ -60,7 +68,7 @@ export function AppShell() {
     to === "/people" && toProcess ? id : undefined;
   return (
     <NotificationsProvider>
-      <div className="flex min-h-dvh bg-canvas text-ink">
+      <div className="flex min-h-dvh bg-canvas text-ink max-md:pr-[env(safe-area-inset-right)] max-md:pl-[env(safe-area-inset-left)]">
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"
@@ -87,15 +95,36 @@ export function AppShell() {
           </nav>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="relative flex items-center gap-3 border-b border-line px-4 py-3 md:px-7">
-            <Link
-              to="/library"
-              className="flex min-h-11 min-w-11 items-center justify-center md:hidden"
-              aria-label="Snitch"
+          <header
+            className={`relative flex items-center gap-3 border-b border-line bg-canvas px-4 py-3 max-md:flex-wrap max-md:gap-x-1 max-md:gap-y-0 max-md:px-2 max-md:pt-[calc(0.375rem+env(safe-area-inset-top))] max-md:pb-1.5 md:px-7 ${
+              // The history of an empty search is as long as a page.
+              searching && !params.get("q")
+                ? ""
+                : "max-md:sticky max-md:top-0 max-md:z-30"
+            }`}
+          >
+            {inner && (
+              <button
+                type="button"
+                onClick={goBack}
+                aria-label={t("nav.back")}
+                className="flex size-11 shrink-0 items-center justify-center rounded-md md:hidden"
+              >
+                <ArrowLeft className="size-5" aria-hidden="true" />
+              </button>
+            )}
+            {/* The page keeps its own h1 for assistive technology. */}
+            <p
+              aria-hidden="true"
+              className={`m-0 min-w-0 flex-1 truncate text-lg font-semibold md:hidden ${inner ? "" : "pl-2"}`}
             >
-              <Logo className="size-8" />
-            </Link>
-            <HeaderSearch />
+              {heading}
+            </p>
+            <div
+              className={`md:contents ${searching ? "max-md:order-last max-md:w-full max-md:px-2 max-md:pb-1.5" : "max-md:hidden"}`}
+            >
+              <HeaderSearch />
+            </div>
             <div className="ml-auto flex items-center gap-3">
               <Link
                 to="/import"
@@ -104,15 +133,19 @@ export function AppShell() {
                 {t("header.import")}
               </Link>
               <BellMenu />
-              <AvatarMenu />
+              <div className="contents max-md:hidden">
+                <AvatarMenu />
+              </div>
             </div>
           </header>
           <main
             id="main"
             tabIndex={-1}
-            className="flex-1 pb-20 outline-none md:pb-0"
+            className="flex-1 outline-none max-md:pb-[calc(5rem+env(safe-area-inset-bottom))]"
           >
-            <SetupBanner />
+            <div className={inner ? "max-md:hidden" : undefined}>
+              <SetupBanner />
+            </div>
             {notice && (
               <AddressNotice
                 code={notice}
@@ -128,20 +161,32 @@ export function AppShell() {
         </div>
         <nav
           aria-label={t("nav.label")}
-          className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-side md:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-side pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden"
         >
-          {entries.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to === "/library" ? libraryAddress : to}
-              className={tabLink}
-              aria-describedby={described(to, "nav-tab-to-process")}
-            >
-              <Icon className="size-5" />
-              {t(label)}
-              {badge(to, "nav-tab-to-process")}
-            </NavLink>
-          ))}
+          {PHONE_TABS.filter(allowed).map(
+            ({ tab: name, label, icon: Icon }) => {
+              const to = TAB_ROOTS[name];
+              return (
+                <Link
+                  key={name}
+                  to={to}
+                  onClick={(event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey)
+                      return;
+                    event.preventDefault();
+                    openTab(name);
+                  }}
+                  aria-current={name === tab ? "page" : undefined}
+                  className={tabLink}
+                  aria-describedby={described(to, "nav-tab-to-process")}
+                >
+                  <Icon className="size-5 shrink-0" aria-hidden="true" />
+                  {t(label)}
+                  {badge(to, "nav-tab-to-process")}
+                </Link>
+              );
+            },
+          )}
         </nav>
       </div>
     </NotificationsProvider>

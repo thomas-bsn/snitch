@@ -254,7 +254,8 @@ test.describe.serial("liste des personnes", () => {
     await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
     await expect(list()).toHaveCount(0);
     await expectNoViolations(page);
-    await page.getByRole("link", { name: "Back to people" }).click();
+    // The way back is in the header.
+    await page.getByRole("button", { name: "Back", exact: true }).click();
     await expect(list()).toBeVisible();
     expect(
       await page.evaluate(

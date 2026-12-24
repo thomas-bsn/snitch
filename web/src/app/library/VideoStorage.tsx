@@ -324,7 +324,7 @@ export function VideoStorage({ onRootSaved }: { onRootSaved?: () => void }) {
                 type="search"
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
-                className="h-11 rounded-lg border border-line-strong bg-surface px-3"
+                className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3"
               />
             </label>
           )}
@@ -416,7 +416,7 @@ export function VideoStorage({ onRootSaved }: { onRootSaved?: () => void }) {
                 onChange={(e) => setFolder(e.target.value)}
                 required
                 maxLength={255}
-                className="h-11 rounded-lg border border-line-strong bg-surface px-3"
+                className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3"
               />
             </label>
             <button className={buttonClass("secondary")} disabled={busy}>

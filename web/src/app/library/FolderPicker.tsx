@@ -204,7 +204,7 @@ export function FolderPicker({
         >
           <button
             type="button"
-            className="inline-flex min-h-8 items-center gap-1 rounded px-1.5 py-0.5 hover:bg-side"
+            className="inline-flex min-h-11 items-center gap-1 rounded px-1.5 md:min-h-8 py-0.5 hover:bg-side"
             onClick={() => go("")}
           >
             <HardDrive className="size-4" aria-hidden="true" />
@@ -218,7 +218,7 @@ export function FolderPicker({
               <ChevronRight className="size-3.5 text-mute" aria-hidden="true" />
               <button
                 type="button"
-                className="min-h-8 rounded px-1.5 py-0.5 hover:bg-side"
+                className="min-h-11 min-w-11 rounded px-1.5 md:min-h-8 md:min-w-0 py-0.5 hover:bg-side"
                 onClick={() => go(parts.slice(0, index + 1).join("/"))}
               >
                 {part}
@@ -236,7 +236,7 @@ export function FolderPicker({
             className="h-11 rounded-lg border border-line-strong bg-canvas px-3 md:h-9"
           />
         )}
-        <ul className="m-0 flex max-h-[45vh] list-none flex-col overflow-y-auto rounded-lg border border-line p-1">
+        <ul className="m-0 flex max-h-[45dvh] list-none flex-col overflow-y-auto rounded-lg border border-line p-1">
           {shown.map((entry) => (
             <li key={entry.path}>
               <button
@@ -279,7 +279,7 @@ export function FolderPicker({
           {pending.map((item) => (
             <li
               key={item.path}
-              className="flex min-h-9 items-center gap-2 rounded-md px-2 py-1.5 text-mute"
+              className="flex min-h-11 md:min-h-9 items-center gap-2 rounded-md px-2 py-1.5 text-mute"
             >
               <Folder className="size-4" aria-hidden="true" />
               <span className="min-w-0 truncate">{item.name}</span>

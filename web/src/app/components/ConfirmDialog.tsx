@@ -36,8 +36,8 @@ export function ConfirmDialog({
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className="fixed inset-0 z-40 bg-black/40" />
-        <AlertDialog.Viewport className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <AlertDialog.Popup className="flex w-full max-w-md flex-col gap-3 rounded-xl border border-line bg-surface p-5 text-ink shadow-pop outline-none">
+        <AlertDialog.Viewport className="fixed inset-0 z-50 flex items-center justify-center p-4 max-md:pt-[max(1rem,env(safe-area-inset-top))] max-md:pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <AlertDialog.Popup className="flex max-h-full w-full max-w-md flex-col overflow-y-auto gap-3 rounded-xl border border-line bg-surface p-5 text-ink shadow-pop outline-none">
             <AlertDialog.Title className="text-lg font-semibold">
               {title}
             </AlertDialog.Title>
@@ -47,7 +47,7 @@ export function ConfirmDialog({
             >
               {children}
             </AlertDialog.Description>
-            <div className="mt-2 flex justify-end gap-2">
+            <div className="mt-2 flex flex-wrap justify-end gap-2">
               <AlertDialog.Close className={buttonClass("secondary")}>
                 {cancelLabel}
               </AlertDialog.Close>
