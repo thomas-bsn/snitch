@@ -19,7 +19,7 @@ export function LanguageSelect() {
           const next = event.target.value;
           if (isLanguage(next)) void chooseLanguage(next);
         }}
-        className="h-9 rounded-md border border-line-strong bg-surface px-2 text-ink"
+        className="h-11 rounded-md md:h-9 border border-line-strong bg-surface px-2 text-ink"
       >
         {LANGUAGES.map((code) => (
           <option key={code} value={code}>
@@ -42,7 +42,7 @@ export function AuthLayout({
   children: ReactNode;
 }) {
   return (
-    <main className="flex min-h-dvh items-center justify-center p-6">
+    <main className="flex min-h-dvh items-center justify-center p-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <div className="flex w-full max-w-[420px] flex-col gap-5">
         <Brand />
         <div>

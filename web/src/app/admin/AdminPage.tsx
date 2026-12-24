@@ -34,7 +34,7 @@ export function AdminPage({
       {back && (
         <Link
           to={back.to}
-          className="-my-2 inline-flex min-h-11 items-center gap-1.5 self-start text-accent-ink hover:underline"
+          className="-my-2 inline-flex min-h-11 items-center gap-1.5 self-start text-accent-ink hover:underline max-md:hidden"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
           {back.label}
@@ -43,7 +43,9 @@ export function AdminPage({
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 max-w-2xl">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 className="min-w-0 text-[22px] font-semibold break-words">
+            <h2
+              className={`min-w-0 text-[22px] font-semibold break-words ${back ? "" : "max-md:sr-only"}`}
+            >
               {title}
             </h2>
             {status}

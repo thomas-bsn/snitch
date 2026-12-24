@@ -152,7 +152,7 @@ export function SetupWizard() {
 
   const resuming = !installing && !progress;
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas text-ink md:flex-row">
+    <div className="flex min-h-dvh flex-col bg-canvas text-ink max-md:pr-[env(safe-area-inset-right)] max-md:pb-[env(safe-area-inset-bottom)] max-md:pl-[env(safe-area-inset-left)] md:flex-row">
       <WizardSidebar
         standing={standing}
         optional={OPTIONAL_IDS}

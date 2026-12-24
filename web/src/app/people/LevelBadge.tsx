@@ -106,7 +106,7 @@ export function LevelBadge({
   return (
     <Popover.Root>
       <Popover.Trigger
-        className={`${pill} relative cursor-pointer after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-[''] ${className}`}
+        className={`${pill} relative cursor-pointer after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] ${className}`}
       >
         <Content level={level} count={count} />
       </Popover.Trigger>

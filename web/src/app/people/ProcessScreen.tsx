@@ -260,14 +260,14 @@ export function ProcessScreen({
       <div className="flex flex-wrap items-center gap-3">
         <Link
           to="/people/verification"
-          className="inline-flex min-h-11 items-center gap-1 text-mute hover:text-ink md:min-h-8"
+          className="inline-flex min-h-11 items-center gap-1 text-mute hover:text-ink max-md:hidden md:min-h-8"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
           {t("people.process.backToList")}
         </Link>
         <span aria-hidden="true" className="hidden h-4 w-px bg-line md:block" />
-        <div className="min-w-0 flex-1">
-          <h1 className="m-0 truncate text-lg font-semibold">
+        <div className="min-w-0 flex-1 max-md:basis-full">
+          <h1 className="m-0 text-lg break-words md:truncate font-semibold">
             {t("people.process.title", { clip: name })}
           </h1>
           {total > 0 && <p className="m-0 text-xs text-mute">{clock(total)}</p>}
@@ -406,7 +406,7 @@ export function ProcessScreen({
           {current && (
             <section
               aria-label={t("people.process.cardLabel")}
-              className="flex flex-col gap-5 rounded-2xl border border-line p-5"
+              className="flex flex-col gap-5 rounded-2xl border border-line p-5 max-md:p-3"
               style={{ borderTop: `4px solid ${processColor(rank)}` }}
             >
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -517,7 +517,7 @@ export function ProcessScreen({
                   </button>
                 }
               />
-              <p className="m-0 text-xs text-mute">
+              <p className="m-0 text-xs text-mute max-md:hidden">
                 {t("people.process.shortcuts")}
               </p>
             </section>

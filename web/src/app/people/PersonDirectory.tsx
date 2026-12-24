@@ -57,7 +57,7 @@ export function PersonDirectory() {
         actionsSlot &&
         createPortal(
           <>
-            <label className="min-w-0">
+            <label className="min-w-0 max-md:flex-1">
               <span className="sr-only">{t("people.persons.searchLabel")}</span>
               <span className="flex h-11 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 md:h-9">
                 <Search
@@ -82,7 +82,7 @@ export function PersonDirectory() {
               className={buttonClass("secondary")}
             >
               <UserPlus className="size-4" aria-hidden="true" />
-              {t("people.persons.new")}
+              <span className="max-md:sr-only">{t("people.persons.new")}</span>
             </button>
           </>,
           actionsSlot,
@@ -119,20 +119,23 @@ export function PersonDirectory() {
           {items.length > 0 && (
             <ul
               aria-label={t("people.persons.listLabel")}
-              className="m-0 grid list-none auto-rows-fr grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3 p-0"
+              className="m-0 grid list-none auto-rows-fr grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3 p-0 max-md:block"
             >
               {items.map((person) => (
-                <li key={person.id}>
+                <li
+                  key={person.id}
+                  className="max-md:[contain-intrinsic-size:auto_5rem] max-md:[content-visibility:auto]"
+                >
                   <Link
                     to={`/people/${person.id}`}
-                    className="flex h-full min-h-11 w-full flex-col items-center gap-2 rounded-xl border border-line p-4 text-center hover:border-accent"
+                    className="flex h-full min-h-11 w-full flex-col items-center gap-2 rounded-xl border border-line p-4 text-center hover:border-accent max-md:flex-row max-md:flex-wrap max-md:gap-3 max-md:rounded-none max-md:border-0 max-md:border-b max-md:px-0 max-md:py-2.5 max-md:text-left"
                   >
                     <Avatar
                       personId={person.user_id !== null ? person.id : undefined}
                       name={person.display_name}
                       size="lg"
                     />
-                    <span className="font-semibold break-words">
+                    <span className="font-semibold break-words max-md:min-w-0 max-md:flex-1 max-md:text-base">
                       {person.display_name}
                     </span>
                     {person.user_id !== null && (
@@ -141,7 +144,7 @@ export function PersonDirectory() {
                       </StatusPill>
                     )}
                     {/* The figures sit at the bottom: every card of the grid has the same height. */}
-                    <span className="mt-auto flex flex-col items-center gap-1.5 pt-1">
+                    <span className="mt-auto flex flex-col items-center gap-1.5 pt-1 max-md:my-auto max-md:items-end max-md:pt-0">
                       <VideoCount count={person.clip_count} />
                       {person.reference && (
                         <ReferenceBadge reference={person.reference} />

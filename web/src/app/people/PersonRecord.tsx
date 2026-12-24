@@ -162,7 +162,7 @@ export function PersonRecord({
     <Link
       to="/people"
       aria-label={t("people.persons.back")}
-      className="inline-flex min-h-11 w-fit items-center gap-1 text-mute hover:text-ink md:min-h-0"
+      className="inline-flex min-h-11 w-fit items-center gap-1 text-mute hover:text-ink max-md:hidden md:min-h-0"
     >
       <ChevronLeft className="size-4" aria-hidden="true" />
       {t("people.persons.backShort")}

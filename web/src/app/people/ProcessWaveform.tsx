@@ -266,7 +266,7 @@ export function ProcessWaveform({
                     box.width > 0 ? (event.clientX - box.left) / box.width : 0;
                   onSeek(Math.max(0, Math.min(1, fraction)) * total);
                 }}
-                className="flex h-6 w-full cursor-pointer items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default"
+                className="flex h-6 w-full max-md:h-11 cursor-pointer items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default"
               >
                 <span className="relative block h-2 w-full rounded-full bg-side">
                   {total > 0 &&

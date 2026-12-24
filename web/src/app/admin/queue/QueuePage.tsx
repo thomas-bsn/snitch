@@ -163,10 +163,12 @@ export function QueuePage() {
   const arrived = view?.arrived ?? [];
   const summary = view?.queue.summary;
   return (
-    <section className="flex flex-col gap-4 px-4 py-6 md:px-7">
+    <section className="flex flex-col gap-4 px-4 py-6 max-md:py-4 md:px-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="m-0 text-[22px] font-semibold">{t("queue.title")}</h1>
+          <h1 className="m-0 text-[22px] font-semibold max-md:sr-only">
+            {t("queue.title")}
+          </h1>
           <div
             data-queue-summary
             className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-mute"

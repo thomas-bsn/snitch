@@ -34,18 +34,18 @@ export function Modal({
           className={
             side
               ? "fixed inset-0 z-50 flex justify-end"
-              : "fixed inset-0 z-50 flex items-center justify-center p-4"
+              : "fixed inset-0 z-50 flex items-center justify-center p-4 max-md:pt-[max(1rem,env(safe-area-inset-top))] max-md:pb-[max(1rem,env(safe-area-inset-bottom))]"
           }
         >
           <Dialog.Popup
             className={
               side
-                ? `flex h-full w-full ${variant === "wide" ? "max-w-3xl" : "max-w-md"} flex-col gap-4 overflow-y-auto border-l border-line bg-surface p-5 text-ink shadow-pop outline-none`
+                ? `flex h-full w-full ${variant === "wide" ? "max-w-3xl" : "max-w-md"} flex-col gap-4 overflow-y-auto border-l border-line bg-surface p-5 text-ink shadow-pop outline-none max-md:px-[max(1rem,env(safe-area-inset-right))] max-md:pt-[max(1.25rem,env(safe-area-inset-top))] max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))]`
                 : "flex max-h-full w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-xl border border-line bg-surface p-5 text-ink shadow-pop outline-none"
             }
           >
             <div className="flex items-start justify-between gap-3">
-              <Dialog.Title className="text-lg font-semibold">
+              <Dialog.Title className="min-w-0 text-lg font-semibold break-words">
                 {title}
               </Dialog.Title>
               <Dialog.Close

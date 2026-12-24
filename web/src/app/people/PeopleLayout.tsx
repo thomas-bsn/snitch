@@ -44,7 +44,7 @@ export const PEOPLE_TABS: PeopleTab[] = [
 ];
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>
-  `-mb-px inline-flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 font-medium whitespace-nowrap md:h-10 ${
+  `-mb-px inline-flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 max-md:px-2 font-medium whitespace-nowrap md:h-10 ${
     isActive
       ? "border-accent text-ink"
       : "border-transparent text-mute hover:text-ink"
@@ -66,10 +66,10 @@ export function PeopleLayout() {
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
   const onPersons = !/^\/people\/(verification|groups)(\/|$)/.test(pathname);
   return (
-    <section className="flex flex-col gap-4 px-4 py-6 md:px-7">
+    <section className="flex flex-col gap-4 px-4 py-6 max-md:py-4 md:px-7">
       {!processing && (
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="m-0 flex-1 text-[22px] font-semibold">
+          <h1 className="m-0 flex-1 text-[22px] font-semibold max-md:sr-only">
             {t("pages.people.title")}
           </h1>
           <div ref={setActionsSlot} className="contents" />

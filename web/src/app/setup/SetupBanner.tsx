@@ -44,11 +44,14 @@ export function SetupBanner() {
       aria-label={t("setup.banner.label")}
       className="mx-4 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-accent-soft px-4 py-3 text-accent-ink md:mx-7"
     >
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 max-md:basis-[calc(100%-4rem)]">
         <p className="font-semibold">{t("setup.banner.title")}</p>
         <p>{t("setup.banner.body", { count: left })}</p>
       </div>
-      <Link to="/setup" className={buttonClass("primary")}>
+      <Link
+        to="/setup"
+        className={`${buttonClass("primary")} max-md:order-last max-md:w-full`}
+      >
         {t("setup.banner.resume")}
       </Link>
       <button

@@ -25,7 +25,7 @@ export function WizardSidebar({
 }) {
   const { t } = useI18n();
   return (
-    <aside className="flex flex-col gap-6 border-b border-line bg-side px-5 py-5 md:min-h-dvh md:w-[300px] md:shrink-0 md:border-r md:border-b-0 md:px-7 md:py-8">
+    <aside className="flex flex-col gap-6 border-b border-line bg-side px-5 py-5 max-md:pt-[max(1.25rem,env(safe-area-inset-top))] md:min-h-dvh md:w-[300px] md:shrink-0 md:border-r md:border-b-0 md:px-7 md:py-8">
       <Brand />
       <div className="flex flex-col gap-1.5">
         <p className="text-lg font-semibold">{t("setup.title")}</p>

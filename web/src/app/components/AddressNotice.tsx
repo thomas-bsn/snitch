@@ -37,7 +37,7 @@ export function AddressNotice({
         type="button"
         onClick={onDismiss}
         aria-label={t("notices.dismiss")}
-        className="flex size-6 shrink-0 items-center justify-center rounded-md hover:bg-surface"
+        className="flex size-11 shrink-0 md:size-6 items-center justify-center rounded-md hover:bg-surface"
       >
         <X className="size-4" />
       </button>
