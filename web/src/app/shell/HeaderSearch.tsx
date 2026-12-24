@@ -191,9 +191,12 @@ export function HeaderSearch() {
           className="h-full min-h-11 min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-mute"
         />
       </form>
-      <span aria-live="polite" className="sr-only">
-        {visible && t("header.history.available", { count: items.length })}
-      </span>
+      {/* Only while open: a modal leaves any live region, and the header around it, exposed. */}
+      {open && (
+        <span aria-live="polite" className="sr-only">
+          {visible && t("header.history.available", { count: items.length })}
+        </span>
+      )}
       {visible && (
         <div
           ref={popup}
