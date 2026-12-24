@@ -160,7 +160,7 @@
   }
 }
 
-/* Task queue: a running step moves without telling how far it is, and a row that changes section arrives softly. */
+/* Task queue: a running step moves without telling how far it is, and a row that changes section slides in (never faded: its text stays readable). */
 @keyframes queue-step {
   from {
     transform: translateX(-100%);
@@ -171,7 +171,6 @@
 }
 @keyframes queue-arrive {
   from {
-    opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(-10px);
   }
 }

@@ -45,6 +45,7 @@ export function HistoryList() {
     <div data-history className="flex flex-col gap-3">
       <form
         role="search"
+        aria-label={t("queue.tabs.history")}
         onSubmit={submit}
         className="flex flex-wrap items-end gap-2"
       >

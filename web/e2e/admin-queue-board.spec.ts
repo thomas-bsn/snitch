@@ -454,8 +454,10 @@ for (const width of [320, 390]) {
       viewport: { width, height: 844 },
       tab: "waiting",
     });
-    await expect(card(page, clip).getByText("En attente")).toBeVisible();
-    await expect(card(page, clip).getByText("Transcription")).toBeVisible();
+    await expect(card(page, clip).locator("[data-state]")).toHaveText(
+      "En attente",
+    );
+    await expect(card(page, clip).getByText("· Transcription")).toBeVisible();
     const fits = async () => {
       expect(
         await page.evaluate(
@@ -711,12 +713,15 @@ test("avec les animations réduites, rien ne bouge", async ({ browser }) => {
   await expect(card(page, 9100)).toBeVisible();
   const moving = await page
     .locator("[data-queue-list], [data-queue-list] *")
-    .evaluateAll(
-      (all) =>
-        all.filter((el) => getComputedStyle(el).animationName !== "none")
-          .length,
+    .evaluateAll((all) =>
+      all.flatMap((el) => {
+        const { animationName } = getComputedStyle(el);
+        return animationName === "none"
+          ? []
+          : [`${animationName}: ${el.outerHTML.slice(0, 200)}`];
+      }),
     );
-  expect(moving).toBe(0);
+  expect(moving).toEqual([]);
   await context.close();
 });
 
@@ -734,13 +739,12 @@ test("au clavier, le panneau garde le focus, Échap le ferme et le rend", async 
   await expect(dialog).toBeVisible();
   for (let n = 0; n < 12; n++) {
     await page.keyboard.press("Tab");
-    expect(
-      await page.evaluate(
-        () =>
-          !!document.activeElement?.closest("[role=dialog]") ||
-          document.activeElement?.hasAttribute("data-base-ui-focus-guard"),
-      ),
-    ).toBe(true);
+    // At the end the focus wraps to the start, one frame later.
+    await expect
+      .poll(() =>
+        page.evaluate(() => !!document.activeElement?.closest("[role=dialog]")),
+      )
+      .toBe(true);
   }
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);

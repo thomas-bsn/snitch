@@ -299,7 +299,8 @@ export function QueuePage() {
           onChanged={changed}
           onPlan={(clipId) => {
             setSelected(undefined);
-            setPlan({ clipId });
+            // Once the panel has given the focus back, so that the form keeps the one it takes.
+            setTimeout(() => setPlan({ clipId }), 50);
           }}
         />
       )}

@@ -25,9 +25,9 @@ test("the page of a queue of thousands of runs", async ({ browser }) => {
     }).observe({ entryTypes: ["longtask"] });
   });
   const started = Date.now();
-  await page.goto("/queue");
+  await page.goto("/queue?tab=waiting");
   await page.waitForSelector("[data-run-card]", { timeout: 120_000 });
-  const firstCard = Date.now() - started;
+  const firstRow = Date.now() - started;
   await page.waitForTimeout(3000);
   const cdp = await context.newCDPSession(page);
   await cdp.send("Performance.enable");
@@ -39,7 +39,7 @@ test("the page of a queue of thousands of runs", async ({ browser }) => {
   const shape = () =>
     page.evaluate(() => ({
       nodes: document.getElementsByTagName("*").length,
-      cards: document.querySelectorAll("[data-run-card]").length,
+      rows: document.querySelectorAll("[data-run-card]").length,
     }));
   const first = await shape();
   const heapMb = (await heap()) / 1e6;
@@ -65,7 +65,7 @@ test("the page of a queue of thousands of runs", async ({ browser }) => {
   );
   const sum = (a: number[]) => Math.round(a.reduce((x, y) => x + y, 0));
   console.log(
-    `PERF page: first_card_ms=${firstCard} dom_nodes=${first.nodes} run_cards=${first.cards} js_heap_mb=${heapMb.toFixed(1)} ` +
+    `PERF page: first_row_ms=${firstRow} dom_nodes=${first.nodes} rows=${first.rows} js_heap_mb=${heapMb.toFixed(1)} ` +
       `load_long_tasks=${initialLong.length} load_long_ms=${sum(initialLong)} load_max_ms=${Math.round(Math.max(0, ...initialLong))} ` +
       `stream_long_tasks=${streamLong.length} stream_long_ms=${sum(streamLong)} stream_max_ms=${Math.round(Math.max(0, ...streamLong))} refetch_long_tasks=${updateLong.length} refetch_long_ms=${sum(updateLong)} refetch_max_ms=${Math.round(Math.max(0, ...updateLong))}`,
   );
