@@ -1793,7 +1793,7 @@ func TestFoundation(t *testing.T) {
 			suites = []string{"admin-transcription.spec.ts"}
 		}
 		if os.Getenv("SNITCH_E2E_SEARCH") == "1" {
-			suites = []string{"search-screen.spec.ts"}
+			suites = []string{"search-screen.spec.ts", "search-history.spec.ts"}
 		}
 		if os.Getenv("SNITCH_E2E_VOCABULARY") == "1" {
 			suites = []string{"admin-transcription.spec.ts"}
