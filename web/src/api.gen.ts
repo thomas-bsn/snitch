@@ -476,6 +476,42 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/account/searches": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Les cinq dernières recherches de paroles du compte connecté, la plus récente d'abord. Privé : aucune route ne donne l'historique d'un autre compte, même à un Administrateur. */
+    get: operations["listSearchHistory"];
+    put?: never;
+    /** @description Ajoute une recherche soumise à l'historique du compte connecté, sans la lancer. Le texte est débarrassé de ses espaces de début et de fin ; un texte déjà présent, sans distinction de casse, remonte en tête en gardant son identifiant. Seules les cinq plus récentes sont conservées. */
+    post: operations["recordSearch"];
+    /** @description Vide l'historique du compte connecté. */
+    delete: operations["clearSearchHistory"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/account/searches/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** @description Retire une recherche de l'historique du compte connecté. Un identifiant absent ou d'un autre compte ne change rien et répond de la même façon. */
+    delete: operations["deleteSearchHistoryItem"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/account/discord": {
     parameters: {
       query?: never;
@@ -4910,6 +4946,17 @@ export interface components {
     AccountPasswordInput: {
       current_password?: string;
       new_password: string;
+    };
+    SearchHistory: {
+      items: components["schemas"]["SearchHistoryItem"][];
+    };
+    SearchHistoryItem: {
+      /** Format: int64 */
+      id: number;
+      query: string;
+    };
+    SearchHistoryInput: {
+      query: string;
     };
     AccountPreferences: {
       /**
@@ -11187,6 +11234,140 @@ export interface operations {
         };
       };
       /** @description Error (400 invalid_language ou invalid_request, 401 session required, 403 origin/CSRF, 415 JSON required, 503 unavailable) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  listSearchHistory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Historique du compte connecté, à jour */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SearchHistory"];
+        };
+      };
+      /** @description Error (401 session required, 503 unavailable) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  recordSearch: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must equal the address of the request itself (scheme and host) */
+        Origin: string;
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SearchHistoryInput"];
+      };
+    };
+    responses: {
+      /** @description Historique du compte connecté, à jour */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SearchHistory"];
+        };
+      };
+      /** @description Error (400 invalid_query ou invalid_request, 401 session required, 403 origin/CSRF, 415 JSON required, 503 unavailable) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  clearSearchHistory: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must equal the address of the request itself (scheme and host) */
+        Origin: string;
+        "X-CSRF-Token": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Historique du compte connecté, à jour */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SearchHistory"];
+        };
+      };
+      /** @description Error (401 session required, 403 origin/CSRF, 503 unavailable) */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  deleteSearchHistoryItem: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Must equal the address of the request itself (scheme and host) */
+        Origin: string;
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Historique du compte connecté, à jour */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SearchHistory"];
+        };
+      };
+      /** @description Error (400 invalid_id, 401 session required, 403 origin/CSRF, 503 unavailable) */
       default: {
         headers: {
           [name: string]: unknown;

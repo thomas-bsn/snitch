@@ -87,7 +87,7 @@ export function AppShell() {
           </nav>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center gap-3 border-b border-line px-4 py-3 md:px-7">
+          <header className="relative flex items-center gap-3 border-b border-line px-4 py-3 md:px-7">
             <Link
               to="/library"
               className="flex min-h-11 min-w-11 items-center justify-center md:hidden"
@@ -99,7 +99,7 @@ export function AppShell() {
             <div className="ml-auto flex items-center gap-3">
               <Link
                 to="/import"
-                className={`${buttonClass("primary")} hidden md:inline-flex`}
+                className={`${buttonClass("primary")} max-md:hidden`}
               >
                 {t("header.import")}
               </Link>

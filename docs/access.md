@@ -112,3 +112,7 @@ Menu du compte → Paramètres du compte → Profil : modifier le pseudo affich�
 La section « Mot de passe et connexion » permet de changer son mot de passe en saisissant l’actuel, ou d’en créer un si le compte vient de Discord. Minimum 12 caractères, maximum 256. Les autres sessions sont fermées après enregistrement ; la session courante reste ouverte. Un compte avec mot de passe peut ensuite délier Discord. Les comptes existants gardent leurs identifiants.
 
 Après validation de la liaison compte–Personne par un Administrateur, la Personne affiche la photo sélectionnée dans le profil du compte, dans l’annuaire, sa fiche et le panneau de décision vocale. Changer ou supprimer cette photo se reflète à la prochaine lecture ; retirer le lien ou fermer le compte fait revenir aux initiales. Une demande en attente n’affiche aucune photo. Le nom de la Personne reste indépendant du pseudo du compte.
+
+## Historique de recherche
+
+Le champ « Rechercher dans les transcriptions » propose les cinq dernières recherches du compte connecté, à relancer, à retirer une par une ou à vider. Elles sont gardées sur le serveur, visibles de ce compte seul (aucun Administrateur ne les voit dans Snitch) et effacées avec lui. Voir l'[ADR 0069](adr/0069-historique-de-recherche-par-compte.md).

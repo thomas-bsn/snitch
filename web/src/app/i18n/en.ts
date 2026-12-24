@@ -1747,6 +1747,17 @@ export const en = {
     searchPlaceholder: "Search what was said…",
     import: "Import",
     accountMenu: "Account menu",
+    history: {
+      title: "Recent searches",
+      available:
+        "Recent searches: {count}. Press the down arrow to reach them.",
+      remove: "Remove “{query}” from recent searches",
+      clear: "Clear history",
+      confirm: "Remove all your recent searches?",
+      cancel: "Cancel",
+      confirmClear: "Clear",
+      failed: "Your recent searches could not be changed. Try again.",
+    },
   },
   menu: {
     account: "Account settings",

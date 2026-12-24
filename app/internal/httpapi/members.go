@@ -129,6 +129,9 @@ func retireMember(ctx context.Context, tx pgx.Tx, id int64, hide bool) error {
 	if err := dropDiscordAvatar(ctx, tx, id); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(ctx, `DELETE FROM search_history WHERE user_id=$1`, id); err != nil {
+		return err
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE user_id=$1`, id); err != nil {
 		return err
 	}

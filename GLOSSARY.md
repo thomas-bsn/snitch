@@ -21,6 +21,9 @@ _Avoid_ : Détection de piste jeu (le titre ou l'ordre d'une piste ne dit rien d
 **Suppression d'analyse** : Le retrait volontaire des résultats d'étapes choisies d'un clip, avec tout ce qui en dépend. Le clip, ses fichiers et les Personnes restent ; les Références perdent les échantillons qui venaient de ce clip.
 _Avoid_ : Suppression du clip, réinitialisation.
 
+**Historique de recherche** : Les cinq dernières recherches de paroles distinctes soumises par un compte, que lui seul peut voir, relancer ou retirer. Changer de page ou de filtre n'y ajoute rien, et le filtre par nom de vidéo de la Bibliothèque n'en fait pas partie.
+_Avoid_ : Historique d'un clip (qui désigne ses analyses et corrections).
+
 **Source** : Une origine de clips, comme un dossier surveillé ou un dépôt manuel.
 
 **Racine vidéo** : Le dossier unique dans lequel Snitch range et lit les vidéos de la bibliothèque, et le seul où il peut écrire.

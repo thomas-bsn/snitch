@@ -1007,6 +1007,7 @@ func TestFoundation(t *testing.T) {
 		testWorkerModels(t, pool)
 	})
 	t.Run("account close", func(t *testing.T) { reset(t); testAccountClose(t, pool) })
+	t.Run("search history", func(t *testing.T) { reset(t); testSearchHistory(t, pool) })
 	t.Run("clip thumbnail", func(t *testing.T) { reset(t); testClipThumbnail(t, pool) })
 	t.Run("members", func(t *testing.T) { reset(t); testMembers(t, pool) })
 	t.Run("member edit", func(t *testing.T) { reset(t); testMemberEdit(t, pool) })
@@ -1132,6 +1133,15 @@ func TestFoundation(t *testing.T) {
 		// Account language (behavior in the account preferences suite).
 		call(client, "GET", "/api/account/preferences", nil, "", 200)
 		call(client, "PUT", "/api/account/preferences", map[string]any{"language": "fr"}, me.CSRF, 200)
+		// Search history (behavior in the search history suite).
+		call(anon, "GET", "/api/account/searches", nil, "", 401)
+		call(client, "GET", "/api/account/searches", nil, "", 200)
+		call(client, "POST", "/api/account/searches", map[string]any{"query": "grenade"}, "", 403)
+		call(client, "POST", "/api/account/searches", map[string]any{"query": "grenade"}, me.CSRF, 200)
+		call(client, "DELETE", "/api/account/searches/999999", nil, "", 403)
+		call(client, "DELETE", "/api/account/searches/999999", nil, me.CSRF, 200)
+		call(client, "DELETE", "/api/account/searches", nil, "", 403)
+		call(client, "DELETE", "/api/account/searches", nil, me.CSRF, 200)
 		call(client, "GET", "/api/admin/job-controls", nil, "", 200)
 		call(client, "PUT", "/api/admin/job-controls", map[string]any{"paused": false, "max_concurrency": 2}, me.CSRF, 200)
 		call(client, "GET", "/api/admin/embeddings", nil, "", 200)
@@ -1792,7 +1802,7 @@ func TestFoundation(t *testing.T) {
 			suites = []string{"admin-transcription.spec.ts"}
 		}
 		if os.Getenv("SNITCH_E2E_SEARCH") == "1" {
-			suites = []string{"search-screen.spec.ts"}
+			suites = []string{"search-screen.spec.ts", "search-history.spec.ts"}
 		}
 		if os.Getenv("SNITCH_E2E_VOCABULARY") == "1" {
 			suites = []string{"admin-transcription.spec.ts"}

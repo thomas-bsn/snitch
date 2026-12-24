@@ -1778,6 +1778,16 @@ export const fr: Messages = {
     searchPlaceholder: "Rechercher ce qui a été dit…",
     import: "Importer",
     accountMenu: "Menu du compte",
+    history: {
+      title: "Recherches récentes",
+      available: "Recherches récentes : {count}. Flèche bas pour y accéder.",
+      remove: "Retirer « {query} » des recherches récentes",
+      clear: "Vider l’historique",
+      confirm: "Retirer toutes vos recherches récentes ?",
+      cancel: "Annuler",
+      confirmClear: "Vider",
+      failed: "Vos recherches récentes n’ont pas pu être modifiées. Réessayez.",
+    },
   },
   menu: {
     account: "Paramètres du compte",
