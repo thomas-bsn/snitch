@@ -320,6 +320,8 @@ test("un benchmark de transcription se lance, se suit et s'annule", async ({
   });
   await expect(confirm).toContainText("Production is not touched");
   await confirm.getByRole("button", { name: "Cancel the benchmark" }).click();
+  // The open dialog already hides the page behind it from roles: only its closing says the run is cancelled.
+  await expect(confirm).toBeHidden();
   await expect(running).toBeHidden();
   await expect(page).toHaveURL(/\/admin\/benchmark$/);
   await expect(
@@ -415,6 +417,8 @@ test("un benchmark de bout en bout se compose en chaînes, se lance et s'annule"
     name: "Cancel the benchmark?",
   });
   await confirm.getByRole("button", { name: "Cancel the benchmark" }).click();
+  // The open dialog already hides the page behind it from roles: only its closing says the run is cancelled.
+  await expect(confirm).toBeHidden();
   await expect(running).toBeHidden();
   await expect(page).toHaveURL(/\/admin\/benchmark$/);
 });
