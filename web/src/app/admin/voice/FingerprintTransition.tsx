@@ -2,26 +2,24 @@ import { useCallback, useEffect, useState } from "react";
 import { Fingerprint } from "lucide-react";
 import type { components } from "../../../api.gen";
 import { api, errorCode, mutation } from "../../api/client";
-import { useLoaded } from "../../api/loaded";
+import { failure as failed, guard, useLoaded } from "../../api/loaded";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session";
 import { Modal } from "../../components/Modal";
 import { ErrorAlert } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
-import type { Catalogue } from "./VoiceModelCards";
+import { Fact, Facts, Loaded } from "../AdminPage";
+import type { Catalogue } from "./VoiceModelUI";
 type Preview = components["schemas"]["FingerprintTransitionPreview"];
 const endpoint = "/api/admin/voice-models/fingerprint-transition";
-async function load() {
-  try {
+const load = () =>
+  guard(async () => {
     const result = await api.GET(endpoint);
     return result.data
       ? { ok: true as const, value: result.data }
-      : { ok: false as const, code: errorCode(result.error) ?? "unknown" };
-  } catch {
-    return { ok: false as const, code: "unavailable" };
-  }
-}
+      : failed(result.error);
+  });
 /** Preview and counts come from the server; no recomputation or model switch is simulated by the UI. */
 export function FingerprintTransition({
   catalogue,
@@ -153,25 +151,30 @@ export function FingerprintTransition({
   return (
     <>
       {state.status === "failed" && (
-        <ErrorAlert>{error(state.code)}</ErrorAlert>
+        <Loaded state={state} onRetry={reload}>
+          {() => null}
+        </Loaded>
       )}
       {transition &&
         transition.phase !== "cancelled" &&
         (active || transition.catch_up_remaining > 0) && (
-          <div className="voice-transition-banner">
-            <Fingerprint size={19} aria-hidden />
-            <div>
-              <strong>
+          <div
+            role="note"
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-accent-soft px-3 py-2.5 text-accent-ink"
+          >
+            <Fingerprint size={19} aria-hidden className="shrink-0" />
+            <div className="min-w-0 flex-1 basis-52 break-words">
+              <p className="font-medium">
                 {
                   catalogue.models.find((m) => m.id === transition.to_model_id)
                     ?.label
                 }
-              </strong>
+              </p>
               <p>{text}</p>
             </div>
             <button
               type="button"
-              className="voice-btn"
+              className={buttonClass()}
               onClick={() => {
                 setViewing(true);
                 setFailure(undefined);
@@ -216,7 +219,7 @@ export function FingerprintTransition({
                     {t("voiceWorkspace.waitingTarget")}
                   </p>
                 )}
-                <dl className="voice-modal-facts">
+                <Facts>
                   {(
                     [
                       ["referencesImpact", preview.references],
@@ -226,12 +229,13 @@ export function FingerprintTransition({
                       ["validatedImpact", preview.validated_attributions],
                     ] as const
                   ).map(([key, value]) => (
-                    <div key={key}>
-                      <dt>{t(`voiceWorkspace.${key}`)}</dt>
-                      <dd className="text-2xl font-semibold">{value}</dd>
-                    </div>
+                    <Fact key={key} label={t(`voiceWorkspace.${key}`)}>
+                      <span className="font-semibold tabular-nums">
+                        {value}
+                      </span>
+                    </Fact>
                   ))}
-                </dl>
+                </Facts>
                 <label className="flex min-h-11 items-center gap-2 text-sm">
                   <input
                     type="checkbox"

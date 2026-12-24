@@ -157,7 +157,7 @@ export function VoiceCalibration({
                     role="region"
                     tabIndex={0}
                     aria-label={`${t("voiceAdmin.calibration.distribution")} · ${modeLabel(m.mode)}`}
-                    className="overflow-x-auto"
+                    className="relative overflow-x-auto"
                   >
                     <table className="w-full text-left text-sm tabular-nums">
                       <thead>
@@ -197,7 +197,7 @@ export function VoiceCalibration({
                     role="region"
                     tabIndex={0}
                     aria-label={`${t("voiceAdmin.calibration.sweep")} · ${modeLabel(m.mode)}`}
-                    className="overflow-x-auto"
+                    className="relative overflow-x-auto"
                   >
                     <table className="w-full min-w-[28rem] text-left text-sm tabular-nums">
                       <thead>

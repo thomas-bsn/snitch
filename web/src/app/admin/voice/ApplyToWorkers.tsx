@@ -7,7 +7,7 @@ import { buttonClass } from "../../components/buttons";
 import { Modal } from "../../components/Modal";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session";
-import type { Catalogue } from "./VoiceModelCards";
+import type { Catalogue } from "./VoiceModelUI";
 
 type Row = components["schemas"]["WorkerModelsRow"];
 type Kind = components["schemas"]["WorkerModelCell"]["kind"];
@@ -257,7 +257,7 @@ export function ApplyToWorkers({
             <select
               value={kind}
               onChange={(e) => setKind(e.target.value as Kind)}
-              className="h-11 rounded-md border border-line-strong bg-surface px-2 md:h-9"
+              className="snitch-select"
             >
               {kinds.map((k) => (
                 <option key={k} value={k}>
@@ -274,7 +274,7 @@ export function ApplyToWorkers({
                 setModelId(e.target.value);
                 setConfirmed(false);
               }}
-              className="h-11 rounded-md border border-line-strong bg-surface px-2 md:h-9"
+              className="snitch-select"
             >
               {models.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -297,7 +297,7 @@ export function ApplyToWorkers({
                 <select
                   value={runtimeDigest}
                   onChange={(e) => setChosenRuntime(e.target.value)}
-                  className="h-11 rounded-md border border-line-strong bg-surface px-2 md:h-9"
+                  className="snitch-select"
                 >
                   {available.map((r) => (
                     <option key={r.digest} value={r.digest}>

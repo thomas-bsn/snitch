@@ -5,6 +5,9 @@ import { useLoaded, type Result } from "../../api/loaded";
 import { ErrorAlert } from "../../components/Alert";
 import { Modal } from "../../components/Modal";
 import { useI18n } from "../../i18n";
+import { buttonClass } from "../../components/buttons";
+import { controlClass, EmptyState } from "../AdminPage";
+import { choiceButton } from "./VoiceModelUI";
 import { useSession } from "../../session";
 import { WorkerHardware } from "./WorkerHardware";
 import {
@@ -157,11 +160,11 @@ export function WorkerEngineAdd({
         <ErrorAlert>{error(families.state.code)}</ErrorAlert>
       )}
       {families.state.status === "ready" && list.length === 0 && (
-        <p className="engine-empty">{t("workerEngines.family.none")}</p>
+        <EmptyState>{t("workerEngines.family.none")}</EmptyState>
       )}
       {family && (
-        <div className="engine-registry">
-          <label>
+        <div className="flex flex-col gap-2">
+          <label className="flex flex-col gap-1">
             {t("workerEngines.family.choose")}
             <select
               className="snitch-select"
@@ -176,7 +179,7 @@ export function WorkerEngineAdd({
               ))}
             </select>
           </label>
-          <span className="engine-sub">
+          <span className="block text-sm text-mute">
             {t("workerEngines.family.meta", {
               kinds: family.kinds.join(", "),
               disk: gibibytes(family.disk_bytes),
@@ -184,11 +187,11 @@ export function WorkerEngineAdd({
             })}
           </span>
           {gitRepository !== "" && (
-            <fieldset className="engine-source">
-              <legend className="engine-sub">
+            <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
+              <legend className="block text-sm text-mute">
                 {t("workerEngines.family.source")}
               </legend>
-              <label>
+              <label className="flex min-h-11 items-center gap-2 md:min-h-9">
                 <input
                   type="radio"
                   name="engine-source"
@@ -197,7 +200,7 @@ export function WorkerEngineAdd({
                 />
                 {t("workerEngines.family.sourceOfficial")}
               </label>
-              <label>
+              <label className="flex min-h-11 items-center gap-2 md:min-h-9">
                 <input
                   type="radio"
                   name="engine-source"
@@ -210,11 +213,11 @@ export function WorkerEngineAdd({
           )}
           {useGit ? (
             <>
-              <label>
+              <label className="flex flex-col gap-1">
                 {t("workerEngines.family.commit")}
                 <input
                   type="text"
-                  className="h-11 rounded-lg border border-line-strong bg-surface px-3 font-mono text-ink md:h-10"
+                  className={`${controlClass} font-mono`}
                   value={commit}
                   maxLength={40}
                   spellCheck={false}
@@ -224,7 +227,7 @@ export function WorkerEngineAdd({
                   onChange={(e) => setCommit(e.target.value)}
                 />
               </label>
-              <span id="engine-commit-hint" className="engine-sub">
+              <span id="engine-commit-hint" className="block text-sm text-mute">
                 {t("workerEngines.family.commitHint", {
                   repository: gitRepository.replace(/^https:\/\//, ""),
                 })}
@@ -232,11 +235,11 @@ export function WorkerEngineAdd({
             </>
           ) : (
             <>
-              <label>
+              <label className="flex flex-col gap-1">
                 {t("workerEngines.family.version")}
                 <input
                   type="text"
-                  className="h-11 rounded-lg border border-line-strong bg-surface px-3 text-ink md:h-10"
+                  className={controlClass}
                   value={version}
                   maxLength={64}
                   spellCheck={false}
@@ -247,25 +250,28 @@ export function WorkerEngineAdd({
                   }
                 />
               </label>
-              <span id="engine-version-hint" className="engine-sub">
+              <span
+                id="engine-version-hint"
+                className="block text-sm text-mute"
+              >
                 {t("workerEngines.family.versionHint", {
                   version: family.default_version,
                 })}
               </span>
               {family.recent_versions.length > 0 && (
                 <div
-                  className="engine-versions"
+                  className="flex flex-wrap items-center gap-2"
                   role="group"
                   aria-label={t("workerEngines.family.recent")}
                 >
-                  <span className="engine-sub">
+                  <span className="block text-sm text-mute">
                     {t("workerEngines.family.recent")}
                   </span>
                   {family.recent_versions.map((v) => (
                     <button
                       key={v}
                       type="button"
-                      className="engine-version-chip"
+                      className={choiceButton}
                       aria-pressed={version.trim() === v}
                       onClick={() =>
                         setTyped({ family: family.family, value: v })
@@ -280,10 +286,11 @@ export function WorkerEngineAdd({
           )}
         </div>
       )}
-      <div className="engine-bar">
-        <label>
+      <div className="flex flex-wrap items-end gap-3 border-t border-line pt-3">
+        <label className="flex flex-col gap-1">
           {t("workerEngines.scopeOn")}
           <select
+            className="snitch-select"
             value={scope}
             onChange={(e) => setScope(e.target.value as "this" | "checked")}
           >
@@ -293,7 +300,10 @@ export function WorkerEngineAdd({
             </option>
           </select>
         </label>
-        <div className="engine-plan" aria-live="polite">
+        <div
+          className="flex min-w-0 flex-1 basis-52 flex-col gap-1"
+          aria-live="polite"
+        >
           {ids.length === 0 && (
             <span>{t("workerEngines.family.noWorker")}</span>
           )}
@@ -304,7 +314,7 @@ export function WorkerEngineAdd({
             <span>{t("workerEngines.family.planLoading")}</span>
           )}
           {fresh?.code && (
-            <span className="engine-refused">
+            <span className="block text-sm text-bad-fg">
               {fresh.code === "invalid_engine_order"
                 ? t("workerEngines.family.invalidVersion")
                 : error(fresh.code)}
@@ -320,7 +330,7 @@ export function WorkerEngineAdd({
             </span>
           )}
           {refusedList.map((w) => (
-            <span key={w.worker_id} className="engine-refused">
+            <span key={w.worker_id} className="block text-sm text-bad-fg">
               {t("workerEngines.family.refusedWorker", {
                 worker: nameOf(w.worker_id),
                 reason: error(w.cause_code ?? "unknown"),
@@ -333,15 +343,15 @@ export function WorkerEngineAdd({
             </span>
           ))}
           {targets.some((w) => !w.connected) && (
-            <span className="engine-note">
+            <span className="block text-sm text-mute">
               {t("workerEngines.offlineNote")}
             </span>
           )}
         </div>
-        <div className="engine-actions">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className="voice-btn"
+            className={buttonClass()}
             disabled={busy}
             onClick={onClose}
           >
@@ -349,7 +359,7 @@ export function WorkerEngineAdd({
           </button>
           <button
             type="button"
-            className="voice-btn primary"
+            className={buttonClass("primary")}
             disabled={busy || !family || accepted.length === 0}
             onClick={() =>
               family &&

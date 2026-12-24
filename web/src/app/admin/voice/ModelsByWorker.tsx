@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { History, Plus, Clock3, Server } from "lucide-react";
+import { Clock3, History, Plus, Wifi, WifiOff } from "lucide-react";
 import type { components } from "../../../api.gen";
 import { api, errorCode, mutation } from "../../api/client";
 import { ErrorAlert } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { StatusPill } from "../../components/StatusPill";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session";
-import type { Catalogue } from "./VoiceModelCards";
-import { KindIcon, VoiceBadge, modelKinds } from "./VoiceModelUI";
+import { EmptyState, ItemList, ItemRow } from "../AdminPage";
+import { modelKinds, quietButton, type Catalogue } from "./VoiceModelUI";
 
 type Cell = components["schemas"]["WorkerModelCell"];
 export type Row = components["schemas"]["WorkerModelsRow"];
@@ -35,7 +36,7 @@ function progress(cell: Cell) {
 }
 
 /**
- * "Models per Worker" (#265): a dense table, one row per Worker and one column per type. Snitch orders; the
+ * "Models per Worker" (#265): one block per Worker and one row per type. Snitch orders; the
  * Worker reports what it really holds. Every status has a symbol and a word, never the colour alone.
  */
 export function ModelsByWorker({
@@ -236,348 +237,222 @@ export function ModelsByWorker({
   const installPick =
     pending?.type === "install" ? options(pending.kind, pending.replaces) : [];
 
+  function actions(worker: Row, kind: Kind, cell: Cell | undefined) {
+    if (!cell || cell.state === "not_installed")
+      return (
+        options(kind).length > 0 && (
+          <button
+            type="button"
+            className={quietButton}
+            disabled={busy}
+            aria-label={t("voiceModels.byWorker.chooseFor", {
+              worker: worker.name,
+              type: kindLabel(kind),
+            })}
+            onClick={() =>
+              open({
+                type: "install",
+                worker,
+                kind,
+                modelId: options(kind)[0].id,
+              })
+            }
+          >
+            {t("voiceModels.byWorker.choosePrompt")}
+            <Plus size={14} aria-hidden />
+          </button>
+        )
+      );
+    const replacements = replacementOptions(cell);
+    return (
+      <>
+        {(cell.state === "failed" || cell.blocked) && (
+          <button
+            type="button"
+            className={buttonClass()}
+            disabled={busy}
+            onClick={() =>
+              open({ type: "retry", worker, kind, modelId: cell.model_id })
+            }
+          >
+            {t("voiceModels.byWorker.retry")}
+          </button>
+        )}
+        {cell.replaces_model_id &&
+          cell.replacement_phase === "preparing" &&
+          ["requested", "failed"].includes(cell.state) && (
+            <button
+              type="button"
+              className={quietButton}
+              disabled={busy}
+              onClick={() => void cancelReplacement(worker, kind)}
+            >
+              {t("voiceModels.byWorker.cancelReplacement")}
+            </button>
+          )}
+        {((cell.state === "ready" && !cell.replaces_model_id) ||
+          (cell.state === "failed" &&
+            (!cell.replaces_model_id ||
+              cell.replacement_phase === "preparing"))) && (
+          <>
+            {/* A separation model is never switched in place: no job of the library uses it. */}
+            {kind !== "separation" && replacements.length > 0 && (
+              <button
+                type="button"
+                className={quietButton}
+                disabled={busy}
+                onClick={() =>
+                  kind === "fingerprint" &&
+                  (cell.state === "ready" || cell.replaces_model_id)
+                    ? onTransition(replacements[0].id)
+                    : open({
+                        type: "install",
+                        worker,
+                        kind,
+                        replaces:
+                          cell.replaces_model_id ||
+                          (cell.state === "ready" ? cell.model_id : undefined),
+                        modelId: replacements[0].id,
+                      })
+                }
+              >
+                {t("voiceModels.byWorker.replace")}
+              </button>
+            )}
+            <button
+              type="button"
+              className={quietButton}
+              disabled={busy || cell.waiting_for_jobs}
+              onClick={() =>
+                open({
+                  type: "uninstall",
+                  worker,
+                  kind,
+                  modelId: cell.model_id,
+                })
+              }
+            >
+              {t("voiceModels.byWorker.uninstall")}
+            </button>
+          </>
+        )}
+        {!["ready", "failed"].includes(cell.state) && (
+          <button
+            type="button"
+            className={quietButton}
+            onClick={() => onHistory(worker.worker_id)}
+          >
+            {t("voiceModels.byWorker.viewOrder")}
+          </button>
+        )}
+      </>
+    );
+  }
+
+  const status = (cell: Cell | undefined) => {
+    const state = cell?.state ?? "not_installed";
+    const label = t(`voiceModels.state.${state}`);
+    if (state === "ready") return <StatusPill tone="ok">{label}</StatusPill>;
+    if (state === "failed") return <StatusPill tone="bad">{label}</StatusPill>;
+    if (state === "not_installed")
+      return <StatusPill tone="idle">{label}</StatusPill>;
+    return (
+      <StatusPill tone="busy" icon={Clock3}>
+        {label}
+      </StatusPill>
+    );
+  };
+
   return (
-    <section aria-label={t("voiceModels.byWorker.title")}>
+    <>
       {failure && !pending && <ErrorAlert>{error(failure)}</ErrorAlert>}
       {workers.length === 0 ? (
-        <div className="voice-empty">{t("voiceWorkspace.noWorkers")}</div>
+        <EmptyState>{t("voiceWorkspace.noWorkers")}</EmptyState>
       ) : (
-        <div
-          role="region"
-          tabIndex={0}
-          aria-label={t("voiceModels.byWorker.tableLabel")}
-          className="voice-table-scroll"
-        >
-          <table className="voice-matrix">
-            <thead>
-              <tr>
-                <th scope="col">
-                  <span className="sr-only">
-                    {t("voiceModels.byWorker.applyWorkers")}
-                  </span>
-                </th>
-                <th scope="col">{t("voiceModels.byWorker.worker")}</th>
-                {modelKinds.map((kind) => (
-                  <th scope="col" key={kind}>
-                    <span>
-                      <KindIcon kind={kind} />
-                      {kindLabel(kind)}
-                    </span>
-                  </th>
-                ))}
-                <th scope="col">
-                  <span className="sr-only">{t("voiceWorkspace.history")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {workers.map((worker) => (
-                <tr key={worker.worker_id}>
-                  <td>
-                    <label className="voice-select">
-                      <input
-                        type="checkbox"
-                        aria-label={t("voiceWorkspace.selectWorker", {
-                          worker: worker.name,
-                        })}
-                        checked={selected.includes(worker.worker_id)}
-                        onChange={(e) =>
-                          onSelected(
-                            e.target.checked
-                              ? [...selected, worker.worker_id]
-                              : selected.filter(
-                                  (id) => id !== worker.worker_id,
-                                ),
-                          )
-                        }
-                      />
-                    </label>
-                  </td>
-                  <th scope="row">
-                    <strong>
-                      <Server size={15} aria-hidden />
-                      {worker.name}
-                    </strong>
-                    <span className="voice-connection">
-                      <span className={worker.connected ? "online" : ""} />
-                      {t(
-                        worker.connected
-                          ? "voiceWorkspace.online"
-                          : "voiceWorkspace.offline",
-                      )}
-                    </span>
-                  </th>
-                  {modelKinds.map((kind) => {
-                    const cell = worker.models.find((m) => m.kind === kind);
-                    const absent = !cell || cell.state === "not_installed";
-                    return (
-                      <td key={kind}>
-                        <div className="voice-worker-cell">
-                          {absent ? (
-                            <>
-                              <span className="text-mute">
-                                {t("voiceModels.byWorker.absent")}
-                              </span>
-                              <p>{t("voiceWorkspace.noStartup")}</p>
-                              <span className="sr-only">
-                                {t("voiceModels.state.not_installed")}
-                              </span>
-                              {options(kind).length > 0 && (
-                                <button
-                                  type="button"
-                                  className="voice-btn quiet"
-                                  disabled={busy}
-                                  aria-label={t(
-                                    "voiceModels.byWorker.chooseFor",
-                                    {
-                                      worker: worker.name,
-                                      type: kindLabel(kind),
-                                    },
-                                  )}
-                                  onClick={() =>
-                                    open({
-                                      type: "install",
-                                      worker,
-                                      kind,
-                                      modelId: options(kind)[0].id,
-                                    })
-                                  }
-                                >
-                                  {t("voiceModels.byWorker.choosePrompt")}
-                                  <Plus size={14} aria-hidden />
-                                </button>
-                              )}
-                            </>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                className="voice-model-link"
-                                onClick={() => onInspect(cell.model_id)}
-                              >
-                                {cell.label || cell.repo}
-                              </button>
-                              <div className="voice-inline">
-                                <VoiceBadge
-                                  tone={
-                                    cell.state === "ready"
-                                      ? "ok"
-                                      : cell.state === "failed"
-                                        ? "bad"
-                                        : "accent"
-                                  }
-                                >
-                                  {cell.state !== "ready" &&
-                                    cell.state !== "failed" && (
-                                      <Clock3 size={12} aria-hidden />
-                                    )}
-                                  {t(`voiceModels.state.${cell.state}`)}
-                                </VoiceBadge>
-                                {cell.state === "ready" && (
-                                  <span className="text-mute">
-                                    {t(
-                                      catalogue.models.some(
-                                        (m) =>
-                                          m.id === cell.model_id && m.active,
-                                      )
-                                        ? "voiceWorkspace.production"
-                                        : "voiceWorkspace.reserve",
-                                    )}
-                                  </span>
-                                )}
-                              </div>
-                              <span className="voice-cell-meta">
-                                {cell.revision
-                                  ? cell.revision.slice(0, 7)
-                                  : t("voiceWorkspace.unknown")}{" "}
-                                ·{" "}
-                                {t("voiceModels.byWorker.volume", {
-                                  size: megabytes(
-                                    cell.occupied_bytes || cell.bytes_total,
-                                  ),
-                                })}
-                              </span>
-                              {["downloading", "verifying"].includes(
-                                cell.state,
-                              ) && (
-                                <progress
-                                  className="voice-progress"
-                                  value={progress(cell)}
-                                  max={100}
-                                  aria-label={t(
-                                    `voiceModels.state.${cell.state}`,
-                                  )}
-                                />
-                              )}
-                              {cell.state === "downloading" &&
-                                cell.bytes_total > 0 && (
-                                  <small>
-                                    {t("voiceModels.progress", {
-                                      received: megabytes(cell.bytes_received),
-                                      total: megabytes(cell.bytes_total),
-                                    })}
-                                  </small>
-                                )}
-                              {cell.replaces_model_id &&
-                                cell.state !== "removing" && (
-                                  <p>
-                                    {t("voiceModels.byWorker.replacing", {
-                                      model: modelName(cell.replaces_model_id),
-                                    })}
-                                  </p>
-                                )}
-                              {cell.state === "removing" && (
-                                <p>
-                                  {cell.replaces_model_id
-                                    ? t("voiceModels.byWorker.removingOld", {
-                                        model: modelName(
-                                          cell.replaces_model_id,
-                                        ),
-                                      })
-                                    : t(
-                                        "voiceModels.byWorker.removingStandalone",
-                                      )}
-                                </p>
-                              )}
-                              {cell.waiting_for_jobs && (
-                                <p>{t("voiceModels.byWorker.waitingJobs")}</p>
-                              )}
-                              {cell.blocked && (
-                                <p role="status" className="voice-error">
-                                  {t(`voiceModels.blocked.${cell.blocked}`)}
-                                </p>
-                              )}
-                              {cell.state === "failed" && cell.cause_code && (
-                                <p role="alert" className="voice-error">
-                                  {t(`voiceModels.cause.${cell.cause_code}`)}
-                                </p>
-                              )}
-                              <div className="voice-cell-actions">
-                                {(cell.state === "failed" || cell.blocked) && (
-                                  <button
-                                    type="button"
-                                    className="voice-btn"
-                                    disabled={busy}
-                                    onClick={() =>
-                                      open({
-                                        type: "retry",
-                                        worker,
-                                        kind,
-                                        modelId: cell.model_id,
-                                      })
-                                    }
-                                  >
-                                    {t("voiceModels.byWorker.retry")}
-                                  </button>
-                                )}
-                                {cell.replaces_model_id &&
-                                  cell.replacement_phase === "preparing" &&
-                                  ["requested", "failed"].includes(
-                                    cell.state,
-                                  ) && (
-                                    <button
-                                      type="button"
-                                      className="voice-btn quiet"
-                                      disabled={busy}
-                                      onClick={() =>
-                                        void cancelReplacement(worker, kind)
-                                      }
-                                    >
-                                      {t(
-                                        "voiceModels.byWorker.cancelReplacement",
-                                      )}
-                                    </button>
-                                  )}
-                                {((cell.state === "ready" &&
-                                  !cell.replaces_model_id) ||
-                                  (cell.state === "failed" &&
-                                    (!cell.replaces_model_id ||
-                                      cell.replacement_phase ===
-                                        "preparing"))) && (
-                                  <>
-                                    {/* A separation model is never switched in place: no job of the library uses it. */}
-                                    {kind !== "separation" &&
-                                      replacementOptions(cell).length > 0 && (
-                                        <button
-                                          type="button"
-                                          className="voice-btn quiet"
-                                          disabled={busy}
-                                          onClick={() =>
-                                            kind === "fingerprint" &&
-                                            (cell.state === "ready" ||
-                                              cell.replaces_model_id)
-                                              ? onTransition(
-                                                  replacementOptions(cell)[0]
-                                                    .id,
-                                                )
-                                              : open({
-                                                  type: "install",
-                                                  worker,
-                                                  kind,
-                                                  replaces:
-                                                    cell.replaces_model_id ||
-                                                    (cell.state === "ready"
-                                                      ? cell.model_id
-                                                      : undefined),
-                                                  modelId:
-                                                    replacementOptions(cell)[0]
-                                                      .id,
-                                                })
-                                          }
-                                        >
-                                          {t("voiceModels.byWorker.replace")}
-                                        </button>
-                                      )}
-                                    <button
-                                      type="button"
-                                      className="voice-btn quiet"
-                                      disabled={busy || cell.waiting_for_jobs}
-                                      onClick={() =>
-                                        open({
-                                          type: "uninstall",
-                                          worker,
-                                          kind,
-                                          modelId: cell.model_id,
-                                        })
-                                      }
-                                    >
-                                      {t("voiceModels.byWorker.uninstall")}
-                                    </button>
-                                  </>
-                                )}
-                                {!["ready", "failed"].includes(cell.state) && (
-                                  <button
-                                    type="button"
-                                    className="voice-btn quiet"
-                                    onClick={() => onHistory(worker.worker_id)}
-                                  >
-                                    {t("voiceModels.byWorker.viewOrder")}
-                                  </button>
-                                )}
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    );
+        <ul role="list" className="flex list-none flex-col gap-4">
+          {workers.map((worker) => (
+            <li
+              key={worker.worker_id}
+              className="rounded-lg border border-line px-4 py-2"
+            >
+              <div className="flex flex-wrap items-center gap-x-3">
+                <label className="-ml-3 flex size-11 items-center justify-center">
+                  <input
+                    type="checkbox"
+                    className="size-4"
+                    aria-label={t("voiceWorkspace.selectWorker", {
+                      worker: worker.name,
+                    })}
+                    checked={selected.includes(worker.worker_id)}
+                    onChange={(e) =>
+                      onSelected(
+                        e.target.checked
+                          ? [...selected, worker.worker_id]
+                          : selected.filter((id) => id !== worker.worker_id),
+                      )
+                    }
+                  />
+                </label>
+                <h4 className="-ml-3 min-w-0 font-semibold break-words">
+                  {worker.name}
+                </h4>
+                {worker.connected ? (
+                  <StatusPill tone="ok" icon={Wifi}>
+                    {t("voiceWorkspace.online")}
+                  </StatusPill>
+                ) : (
+                  <StatusPill tone="idle" icon={WifiOff}>
+                    {t("voiceWorkspace.offline")}
+                  </StatusPill>
+                )}
+                <button
+                  type="button"
+                  className="-mr-2 ml-auto inline-flex size-11 items-center justify-center rounded-lg text-mute hover:bg-side hover:text-ink"
+                  aria-label={t("voiceModels.byWorker.historyOf", {
+                    worker: worker.name,
                   })}
-                  <td>
-                    <button
-                      type="button"
-                      className="voice-icon-btn"
-                      aria-label={t("voiceModels.byWorker.historyOf", {
-                        worker: worker.name,
-                      })}
-                      onClick={() => onHistory(worker.worker_id)}
-                    >
-                      <History size={18} aria-hidden />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  onClick={() => onHistory(worker.worker_id)}
+                >
+                  <History size={18} aria-hidden />
+                </button>
+              </div>
+              <ItemList
+                label={t("voiceModels.byWorker.modelsOf", {
+                  worker: worker.name,
+                })}
+              >
+                {modelKinds.map((kind) => {
+                  const cell = worker.models.find((m) => m.kind === kind);
+                  return (
+                    <ItemRow
+                      key={kind}
+                      name={kindLabel(kind)}
+                      meta={
+                        cell &&
+                        cell.state !== "not_installed" && (
+                          <ModelState
+                            cell={cell}
+                            active={catalogue.models.some(
+                              (m) => m.id === cell.model_id && m.active,
+                            )}
+                            modelName={modelName}
+                            onInspect={onInspect}
+                          />
+                        )
+                      }
+                      status={status(cell)}
+                      action={
+                        <div className="-mx-2 flex flex-wrap items-center gap-x-1">
+                          {actions(worker, kind, cell)}
+                        </div>
+                      }
+                    />
+                  );
+                })}
+              </ItemList>
+            </li>
+          ))}
+        </ul>
       )}
       <ConfirmDialog
         open={pending !== undefined}
@@ -602,7 +477,7 @@ export function ModelsByWorker({
             <select
               value={choice}
               onChange={(e) => setChoice(e.target.value)}
-              className="h-11 rounded-md border border-line-strong bg-surface px-2 md:h-9"
+              className="snitch-select"
             >
               {installPick.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -615,6 +490,94 @@ export function ModelsByWorker({
         {dialog?.body}
         {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
       </ConfirmDialog>
-    </section>
+    </>
+  );
+}
+
+/** The model a Worker holds for one type: which one, its size, and what is happening to it. */
+function ModelState({
+  cell,
+  active,
+  modelName,
+  onInspect,
+}: {
+  cell: Cell;
+  active: boolean;
+  modelName: (id: string) => string;
+  onInspect: (id: string) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <>
+      <button
+        type="button"
+        className="flex min-h-11 items-center text-left break-all text-accent-ink hover:underline md:min-h-0"
+        onClick={() => onInspect(cell.model_id)}
+      >
+        {cell.label || cell.repo}
+      </button>
+      <p className="text-sm">
+        {[
+          ...(cell.state === "ready"
+            ? [
+                t(
+                  active
+                    ? "voiceWorkspace.production"
+                    : "voiceWorkspace.reserve",
+                ),
+              ]
+            : []),
+          cell.revision
+            ? cell.revision.slice(0, 7)
+            : t("voiceWorkspace.unknown"),
+          t("voiceModels.byWorker.volume", {
+            size: megabytes(cell.occupied_bytes || cell.bytes_total),
+          }),
+        ].join(" · ")}
+      </p>
+      {["downloading", "verifying"].includes(cell.state) && (
+        <progress
+          className="h-1.5 w-full max-w-60 accent-accent-solid"
+          value={progress(cell)}
+          max={100}
+          aria-label={t(`voiceModels.state.${cell.state}`)}
+        />
+      )}
+      {cell.state === "downloading" && cell.bytes_total > 0 && (
+        <p className="text-sm">
+          {t("voiceModels.progress", {
+            received: megabytes(cell.bytes_received),
+            total: megabytes(cell.bytes_total),
+          })}
+        </p>
+      )}
+      {cell.replaces_model_id && cell.state !== "removing" && (
+        <p>
+          {t("voiceModels.byWorker.replacing", {
+            model: modelName(cell.replaces_model_id),
+          })}
+        </p>
+      )}
+      {cell.state === "removing" && (
+        <p>
+          {cell.replaces_model_id
+            ? t("voiceModels.byWorker.removingOld", {
+                model: modelName(cell.replaces_model_id),
+              })
+            : t("voiceModels.byWorker.removingStandalone")}
+        </p>
+      )}
+      {cell.waiting_for_jobs && <p>{t("voiceModels.byWorker.waitingJobs")}</p>}
+      {cell.blocked && (
+        <p role="status" className="text-warn-fg">
+          {t(`voiceModels.blocked.${cell.blocked}`)}
+        </p>
+      )}
+      {cell.state === "failed" && cell.cause_code && (
+        <p role="alert" className="text-bad-fg">
+          {t(`voiceModels.cause.${cell.cause_code}`)}
+        </p>
+      )}
+    </>
   );
 }

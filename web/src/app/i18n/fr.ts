@@ -93,7 +93,6 @@ export const fr: Messages = {
       keepsPrevious: "Une version fonctionnelle reste en service.",
       replaceLead:
         "Versions compatibles de {engine}. Une version en échec n’empêche jamais ce choix.",
-      failed: "L’action a été refusée :",
     },
     refusal: {
       engine_release_unavailable: "version révoquée",
@@ -242,8 +241,7 @@ export const fr: Messages = {
     online: "En ligne",
     offline: "Hors ligne",
     volumeUnit: "Mo",
-    title: "Modèles vocaux",
-    lead: "Le catalogue des références. Leur installation, leur remplacement et leur retrait sur vos Workers.",
+    lead: "Les modèles qui distinguent les voix, les Workers qui les détiennent, et l’attribution d’une voix à une personne.",
     workers: "Workers",
     catalogue: "Catalogue",
     history: "Historique",
@@ -258,15 +256,9 @@ export const fr: Messages = {
     separatedVoices: "Voix séparées",
     sampleRate: "Fréquence d’échantillonnage",
     sampleRateValue: "{rate} kHz",
-    noStartup: "Aucun téléchargement au démarrage.",
     reserve: "En réserve",
-    productionNote:
-      "Un modèle actif par type pour la production. Les Workers exécutent les ordres validés par Snitch.",
     settings: "Identification et seuils",
     access: "Accès Hugging Face",
-    settingsHint: "Automatisation, seuils et précision des voix.",
-    accessHint: "Un token central pour accéder aux modèles restreints.",
-    manageToken: "Gérer le token et sa distribution",
     all: "Tous",
     search: "Rechercher une référence",
     searchPlaceholder: "Chercher un modèle…",
@@ -302,7 +294,6 @@ export const fr: Messages = {
     editHint:
       "Le dépôt, la révision, le type et le moteur proviennent de l’inspection. Pour les changer, ajoutez une autre référence.",
     unknown: "Inconnu",
-    references: "{count} références",
     selected: "{count} Worker(s) sélectionné(s)",
     noOrders:
       "Aucun ordre pour le moment. Un Worker neuf n’installe rien de lui-même.",
@@ -340,11 +331,8 @@ export const fr: Messages = {
     cancelTransition: "Annuler la transition",
     waitingTarget:
       "Sans Worker prêt, la transition attend. Aucun téléchargement ne démarre sans ordre d’installation.",
-    selectTarget: "Nouveau modèle d’empreinte",
     transitionFailed: "{count} tâches en échec",
     refresh: "Actualiser",
-    pendingRemoval:
-      "Le retrait attend la fin des travaux utilisant l’ancien modèle.",
     catalogueHint:
       "Une référence de modèle n’est pas une installation sur un Worker.",
   },
@@ -921,7 +909,6 @@ export const fr: Messages = {
     title: "Modèles vocaux des Workers",
     hint: "Ce que chaque Worker détient réellement, déclaré par le Worker lui-même.",
     ready: "Workers Voix prête",
-    pending: "Travaux vocaux en attente d'un Worker prêt",
     empty:
       "Aucun Worker pour l'instant. Installez-en un pour analyser les voix.",
     offline: "Hors ligne",
@@ -982,26 +969,12 @@ export const fr: Messages = {
         pyannote: "pyannote",
       },
     },
-    fingerprintTitle: "Modèle d’empreinte",
-    fingerprintHint:
-      "Fixé par le catalogue : les empreintes vocales utilisent ce modèle, rien à choisir.",
-    title: "Modèle de diarisation",
-    hint: "Choisissez un candidat dans le catalogue : chaque Worker le télécharge, le charge et lance une inférence de test. Vous l'activez ensuite pour tous les Workers.",
     active: "Actif",
     candidate: "Candidat",
-    facts:
-      "Moteur {engine}, licence {license}, {size} Mo, révision {revision}.",
-    gated: "Accès restreint sur Hugging Face.",
-    maxSpeakers: "{count} voix au maximum.",
-    numSpeakers: "Nombre de locuteurs réglable.",
-    noNumSpeakers: "Nombre de locuteurs non réglable.",
     progress: "{received} / {total} Mo",
     choose: "Choisir comme candidat",
     activate: "Activer",
     cancel: "Annuler le candidat",
-    revert: "Revenir à ce modèle",
-    remove: "Supprimer",
-    retry: "Réessayer",
     cancelDialog: "Annuler",
     confirmTitle: "Activer {model} ?",
     confirmActivate: "Activer pour tous les Workers",
@@ -1013,25 +986,16 @@ export const fr: Messages = {
     effectReady: "Workers prêts : {names}.",
     effectNotReady:
       "Ces Workers n'ont pas le modèle prêt et ne prendront plus de travaux vocaux : {names}.",
-    removeTitle: "Supprimer {model} ?",
-    removeText:
-      "{worker} supprime ce modèle de son volume. Il faudra le choisir de nouveau pour le retélécharger.",
     byWorker: {
       title: "Modèles par Worker",
-      hint: "Le modèle que chaque Worker porte pour chaque type. Snitch ordonne l’installation ; le Worker rapporte seulement ce qu’il a réellement.",
-      worker: "Worker",
       type: {
         diarization: "Diarisation",
         fingerprint: "Empreinte",
         separation: "Séparation",
         vad: "Détecteur de parole",
       },
-      absent: "Absent",
-      choose: "Modèle à installer sur {worker} pour {type}",
-      install: "Installer",
       retry: "Réessayer",
       volume: "{size} Mo sur disque",
-      revision: "Révision {revision}",
       confirmTitle: "Installer {model} sur {worker} ?",
       confirmText:
         "{worker} va télécharger {model}, le charger et lancer une inférence de test. Il n’est prêt qu’une fois ce test réussi.",
@@ -1043,8 +1007,6 @@ export const fr: Messages = {
       choosePrompt: "Choisir un modèle",
       chooseFor: "Choisir un modèle pour {type} sur {worker}",
       chooseTitle: "Choisir un modèle pour {type} sur {worker}",
-      statuses: "Statuts",
-      tableLabel: "Workers par type de modèle",
       removingOld: "Retrait de {model} sur ordre de Snitch.",
       removingStandalone: "Retrait ordonné par Snitch.",
       viewOrder: "Voir l’ordre",
@@ -1055,18 +1017,10 @@ export const fr: Messages = {
       uninstallNoActive:
         "Aucun modèle actif ne restera pour ce type sur {worker} tant que vous n’en installez pas un autre.",
       uninstallAction: "Ordonner le retrait",
-      removeOld: "Retirer l’ancien modèle",
-      removeOldTitle: "Retirer {old} pour libérer de la place sur {worker} ?",
-      removeOldText:
-        "Le disque de {worker} ne peut pas garder {old} et {model} ensemble. Si vous continuez, {old} est supprimé de {worker}.",
-      removeOldNoActive:
-        "Aucun modèle actif ne restera sur {worker} : il ne pourra pas prendre ce type de travail tant que {model} n’est pas installé. {old} ne se récupère qu’en le téléchargeant de nouveau.",
-      removeOldAction: "Retirer {old}",
-      history: "Historique des ordres",
+      modelsOf: "Modèles de {worker}",
       historyOf: "Historique des ordres de {worker}",
       historyTitle: "Historique des ordres",
       historyWorker: "Worker",
-      historyEmpty: "Aucun ordre pour ce Worker pour l’instant.",
       historyBy: "par {author}",
       historyAction: { install: "Installation", remove: "Retrait" },
       historyStatus: {
@@ -1101,7 +1055,6 @@ export const fr: Messages = {
         "Deux ordres liés par Worker : engine {version} (budget disque {disk} Mio), puis modèle (poids {weights} Mio). Un engine déjà prêt ou en cours d’installation est réutilisé. Si l’engine échoue, le modèle reste en attente ; réessayez l’engine depuis l’onglet Engines.",
       applyHint:
         "Une installation est demandée par Worker coché. Rien n’est envoyé avant que vous confirmiez la liste.",
-      applyWorkerEntry: "{worker}",
       replaceWith: "Modèle qui remplace l’actuel sur {worker}",
       replacing: "Remplace {model} : il reste actif jusqu’à la bascule.",
       waitingJobs:
@@ -1154,7 +1107,6 @@ export const fr: Messages = {
     },
   },
   voiceAdmin: {
-    title: "Traitement vocal",
     hf: {
       title: "Token Hugging Face central",
       lead: "Saisissez le token une seule fois ici. Snitch le garde chiffré et ne le réaffiche jamais. Les Workers autorisés le reçoivent eux-mêmes et le rangent en privé : un Worker neuf ou recréé peut télécharger les modèles vocaux sans commande sur sa machine.",
@@ -1193,14 +1145,6 @@ export const fr: Messages = {
       },
     },
     saved: "Réglages enregistrés.",
-    pipeline: "Pipeline vocal",
-    version:
-      "Version {version}. Aucun modèle n’est téléchargé sans votre action.",
-    provider: "Fournisseur de diarisation",
-    fake: "Fournisseur factice (tests)",
-    model: "Modèle de diarisation",
-    modelVersion: "Version du modèle",
-    fakeSpeakers: "Locuteurs factices",
     eligibility: {
       comparableMin: "Parole nette d’une empreinte comparable (secondes)",
       comparableHint:
@@ -1384,8 +1328,8 @@ export const fr: Messages = {
     rematched:
       "{count} voix examinées : {automatic} automatiques, {suggestion} suggestions, {ambiguous} ambiguës, {unknown} inconnues.",
     automation: "Attribution automatique des voix",
-    enabled: "Attribution automatique : activée",
-    disabled: "Attribution automatique : désactivée",
+    enabled: "Activée",
+    disabled: "Désactivée",
     measureHint:
       "La mesure utilise des clips distincts des références et ne garantit pas la qualité d’identification.",
     notMeasured: "Non mesurée",
@@ -1396,7 +1340,6 @@ export const fr: Messages = {
     library:
       "Bibliothèque : {automatic} automatiques ou éligibles, {pending} à vérifier, {validated} validées, {microphone} pistes micro.",
     perPerson: "Précision par Personne",
-    person: "Personne",
     references: "Références",
     testsColumn: "Tests",
     predictions: "Attributions automatiques simulées",
@@ -1407,16 +1350,12 @@ export const fr: Messages = {
     minConfirmations: "Confirmations minimales",
     saveCriteria: "Enregistrer les critères d’activation",
     force: "Activer malgré des critères non atteints",
-    disable: "Désactiver l’attribution automatique",
     enable: "Activer l’attribution automatique",
     enabledEvent: "Activation",
     disabledEvent: "Désactivation",
     forcedEvent: "Critères non atteints",
   },
   voiceScreen: {
-    summary: "État",
-    activeDiar: "Modèle de diarisation actif",
-    activeFingerprint: "Modèle d’empreinte actif (lecture seule)",
     measured: "Précision mesurée",
     autoHint:
       "Jamais activée d’elle-même : vous seul·e l’activez, après confirmation. Les validations humaines ne sont jamais écrasées.",
@@ -1426,16 +1365,14 @@ export const fr: Messages = {
     enableText:
       "Les voix reconnues avec assez de confiance seront attribuées sans vous demander. Vous pouvez la désactiver à tout moment.",
     enableMeasure: "Précision mesurée : {value}.",
+    failedOn:
+      "{worker} : l’installation de {model} a échoué. La cause et la reprise sont dans l’onglet Workers.",
+    blockedOn:
+      "{worker} : l’ordre pour {model} n’avance pas. L’onglet Workers dit quoi faire.",
     noWorker: "Aucun Worker : installez-en un pour analyser les voix.",
     noneReady: "Aucun Worker n’a la voix prête : les travaux vocaux attendent.",
     offline: "{count} Worker(s) hors ligne.",
-    tokenMissing:
-      "Un Worker n’a pas son jeton Hugging Face : voir la carte du modèle ci-dessous.",
-    accessDenied:
-      "Hugging Face a refusé l’accès à un modèle : acceptez ses conditions avec le compte du jeton.",
     pending: "{count} travail(aux) vocal(aux) en attente d’un Worker prêt.",
-    advanced: "Paramètres avancés",
-    advancedHint: "Seuils et critères",
     autoThresholdHint:
       "Similarité au-dessus de laquelle une voix est attribuée automatiquement (si activée).",
     suggestionHint:

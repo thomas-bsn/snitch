@@ -6,6 +6,7 @@ import { ErrorAlert } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useI18n } from "../../i18n";
+import { useFormatDate } from "../format";
 import { useSession } from "../../session";
 
 type Preview = components["schemas"]["VoiceRecomputePreview"];
@@ -211,8 +212,9 @@ export function FingerprintRecompute() {
 
 function RunState({ run }: { run: Run }) {
   const { t } = useI18n();
+  const formatDate = useFormatDate();
   const r = run.report;
-  const date = (d: string | null) => (d ? new Date(d).toLocaleString() : "");
+  const date = (d: string | null) => (d ? formatDate(d) : "");
   return (
     <div className="flex flex-col gap-1">
       <p className="text-sm text-mute">

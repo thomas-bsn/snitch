@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, request, test, type Page } from "@playwright/test";
+import { catalogueModel } from "./admin-voice-fixture";
 import { ADMIN, installAdministrator, sessionFor } from "./shell-fixture";
 
 // Le serveur de test pointe l'inspection sur un faux Hugging Face de trois dépôts synthétiques.
@@ -112,11 +113,8 @@ test("le changement d'empreinte montre l'impact réel puis attend un ordre de pr
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("tab", { name: /Catalogue/ }).click();
-  const card = page.getByRole("article", {
-    name: "acme/unsure-pyannote",
-    exact: true,
-  });
-  await card.getByRole("button", { name: "Details", exact: true }).click();
+  const card = catalogueModel(page, "acme/unsure-pyannote");
+  await card.getByRole("button", { name: /^Details of/ }).click();
   await page
     .getByRole("button", { name: "Change fingerprint model", exact: true })
     .click();

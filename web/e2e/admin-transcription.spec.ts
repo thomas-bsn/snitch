@@ -120,22 +120,20 @@ test("le profil de bibliothèque et le nom propre du Worker", async ({
     page.getByRole("listitem").filter({ hasText: "FFXIV" }),
   ).toHaveCount(0);
   await page.goto("/admin/voice");
-  // Identification lives in a side panel now; the voice screen itself stays a matrix.
   await page
-    .getByRole("button", { name: "Identification and thresholds" })
+    .getByRole("tab", { name: "Identification and thresholds" })
     .click();
-  const state = page.getByRole("region", { name: "State" });
-  await expect(state).toContainText("Active diarization model");
-  await expect(
-    state.getByText("Automatic attribution: disabled"),
-  ).toBeVisible();
+  const state = page.getByRole("region", {
+    name: "Automatic voice attribution",
+  });
+  await expect(state.getByText("Disabled", { exact: true })).toBeVisible();
   await page.locator("summary").click();
   await page.getByLabel("Suggestion threshold").fill("0.70");
   await page.getByRole("button", { name: "Save thresholds" }).click();
   await expect(page.getByText("Settings saved.")).toBeVisible();
   await page.reload();
   await page
-    .getByRole("button", { name: "Identification and thresholds" })
+    .getByRole("tab", { name: "Identification and thresholds" })
     .click();
   await page.locator("summary").click();
   await expect(page.getByLabel("Suggestion threshold")).toHaveValue("0.7");
@@ -154,11 +152,9 @@ test("le profil de bibliothèque et le nom propre du Worker", async ({
   await dialog
     .getByRole("button", { name: "Enable automatic attribution" })
     .click();
-  await expect(state.getByText("Automatic attribution: enabled")).toBeVisible();
+  await expect(state.getByText("Enabled", { exact: true })).toBeVisible();
   await toggle.click();
-  await expect(
-    state.getByText("Automatic attribution: disabled"),
-  ).toBeVisible();
+  await expect(state.getByText("Disabled", { exact: true })).toBeVisible();
   expect(
     (await new AxeBuilder({ page }).withTags(tags).analyze()).violations,
   ).toEqual([]);

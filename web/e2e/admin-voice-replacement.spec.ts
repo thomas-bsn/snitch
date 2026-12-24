@@ -1,4 +1,5 @@
 import { expect, request, test } from "@playwright/test";
+import { workerModel } from "./admin-voice-fixture";
 import { ADMIN, installAdministrator, sessionFor } from "./shell-fixture";
 
 // Remplacement d'un modèle de diarisation sur un Worker (#308) : le nouveau est installé et testé pendant que
@@ -78,11 +79,7 @@ test("un administrateur remplace le modèle de diarisation d'un Worker, de l'éc
   const context = await browser.newContext({ storageState: session });
   const page = await context.newPage();
   await page.goto("/admin/voice");
-  const section = page.getByRole("region", { name: "Models per Worker" });
-  const cell = section
-    .getByRole("row", { name: /worker-remplacement/ })
-    .locator("td")
-    .nth(1);
+  const cell = workerModel(page, "worker-remplacement", "Diarization");
   await expect(cell).toContainText("Ready");
 
   // Replace: an explicit confirmation that says the old model stays until the switch.
@@ -170,11 +167,7 @@ test("un modèle échoué sans prédécesseur peut être remplacé", async ({
   const context = await browser.newContext({ storageState: session });
   const page = await context.newPage();
   await page.goto("/admin/voice");
-  const cell = page
-    .getByRole("region", { name: "Models per Worker" })
-    .getByRole("row", { name: /worker-failed-replace/ })
-    .locator("td")
-    .nth(1);
+  const cell = workerModel(page, "worker-failed-replace", "Diarization");
   await expect(cell).toContainText("Failed");
   await expect(
     cell.getByRole("button", { name: "Retry", exact: true }),

@@ -1,29 +1,32 @@
-import { useCallback, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { api, errorCode, mutation } from "../../api/client";
-import { useLoaded } from "../../api/loaded";
+import { failure as failed, guard, useLoaded } from "../../api/loaded";
 import { ErrorAlert } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { StatusPill } from "../../components/StatusPill";
 import { useI18n } from "../../i18n";
 import { isSuperAdministrator } from "../../roles";
 import { useSession } from "../../session";
+import {
+  AdminSection,
+  EmptyState,
+  ItemList,
+  ItemRow,
+  Loaded,
+} from "../AdminPage";
 
-async function fetchEngines() {
-  try {
+const fetchEngines = () =>
+  guard(async () => {
     const { data, error } = await api.GET("/api/admin/voice-engines");
-    return data
-      ? ({ ok: true, value: data } as const)
-      : ({ ok: false, code: errorCode(error) ?? "unknown" } as const);
-  } catch {
-    return { ok: false, code: "unavailable" } as const;
-  }
-}
+    return data ? { ok: true as const, value: data } : failed(error);
+  });
 
 /** The trust keys belong to the operator; this form only imports signed releases. */
 export function VoiceEngines() {
   const { t, error } = useI18n();
   const { user, session } = useSession();
-  const { state, reload } = useLoaded(useCallback(fetchEngines, []));
+  const { state, reload } = useLoaded(fetchEngines);
   const [envelope, setEnvelope] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
@@ -87,66 +90,63 @@ export function VoiceEngines() {
   }
 
   return (
-    <section
-      aria-labelledby="voice-engines"
-      className="flex flex-col gap-4 rounded-xl border border-line p-4"
-    >
-      <h3 id="voice-engines" className="font-semibold">
-        {t("voiceEngines.title")}
-      </h3>
-      <p className="text-sm text-ink-soft">{t("voiceEngines.lead")}</p>
+    <AdminSection title={t("voiceEngines.title")}>
+      <p className="text-mute">{t("voiceEngines.lead")}</p>
       {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
-      {state.status === "loading" && <p role="status">{t("app.loading")}</p>}
-      {state.status === "failed" && (
-        <ErrorAlert>{error(state.code)}</ErrorAlert>
-      )}
-      {state.status === "ready" && (
-        <ul className="flex flex-col gap-3">
-          {state.value.engines.length === 0 && (
-            <li>{t("voiceEngines.empty")}</li>
-          )}
-          {state.value.engines.map((release) => (
-            <li
-              key={release.digest}
-              className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2"
-            >
-              <div>
-                <strong>
-                  {release.manifest.engine} · {release.manifest.version}
-                </strong>
-                <p className="text-sm text-ink-soft">
-                  {release.manifest.kind} · Python {release.manifest.python} ·{" "}
-                  {release.manifest.platform} · CUDA {release.manifest.cuda}
-                </p>
-                <p className="text-sm text-ink-soft">
-                  {t("voiceEngines.constraints", {
-                    disk: Math.ceil(release.manifest.disk_bytes / 1024 ** 2),
-                    vram: Math.ceil(release.manifest.vram_bytes / 1024 ** 2),
-                    license: release.manifest.license,
-                  })}
-                </p>
-              </div>
-              {release.revoked ? (
-                <span>{t("voiceEngines.revoked")}</span>
-              ) : (
-                owner && (
-                  <button
-                    type="button"
-                    className={buttonClass("danger")}
-                    disabled={busy}
-                    onClick={() => setRevoking(release.digest)}
-                  >
-                    {t("voiceEngines.revoke")}
-                  </button>
-                )
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <Loaded state={state} onRetry={reload}>
+        {({ engines }) =>
+          engines.length === 0 ? (
+            <EmptyState>{t("voiceEngines.empty")}</EmptyState>
+          ) : (
+            <ItemList label={t("voiceEngines.title")}>
+              {engines.map(({ digest, revoked, manifest }) => (
+                <ItemRow
+                  key={digest}
+                  name={`${manifest.engine} · ${manifest.version}`}
+                  meta={
+                    <>
+                      <p>
+                        {manifest.kind} · Python {manifest.python} ·{" "}
+                        {manifest.platform} · CUDA {manifest.cuda}
+                      </p>
+                      <p>
+                        {t("voiceEngines.constraints", {
+                          disk: Math.ceil(manifest.disk_bytes / 1024 ** 2),
+                          vram: Math.ceil(manifest.vram_bytes / 1024 ** 2),
+                          license: manifest.license,
+                        })}
+                      </p>
+                    </>
+                  }
+                  status={
+                    revoked && (
+                      <StatusPill tone="bad">
+                        {t("voiceEngines.revoked")}
+                      </StatusPill>
+                    )
+                  }
+                  action={
+                    !revoked &&
+                    owner && (
+                      <button
+                        type="button"
+                        className={buttonClass("danger")}
+                        disabled={busy}
+                        onClick={() => setRevoking(digest)}
+                      >
+                        {t("voiceEngines.revoke")}
+                      </button>
+                    )
+                  }
+                />
+              ))}
+            </ItemList>
+          )
+        }
+      </Loaded>
       {owner && (
         <form onSubmit={importRelease} className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex flex-col gap-1">
             {t("voiceEngines.envelope")}
             <textarea
               value={envelope}
@@ -154,13 +154,13 @@ export function VoiceEngines() {
               required
               maxLength={400000}
               rows={4}
-              className="rounded-md border border-line-strong bg-surface p-2 font-mono"
+              className="rounded-lg border border-line-strong bg-surface p-3 font-mono"
             />
           </label>
           <button
             type="submit"
             disabled={busy || !envelope.trim()}
-            className={buttonClass("primary")}
+            className={`${buttonClass("primary")} self-start`}
           >
             {t("voiceEngines.import")}
           </button>
@@ -178,6 +178,6 @@ export function VoiceEngines() {
       >
         {t("voiceEngines.revokeHint")}
       </ConfirmDialog>
-    </section>
+    </AdminSection>
   );
 }

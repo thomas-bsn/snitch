@@ -92,7 +92,6 @@ export const en = {
       keepsPrevious: "A working release stays in service.",
       replaceLead:
         "Compatible releases of {engine}. A failed release never prevents this choice.",
-      failed: "The action was refused:",
     },
     refusal: {
       engine_release_unavailable: "release revoked",
@@ -242,8 +241,7 @@ export const en = {
     online: "Online",
     offline: "Offline",
     volumeUnit: "MB",
-    title: "Voice models",
-    lead: "The reference catalogue. Install, replace and remove models on your Workers.",
+    lead: "The models that tell voices apart, the Workers that hold them, and how a voice is attributed to a person.",
     workers: "Workers",
     catalogue: "Catalogue",
     history: "History",
@@ -258,15 +256,9 @@ export const en = {
     separatedVoices: "Separated voices",
     sampleRate: "Sample rate",
     sampleRateValue: "{rate} kHz",
-    noStartup: "No download on startup.",
     reserve: "In reserve",
-    productionNote:
-      "One active model per type for production. Workers execute orders approved by Snitch.",
     settings: "Identification and thresholds",
     access: "Hugging Face access",
-    settingsHint: "Voice automation, thresholds and accuracy.",
-    accessHint: "One central token to access restricted models.",
-    manageToken: "Manage token and distribution",
     all: "All",
     search: "Search references",
     searchPlaceholder: "Search a model…",
@@ -302,7 +294,6 @@ export const en = {
     editHint:
       "The repository, revision, type and engine come from inspection. To change them, add another reference.",
     unknown: "Unknown",
-    references: "{count} references",
     selected: "{count} Worker(s) selected",
     noOrders: "No orders yet. A new Worker installs nothing on its own.",
     allWorkers: "All Workers",
@@ -337,10 +328,8 @@ export const en = {
     cancelTransition: "Cancel transition",
     waitingTarget:
       "No ready Worker: the transition waits. Downloads require a separate installation order.",
-    selectTarget: "New fingerprint model",
     transitionFailed: "{count} failed jobs",
     refresh: "Refresh",
-    pendingRemoval: "Removal waits for jobs using the old model.",
     catalogueHint: "A model reference is not an installation on a Worker.",
   },
   app: {
@@ -906,7 +895,6 @@ export const en = {
     title: "Worker voice models",
     hint: "What each Worker really holds, reported by the Worker itself.",
     ready: "Workers with voice ready",
-    pending: "Voice jobs waiting for a ready Worker",
     empty: "No Worker yet. Install one to analyse voices.",
     offline: "Offline",
     none: "Not installed",
@@ -965,26 +953,12 @@ export const en = {
         pyannote: "pyannote",
       },
     },
-    fingerprintTitle: "Fingerprint model",
-    fingerprintHint:
-      "Fixed by the catalogue: voice fingerprints use this model, nothing to choose.",
-    title: "Diarization model",
-    hint: "Pick a candidate from the catalogue: each Worker downloads it, loads it and runs a test inference. You then activate it for every Worker.",
     active: "Active",
     candidate: "Candidate",
-    facts:
-      "Engine {engine}, licence {license}, {size} MB, revision {revision}.",
-    gated: "Restricted access on Hugging Face.",
-    maxSpeakers: "At most {count} voices.",
-    numSpeakers: "Number of speakers can be set.",
-    noNumSpeakers: "Number of speakers cannot be set.",
     progress: "{received} / {total} MB",
     choose: "Choose as candidate",
     activate: "Activate",
     cancel: "Cancel the candidate",
-    revert: "Switch back to this model",
-    remove: "Delete",
-    retry: "Retry",
     cancelDialog: "Cancel",
     confirmTitle: "Activate {model}?",
     confirmActivate: "Activate for every Worker",
@@ -995,25 +969,16 @@ export const en = {
     effectReady: "Ready Workers: {names}.",
     effectNotReady:
       "These Workers do not have the model ready and will stop taking voice jobs: {names}.",
-    removeTitle: "Delete {model}?",
-    removeText:
-      "{worker} deletes this model from its volume. You will have to choose it again to download it again.",
     byWorker: {
       title: "Models per Worker",
-      hint: "The model each Worker holds for each type. Snitch orders the installation; the Worker only reports what it really has.",
-      worker: "Worker",
       type: {
         diarization: "Diarization",
         fingerprint: "Fingerprint",
         separation: "Separation",
         vad: "Speech detector",
       },
-      absent: "Absent",
-      choose: "Model to install on {worker} for {type}",
-      install: "Install",
       retry: "Retry",
       volume: "{size} MB on disk",
-      revision: "Revision {revision}",
       confirmTitle: "Install {model} on {worker}?",
       confirmText:
         "{worker} will download {model}, load it and run a test inference. It is only ready once that test succeeds.",
@@ -1025,8 +990,6 @@ export const en = {
       choosePrompt: "Choose a model",
       chooseFor: "Choose a model for {type} on {worker}",
       chooseTitle: "Choose a model for {type} on {worker}",
-      statuses: "Statuses",
-      tableLabel: "Workers by model type",
       removingOld: "Removing {model} on Snitch's order.",
       removingStandalone: "Removal ordered by Snitch.",
       viewOrder: "View order",
@@ -1037,18 +1000,10 @@ export const en = {
       uninstallNoActive:
         "No active model will remain for this type on {worker} until you install another one.",
       uninstallAction: "Order the removal",
-      removeOld: "Remove the old model",
-      removeOldTitle: "Remove {old} to free space on {worker}?",
-      removeOldText:
-        "The disk of {worker} cannot hold {old} and {model} together. If you continue, {old} is deleted from {worker}.",
-      removeOldNoActive:
-        "No active model will remain on {worker}: it cannot take this type of job until {model} is installed. {old} cannot be recovered without downloading it again.",
-      removeOldAction: "Remove {old}",
-      history: "Order history",
+      modelsOf: "Models of {worker}",
       historyOf: "Order history of {worker}",
       historyTitle: "Order history",
       historyWorker: "Worker",
-      historyEmpty: "No order for this Worker yet.",
       historyBy: "by {author}",
       historyAction: { install: "Installation", remove: "Removal" },
       historyStatus: {
@@ -1083,7 +1038,6 @@ export const en = {
         "Two linked orders per Worker: engine {version} (disk budget {disk} MiB), then model (weights {weights} MiB). An engine already ready or being installed is reused. If the engine fails, the model waits; retry the engine from the Engines tab.",
       applyHint:
         "One installation is requested per ticked Worker. Nothing is sent until you confirm the list.",
-      applyWorkerEntry: "{worker}",
       replaceWith: "Model that replaces the current one on {worker}",
       replacing: "Replacing {model}: it stays active until the switch.",
       waitingJobs:
@@ -1134,7 +1088,6 @@ export const en = {
     },
   },
   voiceAdmin: {
-    title: "Voice processing",
     hf: {
       title: "Central Hugging Face token",
       lead: "Enter the token once here. Snitch keeps it encrypted and never shows it again. Authorised Workers receive it on their own and keep it privately, so a new or rebuilt Worker can download voice models without any command on its machine.",
@@ -1172,13 +1125,6 @@ export const en = {
       },
     },
     saved: "Settings saved.",
-    pipeline: "Voice pipeline",
-    version: "Version {version}. No models are downloaded without your action.",
-    provider: "Diarization provider",
-    fake: "Synthetic provider (tests)",
-    model: "Diarization model",
-    modelVersion: "Model version",
-    fakeSpeakers: "Synthetic speakers",
     eligibility: {
       comparableMin: "Net speech for a comparable fingerprint (seconds)",
       comparableHint:
@@ -1360,8 +1306,8 @@ export const en = {
     rematched:
       "{count} voices evaluated: {automatic} automatic, {suggestion} suggestions, {ambiguous} ambiguous, {unknown} unknown.",
     automation: "Automatic voice attribution",
-    enabled: "Automatic attribution: enabled",
-    disabled: "Automatic attribution: disabled",
+    enabled: "Enabled",
+    disabled: "Disabled",
     measureHint:
       "Measurements use separate clips from the references and do not guarantee identification quality.",
     notMeasured: "Not measured",
@@ -1372,7 +1318,6 @@ export const en = {
     library:
       "Library: {automatic} automatic or eligible, {pending} to verify, {validated} validated, {microphone} microphone tracks.",
     perPerson: "Precision by person",
-    person: "Person",
     references: "References",
     testsColumn: "Tests",
     predictions: "Automatic predictions",
@@ -1382,16 +1327,12 @@ export const en = {
     minConfirmations: "Minimum confirmations",
     saveCriteria: "Save activation criteria",
     force: "Enable even though criteria are unmet",
-    disable: "Disable automatic attribution",
     enable: "Enable automatic attribution",
     enabledEvent: "Enabled",
     disabledEvent: "Disabled",
     forcedEvent: "Criteria unmet",
   },
   voiceScreen: {
-    summary: "State",
-    activeDiar: "Active diarization model",
-    activeFingerprint: "Active fingerprint model (read only)",
     measured: "Measured precision",
     autoHint:
       "Never enabled on its own: only you can turn it on, after a confirmation. Human validations are never overwritten.",
@@ -1401,16 +1342,14 @@ export const en = {
     enableText:
       "Voices recognised with enough confidence will be attributed without asking. You can disable it at any time.",
     enableMeasure: "Measured precision: {value}.",
+    failedOn:
+      "{worker}: {model} failed to install. The cause and the way to retry are in the Workers tab.",
+    blockedOn:
+      "{worker}: the order for {model} is not moving. The Workers tab says what to do.",
     noWorker: "No Worker yet: install one to analyse voices.",
     noneReady: "No Worker has voice ready: voice jobs wait.",
     offline: "{count} Worker(s) offline.",
-    tokenMissing:
-      "A Worker is missing its Hugging Face token: see the model card below.",
-    accessDenied:
-      "Hugging Face refused access to a model: accept its terms with the token's account.",
     pending: "{count} voice job(s) waiting for a ready Worker.",
-    advanced: "Advanced settings",
-    advancedHint: "Thresholds and criteria",
     autoThresholdHint:
       "Similarity above which a voice is attributed automatically (when enabled).",
     suggestionHint:
