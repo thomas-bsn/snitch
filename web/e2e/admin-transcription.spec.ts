@@ -36,9 +36,12 @@ test("le profil de bibliothèque et le nom propre du Worker", async ({
   const pipeline = "**/api/admin/transcription-pipeline";
   await page.route(pipeline, (route) => route.abort());
   await page.goto("/admin/transcription");
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
   await page.unroute(pipeline);
-  await page.getByRole("button", { name: "Try again" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "Try again" })
+    .click();
   await expect(
     page.getByRole("heading", { level: 2, name: "Transcription" }),
   ).toBeVisible();
