@@ -4369,6 +4369,7 @@ export const en = {
     reprocessHelp:
       "Works out the dates of the clips already there again, with the saved time zone. Manual corrections are kept.",
     confirmTitle: "Reprocess metadata?",
+    confirmAction: "Reprocess",
     confirm:
       "Existing clips are read again with the saved time zone. Manual corrections are kept.",
     result: "{updated} clips processed; {unavailable} unavailable.",

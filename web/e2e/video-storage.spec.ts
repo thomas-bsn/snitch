@@ -274,7 +274,10 @@ test.describe.serial("racine vidéo et photo de profil", () => {
   }) => {
     await page.goto("/admin/folders");
     const rootInput = page.getByLabel("Root folder accessible to Snitch");
-    await expect(rootInput).toHaveValue(ROOT!);
+    // The configured path is in the field; the server resolves links (/private/var on macOS).
+    await expect
+      .poll(async () => (await rootInput.inputValue()).endsWith(ROOT!))
+      .toBe(true);
     await rootInput.fill(ROOT_2!);
     await page.getByRole("button", { name: "Save folder" }).click();
     const dialog = page.getByRole("alertdialog");

@@ -59,7 +59,10 @@ export function FoldersTab() {
           <p>{t("folders.noRoot")}</p>
         </DiagnosticNotice>
       ) : (
-        <RootIndexingPanel />
+        // The panel is narrower in the setup wizard; here it takes the width of the screen.
+        <div className="[&>section]:max-w-none">
+          <RootIndexingPanel />
+        </div>
       )}
       <VideoStorage onRootSaved={reload} />
       <AutomaticAnalysisSetting />

@@ -241,7 +241,7 @@ function Reprocess({
         onOpenChange={setConfirm}
         title={t("metadata.confirmTitle")}
         cancelLabel={t("metadata.cancel")}
-        confirmLabel={t("metadata.reprocess")}
+        confirmLabel={t("metadata.confirmAction")}
         onConfirm={() => void run()}
       >
         <p>{t("metadata.confirm")}</p>

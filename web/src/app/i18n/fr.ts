@@ -4442,6 +4442,7 @@ export const fr: Messages = {
     reprocessHelp:
       "Recalcule les dates des clips déjà présents avec le fuseau enregistré. Les corrections manuelles sont conservées.",
     confirmTitle: "Retraiter les métadonnées ?",
+    confirmAction: "Retraiter",
     confirm:
       "Les clips existants sont relus avec le fuseau enregistré. Les corrections manuelles sont conservées.",
     result: "{updated} clips traités ; {unavailable} indisponibles.",

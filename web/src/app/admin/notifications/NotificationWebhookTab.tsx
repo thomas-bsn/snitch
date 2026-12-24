@@ -1,3 +1,4 @@
+import { Clock } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { components } from "../../../api.gen";
 import { api, errorCode, mutation } from "../../api/client";
@@ -281,7 +282,10 @@ export function NotificationWebhookTab() {
                         ...(d.last_error ? [d.last_error] : []),
                       ].join(" · ")}
                       status={
-                        <StatusPill tone={DELIVERY_TONES[d.status]}>
+                        <StatusPill
+                          tone={DELIVERY_TONES[d.status]}
+                          icon={d.status === "pending" ? Clock : undefined}
+                        >
                           {t(`notificationWebhook.delivery.${d.status}`)}
                         </StatusPill>
                       }

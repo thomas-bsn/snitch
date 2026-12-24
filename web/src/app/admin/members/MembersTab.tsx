@@ -65,7 +65,9 @@ export function MembersTab() {
                       <span className="block">{m.display_name}</span>
                       <span className="block font-normal text-mute">
                         {[
-                          m.username,
+                          ...(m.username === m.display_name
+                            ? []
+                            : [m.username]),
                           t(roleLabelKey(m)),
                           t("members.edit.joined", {
                             date: format(m.created_at),

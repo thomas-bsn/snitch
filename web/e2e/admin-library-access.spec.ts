@@ -103,12 +103,12 @@ test.describe.serial("écrans Bibliothèque et Accès et sorties", () => {
     expect(runs).toBe(0);
 
     await reprocess.click();
-    await dialog.getByRole("button", { name: "Reprocess metadata" }).click();
+    await dialog.getByRole("button", { name: "Reprocess" }).click();
     await expect(alert).toBeVisible();
     await expect(status).toHaveCount(0);
     broken = false;
     await reprocess.click();
-    await dialog.getByRole("button", { name: "Reprocess metadata" }).click();
+    await dialog.getByRole("button", { name: "Reprocess" }).click();
     await expect(status).toHaveText("3 clips processed; 1 unavailable.");
     await expect(alert).toHaveCount(0);
     expect(runs).toBe(2);
