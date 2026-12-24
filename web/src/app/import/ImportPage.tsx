@@ -127,7 +127,7 @@ export function ImportPage() {
         className={`${mode === "computer" ? "flex" : "hidden"} flex-col gap-5`}
       >
         <h2 id="import-computer" className="sr-only">
-          {t("import.sections.computer")}
+          {t(phone ? "import.sections.device" : "import.sections.computer")}
         </h2>
         <DropZone
           onFiles={(files) => void receive(files)}

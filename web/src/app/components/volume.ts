@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { isPhone, subscribePhone } from "../shell/usePhone";
 
 // One volume for every player of the application, kept in this browser.
 const KEY = "snitch.volume";
@@ -17,11 +18,12 @@ function read(): number {
 
 let level = read();
 
-export const getVolume = () => level;
+/** Full on a phone, which has its own buttons: without our control, a stored level could not be raised. */
+export const getVolume = () => (isPhone() ? 1 : level);
 
 export function setVolume(value: number) {
   const next = Math.min(1, Math.max(0, value));
-  if (next === level) return;
+  if (next === level || isPhone()) return;
   level = next;
   try {
     localStorage.setItem(KEY, String(next));
@@ -33,8 +35,10 @@ export function setVolume(value: number) {
 
 export function subscribeVolume(listener: () => void) {
   listeners.add(listener);
+  const stop = subscribePhone(listener);
   return () => {
     listeners.delete(listener);
+    stop();
   };
 }
 

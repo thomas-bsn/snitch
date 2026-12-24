@@ -155,7 +155,7 @@ export function MetadataDisclosure({ clip }: { clip: Clip }) {
       >
         <ChevronRight
           aria-hidden="true"
-          className={`size-4 transition-transform ${open ? "rotate-90" : ""}`}
+          className={`size-4 motion-safe:transition-transform ${open ? "rotate-90" : ""}`}
         />
         {t(open ? "metadata.hideMetadata" : "metadata.fullMetadata")}
       </button>

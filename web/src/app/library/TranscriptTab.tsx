@@ -2,7 +2,15 @@ import { SegmentActions } from "./SegmentActions";
 import type { components } from "../../api.gen";
 import { useFormatDate } from "../admin/format";
 import { Pencil } from "lucide-react";
-import { memo, useCallback, useEffect, useRef, type RefObject } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
+import { buttonClass } from "../components/buttons";
 import { usePhone } from "../shell/usePhone";
 import { useLoaded } from "../api/loaded";
 import { useI18n } from "../i18n";
@@ -20,7 +28,7 @@ function SourceProvenance({ segment }: { segment: TranscriptSegment }) {
   );
   return (
     <details className="mt-1 text-xs text-mute">
-      <summary className="cursor-pointer">
+      <summary className="cursor-pointer max-md:py-3.5">
         {t("clip.transcript.sourcesSummary", { count: sources.length })}
       </summary>
       <ul className="m-0 mt-1 list-none p-0">
@@ -151,7 +159,8 @@ const Segment = memo(function Segment({
   return (
     <li
       aria-current={active ? "true" : undefined}
-      className={`group relative flex gap-3 border-b border-line px-4 py-3 max-md:py-1.5 md:pr-[4.5rem] ${active ? "bg-hit" : ""}`}
+      // The margins are what covers the page: the header and the video above, the tab bar below.
+      className={`group relative flex gap-3 border-b border-line px-4 py-3 max-md:py-1.5 max-md:portrait:scroll-mt-[calc(3.5rem+56.25vw)] max-md:portrait:scroll-mb-16 md:pr-[4.5rem] ${active ? "bg-hit" : ""}`}
     >
       <button
         type="button"
@@ -226,6 +235,15 @@ const Segment = memo(function Segment({
   );
 });
 
+/** Whether a line can be read: in the window, and not under the video or the tab bar. */
+function inSight(line: Element | undefined) {
+  if (!line) return false;
+  const box = line.getBoundingClientRect();
+  return line.contains(
+    document.elementFromPoint(box.left + 4, (box.top + box.bottom) / 2),
+  );
+}
+
 /** The transcript, segment by segment, with the speaker and how settled it is. */
 export function TranscriptTab({
   segments,
@@ -258,58 +276,91 @@ export function TranscriptTab({
     if (segment.start <= playhead) activeIndex = index;
   });
 
-  // Someone who scrolls or corrects is reading: the text waits a moment before following again.
-  const touched = useRef(0);
-  useEffect(() => {
-    if (!phone) return;
-    const touch = () => (touched.current = Date.now());
-    window.addEventListener("touchmove", touch, { passive: true });
-    window.addEventListener("wheel", touch, { passive: true });
-    return () => {
-      window.removeEventListener("touchmove", touch);
-      window.removeEventListener("wheel", touch);
-    };
-  }, [phone]);
-  useEffect(() => {
-    const line = list.current?.children[activeIndex];
-    if (
-      !phone ||
-      !line ||
-      !videoRef.current ||
-      videoRef.current.paused ||
-      Date.now() - touched.current < 5000 ||
-      list.current?.querySelector("form")
-    )
-      return;
-    line.scrollIntoView({
+  // On a phone the text follows the playback as long as the line played is on screen: scrolling
+  // away from it stops there, until the person scrolls back to it or asks for it.
+  const [away, setAway] = useState(false);
+  const lineRef = useRef<Element>(undefined);
+  // Set while the page scrolls by itself: that scroll says nothing of what is being read.
+  const ours = useRef(false);
+  const goToLine = useCallback(() => {
+    lineRef.current?.scrollIntoView({
       block: "center",
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "auto"
         : "smooth",
     });
-  }, [activeIndex, phone, videoRef]);
+    ours.current = !inSight(lineRef.current);
+  }, []);
+  useEffect(() => {
+    if (!phone) return;
+    const scrolled = () => {
+      const seen = inSight(lineRef.current);
+      if (seen) ours.current = false;
+      if (!ours.current) setAway(!seen);
+    };
+    const taken = () => (ours.current = false);
+    // Captured: lying on its side, the phone scrolls the panel and not the page.
+    const options = { passive: true, capture: true };
+    window.addEventListener("scroll", scrolled, options);
+    window.addEventListener("touchmove", taken, options);
+    window.addEventListener("wheel", taken, options);
+    return () => {
+      window.removeEventListener("scroll", scrolled, options);
+      window.removeEventListener("touchmove", taken, options);
+      window.removeEventListener("wheel", taken, options);
+    };
+  }, [phone]);
+  useEffect(() => {
+    const line = list.current?.children[activeIndex];
+    if (line === lineRef.current) return;
+    const before = lineRef.current ?? line;
+    lineRef.current = line;
+    if (!phone || !line || away) return;
+    if (!videoRef.current || videoRef.current.paused) return;
+    if (list.current?.querySelector("form")) return;
+    if (ours.current || inSight(before)) goToLine();
+    else setAway(true);
+  }, [activeIndex, phone, videoRef, away, goToLine]);
 
   if (segments.length === 0) {
     return <p className="p-4 text-mute">{t("clip.transcript.empty")}</p>;
   }
   return (
-    <ol
-      ref={list}
-      aria-label={t("clip.transcript.listLabel")}
-      className="m-0 flex list-none flex-col p-0"
-    >
-      {segments.map((segment, index) => (
-        <Segment
-          key={segment.index ?? index}
-          segment={segment}
-          clipId={clipId}
-          jobId={jobId}
-          speakers={speakers}
-          onChanged={onChanged}
-          active={index === activeIndex}
-          onSeek={onSeek}
-        />
-      ))}
-    </ol>
+    <>
+      <ol
+        ref={list}
+        aria-label={t("clip.transcript.listLabel")}
+        className="m-0 flex list-none flex-col p-0"
+      >
+        {segments.map((segment, index) => (
+          <Segment
+            key={segment.index ?? index}
+            segment={segment}
+            clipId={clipId}
+            jobId={jobId}
+            speakers={speakers}
+            onChanged={onChanged}
+            active={index === activeIndex}
+            onSeek={onSeek}
+          />
+        ))}
+      </ol>
+      {phone && away && playhead > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            setAway(false);
+            goToLine();
+            // The button goes away: the focus lands on the line it led to.
+            lineRef.current
+              ?.querySelector("button")
+              ?.focus({ preventScroll: true });
+          }}
+          className={`${buttonClass("primary")} fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2 shadow-pop`}
+        >
+          {t("clip.transcript.follow")}
+        </button>
+      )}
+    </>
   );
 }

@@ -133,8 +133,8 @@ export function ExplorerTree({
                   size={14}
                   className={
                     isOpen
-                      ? "rotate-90 transition-transform"
-                      : "transition-transform"
+                      ? "rotate-90 motion-safe:transition-transform"
+                      : "motion-safe:transition-transform"
                   }
                   aria-hidden="true"
                 />

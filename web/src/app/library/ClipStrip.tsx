@@ -239,7 +239,7 @@ export function ClipStrip({
       <ol
         ref={list}
         aria-label={t("clip.nav.label")}
-        className="m-0 flex list-none gap-1 overflow-x-auto scroll-smooth px-4 py-2 [scrollbar-width:thin] md:px-7"
+        className="m-0 flex list-none gap-1 overflow-x-auto motion-safe:scroll-smooth px-4 py-2 [scrollbar-width:thin] md:px-7"
       >
         {sequence.items.map((item, i) => (
           <li key={`${item.clipId}-${item.at ?? ""}`}>

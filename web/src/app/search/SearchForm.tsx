@@ -42,7 +42,7 @@ export function SearchForm({
         {t("search.filters.heading")}
         <ChevronDown
           aria-hidden="true"
-          className={`size-4 text-mute transition-transform ${
+          className={`size-4 text-mute motion-safe:transition-transform ${
             open ? "rotate-180" : ""
           }`}
         />
