@@ -601,11 +601,13 @@ export const fr: Messages = {
       title: "Son titre",
       both: "Son numéro et son titre",
     },
+    lead: "Où Snitch trouve les vidéos, et ce qu’il fait de celles qui arrivent.",
+    noRoot:
+      "Aucune racine vidéo n’est configurée. Indiquez son dossier ci-dessous : l’indexation de toute la racine sera ensuite proposée ici.",
+    addTitle: "Ajouter un dossier surveillé",
     title: "Dossiers surveillés",
     legacyHint:
       "Le dossier vidéo ci-dessus est la source principale. Des dossiers supplémentaires en lecture seule peuvent encore être surveillés ci-dessous.",
-    noMount:
-      "Aucun dossier hôte n’est monté pour Snitch. Configurez CLIPS_ROOTS et un montage hôte en lecture seule dans le déploiement.",
     roots:
       "Racines autorisées : {roots}. Les originaux restent en lecture seule.",
     name: "Nom du dossier",
@@ -635,8 +637,8 @@ export const fr: Messages = {
     remove: "Retirer la désignation",
   },
   videoStorage: {
-    open: "Scanner des vidéos et gérer les dossiers",
-    title: "Dossier des vidéos",
+    title: "Racine vidéo",
+    browsing: "Dossier affiché",
     rootLabel: "Dossier racine accessible à Snitch",
     rootHint:
       "Le dossier doit déjà être monté dans le conteneur et accessible en lecture et en écriture. Enregistrer ce chemin ne lance aucun scan.",
@@ -644,13 +646,15 @@ export const fr: Messages = {
     rootSaved: "Dossier enregistré. Aucun scan lancé.",
     rootChanged:
       "Racine modifiée. Les fichiers indexés sous l’ancienne racine sont conservés avec leurs résultats mais marqués manquants jusqu’au scan de la nouvelle racine.",
+    confirmRootTitle: "Changer la racine vidéo ?",
+    confirmRoot: "Changer la racine",
     confirmRootChange:
-      "Changer la racine vidéo ? Les fichiers indexés sous l’ancienne racine seront marqués manquants. Leurs clips et résultats sont conservés.",
+      "Les fichiers indexés sous l’ancienne racine seront marqués manquants. Leurs clips et résultats sont conservés.",
     workerOnline:
       "Un Worker est connecté : les fichiers demandés peuvent être indexés.",
     workerOffline:
       "Aucun Worker n’est connecté : les fichiers demandés attendent dans la file.",
-    lastScan: "Dernier scan : {date}",
+    lastScan: "Dernier scan",
     never: "jamais",
     parent: "Dossier parent",
     scanRoot: "Scanner toute la racine",
@@ -696,8 +700,9 @@ export const fr: Messages = {
       rootItself: "la racine elle-même",
       failed: "Vidéos en erreur : {count}",
       cancel: "Annuler le scan",
+      cancelTitle: "Annuler le scan ?",
       confirmCancel:
-        "Annuler le scan ? Les vidéos pas encore prises ne sont plus demandées ; ce qui est déjà indexé est conservé.",
+        "Les vidéos pas encore prises ne sont plus demandées ; ce qui est déjà indexé est conservé.",
     },
     select: "Sélectionner {path}",
     status: {
@@ -1469,14 +1474,7 @@ export const fr: Messages = {
     resetConfirm: "Rétablir",
   },
   members: {
-    title: "Membres",
-    columns: {
-      name: "Nom",
-      role: "Rôle",
-      joined: "Arrivée",
-      clips: "Clips",
-      actions: "Actions",
-    },
+    lead: "Les comptes de cette installation, leur rôle et leurs clips.",
     delete: "Supprimer le membre",
     deleteTitle: "Supprimer ce membre ?",
     cancel: "Annuler",
@@ -1535,7 +1533,10 @@ export const fr: Messages = {
         "C'est votre compte : votre rôle et votre approbation ne se changent pas ici.",
       subtitle: "{count} clips",
     },
-    signups: "Inscriptions",
+    signupsLead:
+      "Les demandes qui attendent une décision, puis les réglages d’accès.",
+    pending: "Inscriptions en attente",
+    settings: "Réglages",
     saved: "Modifications enregistrées.",
     approve: "Approuver {name}",
     refuse: "Refuser {name}",
@@ -1560,6 +1561,8 @@ export const fr: Messages = {
       title: "Bot Discord — Photos de profil",
       explain:
         "Un bot permet à Snitch de lire les photos de profil Discord des membres et de les actualiser toutes les 24 heures. Il ne lit que les profils publics. Une photo importée par un membre n’est jamais remplacée. Le token est indépendant des identifiants de connexion ci-dessus.",
+      broken:
+        "Le bot Discord ne fonctionne plus : les photos de profil ne sont plus actualisées. {cause}",
       state: "État",
       statusConnected: "Connecté",
       statusNotConfigured: "Non configuré",
@@ -1589,7 +1592,12 @@ export const fr: Messages = {
     },
     unreadable: "Secrets à ressaisir : {names}",
     saveSettings: "Enregistrer les réglages",
-    exports: "Exports",
+    exportsLead: "Les données à sortir de Snitch.",
+    correctedSegments: "Segments corrigés",
+    secret: "Secret",
+    masterSensitive:
+      "Cette clé déchiffre tous les secrets enregistrés par Snitch. Ne l’affichez que pour la sauvegarder, à l’abri des regards.",
+    masterShown: "La clé est affichée ci-dessous.",
     exportHint:
       "Télécharger les segments actuellement corrigés au format NDJSON.",
     exportSegments: "Télécharger les segments corrigés",
@@ -1599,17 +1607,9 @@ export const fr: Messages = {
     exportKey: "Exporter la clé maître",
   },
   personLinks: {
-    title: "Demandes de liaison de Personne",
     intro:
       "Un utilisateur demande à lier son compte à une Personne ; approuver lie ce compte, en remplaçant toute liaison existante pour cette Personne.",
     empty: "Aucune demande en attente.",
-    columns: {
-      person: "Personne",
-      account: "Compte",
-      message: "Message",
-      requested: "Demandée le",
-      actions: "Actions",
-    },
     approve: "Approuver",
     approving: "Approbation…",
     refuse: "Refuser",
@@ -1737,9 +1737,13 @@ export const fr: Messages = {
     incidentJobAction: "Voir les jobs",
   },
   notificationWebhook: {
-    title: "Webhook Discord",
+    settings: "Webhook",
+    broken:
+      "La dernière livraison vers Discord a échoué. Envoyez un message de test ; s'il échoue aussi, remplacez l'adresse du webhook.",
+    brokenAdmin:
+      "La dernière livraison vers Discord a échoué. Prévenez le Super-administrateur, qui peut tester ou remplacer le webhook.",
     explain:
-      "Snitch peut publier un court résumé de certaines notifications dans un salon Discord. Discord n'est qu'un relais : il ne donne jamais accès à Snitch, et chaque lien mène à une page qui demande une session.",
+      "Snitch peut publier un court résumé de certaines notifications dans un salon Discord.",
     state: "État",
     notConfigured: "Non configuré",
     enabledHint: "Activé (webhook …{hint})",
@@ -1769,7 +1773,7 @@ export const fr: Messages = {
       job_blocked: "Traitement bloqué",
     },
     privacy:
-      "Seul un résumé expurgé est publié : jamais de nom, de clip, de transcription, de texte d'erreur, de média ni de jeton. Les décisions sur les dossiers ne sont jamais relayées.",
+      "Discord n'est qu'un relais : il ne donne jamais accès à Snitch, et chaque lien mène à une page qui demande une session. Seul un résumé expurgé est publié : jamais de nom, de clip, de transcription, de texte d'erreur, de média ni de jeton. Les décisions sur les dossiers ne sont jamais relayées.",
     save: "Enregistrer",
     saved: "Webhook enregistré.",
     test: "Envoyer un message de test",
@@ -1782,9 +1786,6 @@ export const fr: Messages = {
     cancel: "Annuler",
     deliveries: "Livraisons récentes",
     noDeliveries: "Aucune livraison pour l'instant.",
-    when: "Émise",
-    categoryColumn: "Catégorie",
-    outcome: "Résultat",
     attempts: "Essais",
     delivery: {
       pending: "En attente",
@@ -4435,10 +4436,14 @@ export const fr: Messages = {
     choose: "Choisir un pays",
     save: "Enregistrer",
     saved: "Localisation enregistrée.",
-    error: "Impossible de terminer l’opération. Réessayez.",
     reprocess: "Retraiter les métadonnées",
+    existing: "Clips existants",
+    reprocessHelp:
+      "Recalcule les dates des clips déjà présents avec le fuseau enregistré. Les corrections manuelles sont conservées.",
+    confirmTitle: "Retraiter les métadonnées ?",
+    confirmAction: "Retraiter",
     confirm:
-      "Retraiter les clips existants ? Les corrections manuelles seront conservées.",
+      "Les clips existants sont relus avec le fuseau enregistré. Les corrections manuelles sont conservées.",
     result: "{updated} clips traités ; {unavailable} indisponibles.",
   },
   voiceRelaunch: {

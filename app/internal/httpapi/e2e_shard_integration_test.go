@@ -97,7 +97,7 @@ func foundationBrowserSuites() []string {
 		"admin-transcription.spec.ts", "admin-transcription-server.spec.ts", "admin-semantic.spec.ts", "admin-benchmark.spec.ts", "admin-voice.spec.ts", "admin-voice-add.spec.ts", "admin-voice-replacement.spec.ts",
 		"admin-voice-engines.spec.ts", "admin-voice-engines-recovery.spec.ts",
 		"admin-voice-engine-models.spec.ts", "admin-voice-engine-uninstall.spec.ts", "admin-voice-engines-resources.spec.ts",
-		"admin-queue-folders.spec.ts", "admin-folders.spec.ts", "account-settings.spec.ts",
+		"admin-queue-folders.spec.ts", "admin-folders.spec.ts", "admin-library-access.spec.ts", "account-settings.spec.ts",
 		"admin-navigation.spec.ts", "admin-workers.spec.ts", "admin-workers-live.spec.ts", "admin-worker-logs-control.spec.ts", "import.spec.ts", "clip-corrections.spec.ts",
 		"library.spec.ts", "search-screen.spec.ts", "search-history.spec.ts", "people.spec.ts",
 		"people-groups.spec.ts", "people-groups-disposition.spec.ts", "people-directory.spec.ts", "people-tabs.spec.ts", "people-to-process.spec.ts", "people-process.spec.ts", "segment-reindex.spec.ts", "search-corrections.spec.ts",

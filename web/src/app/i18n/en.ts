@@ -594,11 +594,13 @@ export const en = {
       title: "Match by title",
       both: "Match by number and title",
     },
+    lead: "Where Snitch finds the videos, and what it does with new ones.",
+    noRoot:
+      "No video root is configured. Enter its folder below: indexing the whole root is then offered here.",
+    addTitle: "Add a watched folder",
     title: "Watched folders",
     legacyHint:
       "The video folder above is the main source. Additional read-only folders can still be watched below.",
-    noMount:
-      "No host folder is mounted for Snitch. Configure CLIPS_ROOTS and a read-only host mount in your deployment.",
     roots: "Allowed roots: {roots}. Originals remain read-only.",
     name: "Folder name",
     path: "Folder path",
@@ -627,8 +629,8 @@ export const en = {
     remove: "Remove designation",
   },
   videoStorage: {
-    open: "Scan videos and manage folders",
-    title: "Video folder",
+    title: "Video root",
+    browsing: "Folder shown",
     rootLabel: "Root folder accessible to Snitch",
     rootHint:
       "The folder must already be mounted in the container with read and write access. Saving this path does not start a scan.",
@@ -636,11 +638,13 @@ export const en = {
     rootSaved: "Folder saved. No scan started.",
     rootChanged:
       "Root changed. Files indexed under the previous root are kept with their results but marked missing until you scan the new root.",
+    confirmRootTitle: "Change the video root?",
+    confirmRoot: "Change the root",
     confirmRootChange:
-      "Change the video root? Files indexed under the previous root will be marked missing. Their clips and results are kept.",
+      "Files indexed under the previous root will be marked missing. Their clips and results are kept.",
     workerOnline: "A Worker is connected: requested files can be indexed.",
     workerOffline: "No Worker is connected: requested files wait in the queue.",
-    lastScan: "Last scan: {date}",
+    lastScan: "Last scan",
     never: "never",
     parent: "Parent folder",
     scanRoot: "Scan entire root",
@@ -685,8 +689,9 @@ export const en = {
       rootItself: "the root itself",
       failed: "Videos in error: {count}",
       cancel: "Cancel the scan",
+      cancelTitle: "Cancel the scan?",
       confirmCancel:
-        "Cancel the scan? Videos not taken yet are no longer requested; what is already indexed is kept.",
+        "Videos not taken yet are no longer requested; what is already indexed is kept.",
     },
     select: "Select {path}",
     status: {
@@ -1442,14 +1447,7 @@ export const en = {
     resetConfirm: "Reset",
   },
   members: {
-    title: "Members",
-    columns: {
-      name: "Name",
-      role: "Role",
-      joined: "Joined",
-      clips: "Clips",
-      actions: "Actions",
-    },
+    lead: "The accounts of this installation, their role and their clips.",
     delete: "Delete member",
     deleteTitle: "Delete this member?",
     cancel: "Cancel",
@@ -1507,7 +1505,10 @@ export const en = {
         "This is your account: your role and approval cannot be changed here.",
       subtitle: "{count} clips",
     },
-    signups: "Sign-ups",
+    signupsLead:
+      "The requests waiting for a decision, then the access settings.",
+    pending: "Pending sign-ups",
+    settings: "Settings",
     saved: "Changes saved.",
     approve: "Approve {name}",
     refuse: "Refuse {name}",
@@ -1532,6 +1533,8 @@ export const en = {
       title: "Discord Bot — Profile Pictures",
       explain:
         "A bot lets Snitch read members' Discord profile pictures and keep them up to date every 24 hours. It only reads public profiles. A picture a member imported themselves is never replaced. The token is independent of the sign-in credentials above.",
+      broken:
+        "The Discord bot no longer works: profile pictures are no longer updated. {cause}",
       state: "State",
       statusConnected: "Connected",
       statusNotConfigured: "Not configured",
@@ -1561,7 +1564,12 @@ export const en = {
     },
     unreadable: "Secrets to enter again: {names}",
     saveSettings: "Save settings",
-    exports: "Exports",
+    exportsLead: "Data to take out of Snitch.",
+    correctedSegments: "Corrected segments",
+    secret: "Secret",
+    masterSensitive:
+      "This key decrypts every secret stored by Snitch. Show it only to back it up, away from prying eyes.",
+    masterShown: "The key is shown below.",
     exportHint: "Download the currently corrected segments in NDJSON format.",
     exportSegments: "Download corrected segments",
     masterKey: "Master key",
@@ -1570,17 +1578,9 @@ export const en = {
     exportKey: "Export master key",
   },
   personLinks: {
-    title: "Person link requests",
     intro:
       "A user asks to link their account to a person; approving links that account, replacing any existing link for that person.",
     empty: "No pending request.",
-    columns: {
-      person: "Person",
-      account: "Account",
-      message: "Message",
-      requested: "Requested",
-      actions: "Actions",
-    },
     approve: "Approve",
     approving: "Approving…",
     refuse: "Refuse",
@@ -1707,9 +1707,13 @@ export const en = {
     incidentJobAction: "View the jobs",
   },
   notificationWebhook: {
-    title: "Discord webhook",
+    settings: "Webhook",
+    broken:
+      "The last delivery to Discord failed. Send a test message; if it fails too, replace the webhook address.",
+    brokenAdmin:
+      "The last delivery to Discord failed. Tell the Super-administrator, who can test or replace the webhook.",
     explain:
-      "Snitch can post a short summary of some notifications to a Discord channel. Discord is only a relay: it never gives access to Snitch, and every link leads to a page that asks for a session.",
+      "Snitch can post a short summary of some notifications to a Discord channel.",
     state: "State",
     notConfigured: "Not configured",
     enabledHint: "Enabled (webhook …{hint})",
@@ -1739,7 +1743,7 @@ export const en = {
       job_blocked: "Blocked processing",
     },
     privacy:
-      "Only a redacted summary is posted: never a name, a clip, a transcription, an error text, a media file or a token. Folder decisions are never relayed.",
+      "Discord is only a relay: it never gives access to Snitch, and every link leads to a page that asks for a session. Only a redacted summary is posted: never a name, a clip, a transcription, an error text, a media file or a token. Folder decisions are never relayed.",
     save: "Save",
     saved: "Webhook saved.",
     test: "Send a test message",
@@ -1752,9 +1756,6 @@ export const en = {
     cancel: "Cancel",
     deliveries: "Recent deliveries",
     noDeliveries: "No delivery yet.",
-    when: "Raised",
-    categoryColumn: "Category",
-    outcome: "Outcome",
     attempts: "Attempts",
     delivery: {
       pending: "Pending",
@@ -4362,9 +4363,14 @@ export const en = {
     choose: "Choose a country",
     save: "Save",
     saved: "Location saved.",
-    error: "The operation failed. Please try again.",
     reprocess: "Reprocess metadata",
-    confirm: "Reprocess existing clips? Manual corrections will be preserved.",
+    existing: "Existing clips",
+    reprocessHelp:
+      "Works out the dates of the clips already there again, with the saved time zone. Manual corrections are kept.",
+    confirmTitle: "Reprocess metadata?",
+    confirmAction: "Reprocess",
+    confirm:
+      "Existing clips are read again with the saved time zone. Manual corrections are kept.",
     result: "{updated} clips processed; {unavailable} unavailable.",
   },
   voiceRelaunch: {

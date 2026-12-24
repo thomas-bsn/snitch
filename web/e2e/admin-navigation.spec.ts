@@ -84,6 +84,11 @@ test.describe.serial("navigation de l'administration", () => {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(
         "Administration",
       );
+      // The screen is titled like its entry; the Analysis group follows with its own lot.
+      if (!GROUPS.Analysis.some(([, analysis]) => analysis === path))
+        await expect(
+          page.getByRole("heading", { level: 2, name: label, exact: true }),
+        ).toBeVisible();
     }
 
     // The page of a machine and its creation belong to Workers; the address alone is enough.

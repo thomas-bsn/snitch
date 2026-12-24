@@ -77,7 +77,7 @@ export function RootScanProgress({
       aria-label={t("videoStorage.rootScan.title")}
       className="flex flex-col gap-2 rounded-lg border border-line p-4"
     >
-      <h3 className="font-semibold">{t("videoStorage.rootScan.title")}</h3>
+      <h4 className="font-semibold">{t("videoStorage.rootScan.title")}</h4>
       <p role="status">{headline}</p>
       {running && !run.walking && run.queued > 0 && (
         <progress
@@ -95,7 +95,7 @@ export function RootScanProgress({
       <RootScanCounts counts={run} />
       {run.failed > 0 && (
         <details className="text-sm">
-          <summary>
+          <summary className="min-h-11 cursor-pointer py-3 md:min-h-9 md:py-2">
             {t("videoStorage.rootScan.failed", { count: run.failed })}
           </summary>
           <ul>

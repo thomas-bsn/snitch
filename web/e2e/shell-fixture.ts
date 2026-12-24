@@ -16,6 +16,11 @@ export const MEMBER: Credentials = {
   username: "member-user",
   password: "synthetic-password-456",
 };
+/** An Administrator who is not the Super-administrator. */
+export const OPERATOR: Credentials = {
+  username: "operator-user",
+  password: "synthetic-password-789",
+};
 
 const origin = () => process.env.SNITCH_TEST_URL!;
 
@@ -90,6 +95,23 @@ export async function createApprovedUser(user: Credentials) {
   }
   await guest.dispose();
   await approveSignUp(user);
+}
+
+/** Registers the operator, approves the sign-up and makes the account an Administrator. */
+export async function createOperator() {
+  await createApprovedUser(OPERATOR);
+  const api = await newApi(await sessionFor(ADMIN));
+  const me = await (await api.get("/api/auth/me")).json();
+  const { items }: { items: { id: number; username: string }[] } = await (
+    await api.get("/api/admin/members")
+  ).json();
+  const id = items.find((m) => m.username === OPERATOR.username)!.id;
+  const done = await api.put(`/api/admin/members/${id}/role`, {
+    data: { role: "admin" },
+    headers: { "X-CSRF-Token": me.csrf_token },
+  });
+  if (done.status() !== 200) throw new Error("role not changed");
+  await api.dispose();
 }
 
 /** The language stored in the account of the given person, read through the API. */

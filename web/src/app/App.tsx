@@ -16,7 +16,7 @@ import {
   Routes,
   useLocation,
 } from "react-router";
-import { MetadataSettings } from "./admin/metadata/MetadataSettings";
+import { MetadataTab } from "./admin/metadata/MetadataSettings";
 import { AdminLayout } from "./admin/AdminLayout";
 import { FoldersTab } from "./admin/folders/FoldersTab";
 import { QueuePage } from "./admin/queue/QueuePage";
@@ -123,7 +123,7 @@ function Routing() {
               <Route path="worker-updates" element={<WorkerUpdatesTab />} />
               <Route path="queue" element={<Navigate to="/queue" replace />} />
               <Route path="folders" element={<FoldersTab />} />
-              <Route path="metadata" element={<MetadataSettings reprocess />} />
+              <Route path="metadata" element={<MetadataTab />} />
               <Route path="semantic" element={<SemanticTab />} />
               <Route path="workers/:id" element={<WorkersTab />} />
               <Route path="voice" element={<VoiceTab />} />

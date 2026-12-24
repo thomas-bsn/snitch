@@ -1,8 +1,17 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useLoaded } from "../../api/loaded";
 import { ErrorAlert } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session";
+import {
+  AdminSection,
+  EmptyState,
+  ItemList,
+  ItemRow,
+  Loaded,
+} from "../AdminPage";
+import { useFormatDate } from "../format";
 
 type FolderRequest = {
   id: number;
@@ -17,24 +26,26 @@ type FolderRequest = {
  */
 export function FolderRequests() {
   const { t, error } = useI18n();
+  const formatDate = useFormatDate();
   const { session } = useSession();
   const csrf = session?.csrf_token ?? "";
-  const [items, setItems] = useState<FolderRequest[]>([]);
   const [failure, setFailure] = useState<string>();
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const response = await fetch("/api/admin/folder-requests", {
-      headers: { "X-CSRF-Token": csrf },
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error ?? "unavailable");
-    setItems(data.items);
+    try {
+      const response = await fetch("/api/admin/folder-requests", {
+        headers: { "X-CSRF-Token": csrf },
+      });
+      const data = await response.json();
+      return response.ok
+        ? { ok: true as const, value: data.items as FolderRequest[] }
+        : { ok: false as const, code: data.error ?? "unavailable" };
+    } catch {
+      return { ok: false as const, code: "unavailable" };
+    }
   }, [csrf]);
-
-  useEffect(() => {
-    void load().catch((e: Error) => setFailure(e.message));
-  }, [load]);
+  const { state, reload } = useLoaded(load);
 
   async function decide(id: number, outcome: "approve" | "refuse") {
     setBusy(true);
@@ -48,55 +59,64 @@ export function FolderRequests() {
         },
       );
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error ?? "unavailable");
-      await load();
-    } catch (e) {
-      setFailure((e as Error).message);
+      if (response.ok) reload();
+      else setFailure(data.error ?? "unavailable");
+    } catch {
+      setFailure("unavailable");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <section
-      aria-labelledby="folder-requests"
-      className="flex max-w-3xl flex-col gap-3"
-    >
-      <h3 id="folder-requests" className="font-semibold">
-        {t("members.folderRequests")}
-      </h3>
+    <AdminSection title={t("members.folderRequests")}>
       {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
-      <ul className="flex list-none flex-col gap-2 p-0">
-        {items.map((item) => (
-          <li key={item.id} className="flex flex-wrap items-center gap-3">
-            <span className="min-w-0 flex-1 break-all">
-              {t("members.folderRequest", {
-                name: item.requester,
-                path: `/${item.path}`,
-              })}
-            </span>
-            <button
-              type="button"
-              disabled={busy}
-              className={buttonClass()}
-              aria-label={t("members.folderApprove", { path: `/${item.path}` })}
-              onClick={() => void decide(item.id, "approve")}
-            >
-              {t("members.approve", { name: item.path })}
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              className={buttonClass("secondary")}
-              aria-label={t("members.folderRefuse", { path: `/${item.path}` })}
-              onClick={() => void decide(item.id, "refuse")}
-            >
-              {t("members.folderRefuse", { path: `/${item.path}` })}
-            </button>
-          </li>
-        ))}
-      </ul>
-      {items.length === 0 && <p>{t("members.noFolderRequests")}</p>}
-    </section>
+      <Loaded state={state} onRetry={reload}>
+        {(items) =>
+          items.length === 0 ? (
+            <EmptyState>{t("members.noFolderRequests")}</EmptyState>
+          ) : (
+            <ItemList label={t("members.folderRequests")}>
+              {items.map((item) => (
+                <ItemRow
+                  key={item.id}
+                  name={t("members.folderRequest", {
+                    name: item.requester,
+                    path: `/${item.path}`,
+                  })}
+                  meta={formatDate(item.created_at)}
+                  action={
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className={buttonClass()}
+                        aria-label={t("members.folderApprove", {
+                          path: `/${item.path}`,
+                        })}
+                        onClick={() => void decide(item.id, "approve")}
+                      >
+                        {t("personLinks.approve")}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className={buttonClass()}
+                        aria-label={t("members.folderRefuse", {
+                          path: `/${item.path}`,
+                        })}
+                        onClick={() => void decide(item.id, "refuse")}
+                      >
+                        {t("personLinks.refuse")}
+                      </button>
+                    </div>
+                  }
+                />
+              ))}
+            </ItemList>
+          )
+        }
+      </Loaded>
+    </AdminSection>
   );
 }

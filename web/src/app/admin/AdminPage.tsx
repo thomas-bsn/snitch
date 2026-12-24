@@ -207,7 +207,7 @@ export function ItemRow({
   status,
   action,
 }: {
-  name: string;
+  name: ReactNode;
   meta?: ReactNode;
   status?: ReactNode;
   action?: ReactNode;

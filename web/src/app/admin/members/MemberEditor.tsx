@@ -9,6 +9,7 @@ import { Field } from "../../components/Field";
 import { Modal } from "../../components/Modal";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session";
+import { Loaded } from "../AdminPage";
 import { useFormatDate } from "../format";
 
 type Detail = components["schemas"]["MemberDetail"];
@@ -66,7 +67,6 @@ function Body({
   onClose: () => void;
   onChanged: () => void;
 }) {
-  const { t, error } = useI18n();
   const { session } = useSession();
   const format = useFormatDate();
   const load = useCallback(async () => {
@@ -82,25 +82,25 @@ function Body({
     }
   }, [id]);
   const { state, reload } = useLoaded(load);
-  if (state.status === "loading")
-    return <p role="status">{t("app.loading")}</p>;
-  if (state.status === "failed")
-    return <ErrorAlert>{error(state.code)}</ErrorAlert>;
   return (
-    <Form
-      member={state.value}
-      csrf={session?.csrf_token}
-      format={format}
-      onClose={onClose}
-      onSaved={() => {
-        reload();
-        onChanged();
-      }}
-      onGone={() => {
-        onChanged();
-        onClose();
-      }}
-    />
+    <Loaded state={state} onRetry={reload}>
+      {(member) => (
+        <Form
+          member={member}
+          csrf={session?.csrf_token}
+          format={format}
+          onClose={onClose}
+          onSaved={() => {
+            reload();
+            onChanged();
+          }}
+          onGone={() => {
+            onChanged();
+            onClose();
+          }}
+        />
+      )}
+    </Loaded>
   );
 }
 

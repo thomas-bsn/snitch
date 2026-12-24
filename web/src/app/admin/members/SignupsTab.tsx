@@ -1,15 +1,29 @@
 import { useState, type FormEvent } from "react";
+import type { components } from "../../../api.gen";
 import { api, errorCode, mutation } from "../../api/client";
 import { useLoaded } from "../../api/loaded";
 import { ErrorAlert, StatusNotice } from "../../components/Alert";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { buttonClass } from "../../components/buttons";
-import { Field } from "../../components/Field";
 import { useI18n } from "../../i18n";
 import { isSuperAdministrator } from "../../roles";
 import { useSession } from "../../session";
+import {
+  AdminPage,
+  AdminSection,
+  AdvancedSettings,
+  DiagnosticNotice,
+  EmptyState,
+  ItemList,
+  ItemRow,
+  Loaded,
+  SettingRow,
+  ToggleRow,
+  controlClass,
+} from "../AdminPage";
 import { DiscordBotCard } from "./DiscordBotCard";
 import { FolderRequests } from "./FolderRequests";
+
 async function load() {
   try {
     const [users, settings] = await Promise.all([
@@ -29,21 +43,20 @@ async function load() {
     return { ok: false as const, code: "unavailable" };
   }
 }
+
+/** The Sign-ups screen: the decisions waiting first, then the settings of the sign-ups, folded. */
 export function SignupsTab() {
   const { t, error } = useI18n();
-  const { user, session } = useSession();
+  const { session } = useSession();
   const { state, reload } = useLoaded(load);
   const [failure, setFailure] = useState<string>();
   const [notice, setNotice] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [id, setId] = useState<string>();
-  const [secret, setSecret] = useState("");
-  const [approval, setApproval] = useState<boolean>();
   const [refusing, setRefusing] = useState<{ id: number; name: string }>();
-  const owner = !!user && isSuperAdministrator(user);
   async function decide(id: number, decision: "approve" | "refuse") {
     setBusy(true);
     setFailure(undefined);
+    setNotice(false);
     try {
       const params = { path: { id }, header: mutation(session?.csrf_token) };
       const r =
@@ -61,138 +74,83 @@ export function SignupsTab() {
       setBusy(false);
     }
   }
-  async function save(e: FormEvent) {
-    e.preventDefault();
-    if (state.status !== "ready") return;
-    setBusy(true);
-    setFailure(undefined);
-    try {
-      const r = await api.PUT("/api/admin/settings", {
-        params: { header: mutation(session?.csrf_token) },
-        body: {
-          client_id: id ?? state.value.settings.client_id,
-          registration_approval:
-            approval ?? state.value.settings.registration_approval,
-          ...(secret ? { client_secret: secret } : {}),
-        },
-      });
-      if (r.error) setFailure(errorCode(r.error) ?? "unknown");
-      else {
-        setId(undefined);
-        setSecret("");
-        setApproval(undefined);
-        setNotice(true);
-        reload();
-      }
-    } catch {
-      setFailure("unavailable");
-    } finally {
-      setBusy(false);
-    }
-  }
   return (
-    <section className="flex max-w-3xl flex-col gap-5">
-      <h2 className="text-lg font-semibold">{t("members.signups")}</h2>
-      {state.status === "loading" && <p role="status">{t("app.loading")}</p>}
-      {state.status === "failed" && (
-        <ErrorAlert>{error(state.code)}</ErrorAlert>
-      )}
-      {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
-      {notice && <StatusNotice>{t("members.saved")}</StatusNotice>}
-      {state.status === "ready" && (
-        <>
-          <ul className="flex list-none flex-col gap-2 p-0">
-            {state.value.users.map((u) => (
-              <li key={u.id} className="flex items-center gap-3">
-                {u.username}
-                <button
-                  disabled={busy}
-                  type="button"
-                  className={buttonClass()}
-                  onClick={() => void decide(u.id, "approve")}
-                >
-                  {t("members.approve", { name: u.username })}
-                </button>
-                {u.role === "user" && (
-                  <button
-                    disabled={busy}
-                    type="button"
-                    className={buttonClass("secondary")}
-                    onClick={() => setRefusing({ id: u.id, name: u.username })}
-                  >
-                    {t("members.refuse", { name: u.username })}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-          {state.value.users.length === 0 && <p>{t("members.noPending")}</p>}
-          <FolderRequests />
-          <form
-            onSubmit={save}
-            className="flex max-w-xl flex-col gap-3 rounded-xl border border-line p-4"
-          >
-            <h3 className="font-semibold">{t("members.accessSettings")}</h3>
-            {!owner && <p>{t("members.ownerOnly")}</p>}
-            <label className="flex min-h-11 items-center gap-2">
-              <input
-                type="checkbox"
-                disabled={!owner}
-                checked={approval ?? state.value.settings.registration_approval}
-                onChange={(e) => setApproval(e.target.checked)}
-              />
-              {t("members.requireApproval")}
-            </label>
-            <Field
-              label={t("members.discordId")}
-              disabled={!owner}
-              value={id ?? state.value.settings.client_id}
-              onChange={(e) => setId(e.target.value)}
-              maxLength={128}
-            />
-            <Field
-              label={t("members.discordSecret")}
-              disabled={!owner}
-              type="password"
-              value={secret}
-              onChange={(e) => setSecret(e.target.value)}
-              autoComplete="off"
-              maxLength={2048}
-              hint={
-                state.value.settings.secret_configured
-                  ? t("members.secretKept")
-                  : undefined
-              }
-            />
-            <Field
-              label={t("members.callback")}
-              value={state.value.settings.callback_url}
-              readOnly
-            />
-            {state.value.settings.unreadable_secrets.length > 0 && (
-              <p>
-                {t("members.unreadable", {
-                  names: state.value.settings.unreadable_secrets.join(", "),
-                })}
-              </p>
+    <AdminPage
+      title={t("admin.screens.signups")}
+      lead={t("members.signupsLead")}
+    >
+      <Loaded state={state} onRetry={reload}>
+        {({ users, settings }) => (
+          <>
+            {settings.unreadable_secrets.length > 0 && (
+              <DiagnosticNotice tone="bad">
+                <p>
+                  {t("members.unreadable", {
+                    names: settings.unreadable_secrets.join(", "),
+                  })}
+                </p>
+              </DiagnosticNotice>
             )}
-            {owner && (
-              <div>
-                <button disabled={busy} className={buttonClass("primary")}>
-                  {t("members.saveSettings")}
-                </button>
-              </div>
-            )}
-          </form>
-          <DiscordBotCard />
-        </>
-      )}
+            <AdminSection title={t("members.pending")}>
+              {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
+              {notice && <StatusNotice>{t("members.saved")}</StatusNotice>}
+              {users.length === 0 ? (
+                <EmptyState>{t("members.noPending")}</EmptyState>
+              ) : (
+                <ItemList label={t("members.pending")}>
+                  {users.map((u) => (
+                    <ItemRow
+                      key={u.id}
+                      name={u.username}
+                      action={
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            disabled={busy}
+                            type="button"
+                            className={buttonClass()}
+                            aria-label={t("members.approve", {
+                              name: u.username,
+                            })}
+                            onClick={() => void decide(u.id, "approve")}
+                          >
+                            {t("personLinks.approve")}
+                          </button>
+                          {u.role === "user" && (
+                            <button
+                              disabled={busy}
+                              type="button"
+                              className={buttonClass()}
+                              aria-label={t("members.refuse", {
+                                name: u.username,
+                              })}
+                              onClick={() =>
+                                setRefusing({ id: u.id, name: u.username })
+                              }
+                            >
+                              {t("personLinks.refuse")}
+                            </button>
+                          )}
+                        </div>
+                      }
+                    />
+                  ))}
+                </ItemList>
+              )}
+            </AdminSection>
+            <FolderRequests />
+            <AdminSection title={t("members.settings")}>
+              <AccessSettings settings={settings} onSaved={reload} />
+              <DiscordBotCard />
+            </AdminSection>
+          </>
+        )}
+      </Loaded>
       <ConfirmDialog
         open={!!refusing}
         onOpenChange={(open) => !open && setRefusing(undefined)}
         title={t("members.refuseTitle", { name: refusing?.name ?? "" })}
         cancelLabel={t("members.refuseCancel")}
-        confirmLabel={t("members.refuse", { name: refusing?.name ?? "" })}
+        confirmLabel={t("personLinks.refuse")}
         danger
         busy={busy}
         onConfirm={() => {
@@ -203,6 +161,118 @@ export function SignupsTab() {
       >
         <p>{t("members.refuseBody")}</p>
       </ConfirmDialog>
-    </section>
+    </AdminPage>
+  );
+}
+
+/** Whether a sign-up is approved by hand, and the Discord application members sign in with. */
+function AccessSettings({
+  settings,
+  onSaved,
+}: {
+  settings: components["schemas"]["Settings"];
+  onSaved: () => void;
+}) {
+  const { t, error } = useI18n();
+  const { user, session } = useSession();
+  const owner = !!user && isSuperAdministrator(user);
+  const [id, setId] = useState<string>();
+  const [secret, setSecret] = useState("");
+  const [approval, setApproval] = useState<boolean>();
+  const [failure, setFailure] = useState<string>();
+  const [notice, setNotice] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setFailure(undefined);
+    setNotice(false);
+    try {
+      const r = await api.PUT("/api/admin/settings", {
+        params: { header: mutation(session?.csrf_token) },
+        body: {
+          client_id: id ?? settings.client_id,
+          registration_approval: approval ?? settings.registration_approval,
+          ...(secret ? { client_secret: secret } : {}),
+        },
+      });
+      if (r.error) setFailure(errorCode(r.error) ?? "unknown");
+      else {
+        setId(undefined);
+        setSecret("");
+        setApproval(undefined);
+        setNotice(true);
+        onSaved();
+      }
+    } catch {
+      setFailure("unavailable");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <AdvancedSettings label={t("members.accessSettings")}>
+      <form onSubmit={save} className="flex flex-col gap-3">
+        {!owner && <p className="text-mute">{t("members.ownerOnly")}</p>}
+        <div>
+          <ToggleRow
+            label={t("members.requireApproval")}
+            disabled={!owner}
+            checked={approval ?? settings.registration_approval}
+            onChange={setApproval}
+          />
+          <SettingRow label={t("members.discordId")}>
+            {(field) => (
+              <input
+                {...field}
+                disabled={!owner}
+                value={id ?? settings.client_id}
+                onChange={(e) => setId(e.target.value)}
+                maxLength={128}
+                className={controlClass}
+              />
+            )}
+          </SettingRow>
+          <SettingRow
+            label={t("members.discordSecret")}
+            help={
+              settings.secret_configured ? t("members.secretKept") : undefined
+            }
+          >
+            {(field) => (
+              <input
+                {...field}
+                disabled={!owner}
+                type="password"
+                value={secret}
+                onChange={(e) => setSecret(e.target.value)}
+                autoComplete="off"
+                maxLength={2048}
+                className={controlClass}
+              />
+            )}
+          </SettingRow>
+          <SettingRow label={t("members.callback")}>
+            {(field) => (
+              <input
+                {...field}
+                value={settings.callback_url}
+                readOnly
+                className={controlClass}
+              />
+            )}
+          </SettingRow>
+        </div>
+        {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
+        {notice && <StatusNotice>{t("members.saved")}</StatusNotice>}
+        {owner && (
+          <div>
+            <button disabled={busy} className={buttonClass("primary")}>
+              {t("members.saveSettings")}
+            </button>
+          </div>
+        )}
+      </form>
+    </AdvancedSettings>
   );
 }

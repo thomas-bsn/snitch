@@ -11,6 +11,7 @@ test("un administrateur ajoute et configure un dossier synthétique", async ({
   });
   const page = await context.newPage();
   await page.goto("/admin/folders");
+  await page.getByText("Add a watched folder").click();
   await page.getByLabel("Folder name").fill("Synthetic clips");
   await page
     .getByLabel("Folder path")
@@ -25,7 +26,9 @@ test("un administrateur ajoute et configure un dossier synthétique", async ({
   await page.getByRole("button", { name: "Save rule" }).click();
   await expect(page.getByRole("status").last()).toContainText("Saved");
   await page.getByRole("button", { name: "Scan", exact: true }).click();
-  await expect(page.getByText(/Last scan:/)).toBeVisible();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Synthetic clips" }),
+  ).toContainText("Last scan:");
   await expect
     .poll(async () => {
       const sources = await (

@@ -10,6 +10,18 @@ import { buttonClass } from "../../components/buttons";
 import { Field } from "../../components/Field";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session";
+import { StatusPill, type PillTone } from "../../components/StatusPill";
+import {
+  AdminPage,
+  AdminSection,
+  AdvancedSettings,
+  DiagnosticNotice,
+  EmptyState,
+  ItemList,
+  ItemRow,
+  Loaded,
+} from "../AdminPage";
+import { useFormatDate } from "../format";
 
 type Source = components["schemas"]["Source"];
 async function load() {
@@ -22,142 +34,157 @@ async function load() {
     return { ok: false as const, code: "unavailable" };
   }
 }
+
+const HEALTH_TONES: Record<Source["health"], PillTone> = {
+  ready: "ok",
+  warning: "bad",
+  unavailable: "bad",
+};
+
+/**
+ * The Folders and Root screen: indexing the whole Racine vidéo first (#275), then the Racine itself,
+ * what happens to new videos, and the additional read-only folders older installations still watch.
+ */
 export function FoldersTab() {
-  const { t, error } = useI18n();
-  const { session } = useSession();
+  const { t } = useI18n();
   const { state, reload } = useLoaded(load);
+  // Without a Racine there is nothing to index: the screen asks for the folder first.
+  const rootless =
+    state.status === "ready" &&
+    !state.value.items.some((source) => source.managed_root);
+  return (
+    <AdminPage title={t("admin.screens.folders")} lead={t("folders.lead")}>
+      {rootless ? (
+        <DiagnosticNotice tone="warn">
+          <p>{t("folders.noRoot")}</p>
+        </DiagnosticNotice>
+      ) : (
+        // The panel is narrower in the setup wizard; here it takes the width of the screen.
+        <div className="[&>section]:max-w-none">
+          <RootIndexingPanel />
+        </div>
+      )}
+      <VideoStorage onRootSaved={reload} />
+      <AutomaticAnalysisSetting />
+      <AdminSection title={t("folders.title")}>
+        <p className="max-w-2xl text-mute">{t("folders.legacyHint")}</p>
+        <Loaded state={state} onRetry={reload}>
+          {({ items, allowed_roots }) => (
+            <WatchedFolders
+              sources={items.filter((source) => !source.managed_root)}
+              allowedRoots={allowed_roots}
+              onChanged={reload}
+            />
+          )}
+        </Loaded>
+      </AdminSection>
+    </AdminPage>
+  );
+}
+
+function WatchedFolders({
+  sources,
+  allowedRoots,
+  onChanged,
+}: {
+  sources: Source[];
+  allowedRoots: string[];
+  onChanged: () => void;
+}) {
+  const { t, error } = useI18n();
+  const formatDate = useFormatDate();
+  const { session } = useSession();
   const [failure, setFailure] = useState<string>();
   const [notice, setNotice] = useState(false);
   const [busy, setBusy] = useState(false);
-  // The single managed root is configured above; the legacy list only keeps
-  // installations that still watch additional read-only folders.
-  const legacy =
-    state.status === "ready"
-      ? state.value.items.filter((source) => !source.managed_root)
-      : [];
+  async function run(call: () => Promise<{ error?: unknown }>) {
+    setBusy(true);
+    setFailure(undefined);
+    setNotice(false);
+    try {
+      const r = await call();
+      if (r.error) setFailure(errorCode(r.error) ?? "unknown");
+      else {
+        setNotice(true);
+        onChanged();
+        return true;
+      }
+    } catch {
+      setFailure("unavailable");
+    } finally {
+      setBusy(false);
+    }
+    return false;
+  }
   async function add(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const data = new FormData(form);
-    setBusy(true);
-    setFailure(undefined);
-    try {
-      const r = await api.POST("/api/admin/sources", {
+    const added = await run(() =>
+      api.POST("/api/admin/sources", {
         params: { header: mutation(session?.csrf_token) },
         body: {
           name: String(data.get("name")),
           path: String(data.get("path")),
         },
-      });
-      if (r.error) setFailure(errorCode(r.error) ?? "unknown");
-      else {
-        form.reset();
-        setNotice(true);
-        reload();
-      }
-    } catch {
-      setFailure("unavailable");
-    } finally {
-      setBusy(false);
-    }
+      }),
+    );
+    if (added) form.reset();
   }
-  async function action(source: Source, kind: "scan" | "disable") {
-    setBusy(true);
-    setFailure(undefined);
-    try {
-      const params = {
-        path: { id: source.id },
-        header: mutation(session?.csrf_token),
-      };
-      const r =
-        kind === "scan"
-          ? await api.POST("/api/admin/sources/{id}/scan", { params, body: {} })
-          : await api.DELETE("/api/admin/sources/{id}", { params });
-      if (r.error) setFailure(errorCode(r.error) ?? "unknown");
-      else {
-        setNotice(true);
-        reload();
-      }
-    } catch {
-      setFailure("unavailable");
-    } finally {
-      setBusy(false);
-    }
+  function action(source: Source, kind: "scan" | "disable") {
+    const params = {
+      path: { id: source.id },
+      header: mutation(session?.csrf_token),
+    };
+    void run(() =>
+      kind === "scan"
+        ? api.POST("/api/admin/sources/{id}/scan", { params, body: {} })
+        : api.DELETE("/api/admin/sources/{id}", { params }),
+    );
   }
   return (
-    <div className="flex max-w-4xl flex-col gap-4">
-      <VideoStorage settings />
-      <AutomaticAnalysisSetting />
-      <RootIndexingPanel />
-      <h2 className="text-lg font-semibold">{t("folders.title")}</h2>
-      {state.status === "loading" && <p role="status">{t("app.loading")}</p>}
-      {state.status === "failed" && (
-        <ErrorAlert>{error(state.code)}</ErrorAlert>
-      )}
+    <>
       {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
       {notice && <StatusNotice>{t("folders.saved")}</StatusNotice>}
-      {state.status === "ready" && (
-        <>
-          <p>{t("folders.legacyHint")}</p>
-          {state.value.allowed_roots.length > 0 && (
-            <>
-              <p>
-                {t("folders.roots", {
-                  roots: state.value.allowed_roots.join(", "),
-                })}
-              </p>
-              <form onSubmit={add} className="flex max-w-md flex-col gap-3">
-                <Field
-                  label={t("folders.name")}
-                  name="name"
-                  required
-                  maxLength={80}
-                />
-                <Field
-                  label={t("folders.path")}
-                  name="path"
-                  required
-                  maxLength={4096}
-                />
-                <div>
-                  <button disabled={busy} className={buttonClass("primary")}>
-                    {t("folders.add")}
-                  </button>
-                </div>
-              </form>
-            </>
-          )}
-          {legacy.length === 0 ? (
-            <p>{t("folders.empty")}</p>
-          ) : (
-            <ul className="flex list-none flex-col gap-3 p-0">
-              {legacy.map((source) => (
-                <li
-                  key={source.id}
-                  className="flex flex-col gap-3 rounded-xl border border-line p-4"
-                >
-                  <strong>{source.name}</strong>
+      {sources.length === 0 ? (
+        <EmptyState>{t("folders.empty")}</EmptyState>
+      ) : (
+        <ItemList label={t("folders.title")}>
+          {sources.map((source) => (
+            <ItemRow
+              key={source.id}
+              name={source.name}
+              meta={
+                <>
+                  <p className="break-all">{source.path}</p>
                   <p>
-                    {source.path} ·{" "}
-                    {source.enabled
-                      ? t(`folders.health.${source.health}`)
-                      : t("folders.disabled")}
+                    {t("folders.lastScan", {
+                      date: source.last_scan_at
+                        ? formatDate(source.last_scan_at)
+                        : t("folders.never"),
+                    })}
                   </p>
                   {source.health_message && (
                     <p role="status">{source.health_message}</p>
                   )}
-                  <p>
-                    {t("folders.lastScan", {
-                      date: source.last_scan_at
-                        ? new Date(source.last_scan_at).toLocaleString()
-                        : t("folders.never"),
-                    })}
-                  </p>
+                </>
+              }
+              status={
+                <StatusPill
+                  tone={source.enabled ? HEALTH_TONES[source.health] : "idle"}
+                >
+                  {source.enabled
+                    ? t(`folders.health.${source.health}`)
+                    : t("folders.disabled")}
+                </StatusPill>
+              }
+              action={
+                <>
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={busy || !source.enabled}
-                      onClick={() => void action(source, "scan")}
+                      onClick={() => action(source, "scan")}
                       className={buttonClass()}
                     >
                       {t("folders.scan")}
@@ -166,23 +193,56 @@ export function FoldersTab() {
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => void action(source, "disable")}
+                        onClick={() => action(source, "disable")}
                         className={buttonClass()}
                       >
                         {t("folders.disable")}
                       </button>
                     )}
                   </div>
-                  <SourceRules id={source.id} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+                  {/* On its own line, below the folder it belongs to. */}
+                  <div className="flex w-full flex-col gap-2">
+                    <SourceRules id={source.id} />
+                  </div>
+                </>
+              }
+            />
+          ))}
+        </ItemList>
       )}
-    </div>
+      {allowedRoots.length > 0 && (
+        <AdvancedSettings label={t("folders.addTitle")}>
+          <p className="break-words text-mute">
+            {t("folders.roots", { roots: allowedRoots.join(", ") })}
+          </p>
+          <form onSubmit={add} className="flex max-w-md flex-col gap-3">
+            <Field
+              label={t("folders.name")}
+              name="name"
+              required
+              maxLength={80}
+            />
+            <Field
+              label={t("folders.path")}
+              name="path"
+              required
+              maxLength={4096}
+            />
+            <div>
+              <button disabled={busy} className={buttonClass()}>
+                {t("folders.add")}
+              </button>
+            </div>
+          </form>
+        </AdvancedSettings>
+      )}
+    </>
   );
 }
+
+const summaryClass =
+  "min-h-11 cursor-pointer py-3 font-medium md:min-h-9 md:py-2";
+
 function SourceRules({ id }: { id: number }) {
   const { t, error } = useI18n();
   const { session } = useSession();
@@ -200,7 +260,15 @@ function SourceRules({ id }: { id: number }) {
   const [criterion, setCriterion] = useState<"index" | "title" | "both">(
     "index",
   );
+  // A new attempt forgets the outcome of the previous one.
+  function reset() {
+    setFailure(undefined);
+    setInvalidSelection(false);
+    setNotice(false);
+    setCorrectedSkipped(0);
+  }
   async function loadMicrophone() {
+    reset();
     try {
       const [a, b] = await Promise.all([
         api.GET("/api/admin/sources/{id}/microphone-track", {
@@ -218,6 +286,7 @@ function SourceRules({ id }: { id: number }) {
   }
   async function audio(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    reset();
     const f = new FormData(e.currentTarget);
     const num = (key: string) => {
       const v = String(f.get(key) ?? "").trim();
@@ -246,7 +315,7 @@ function SourceRules({ id }: { id: number }) {
   async function microphone(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
-    setInvalidSelection(false);
+    reset();
     const selected = rule?.detected_tracks.find(
       (item) => String(item.audio_stream_index) === track,
     );
@@ -297,6 +366,7 @@ function SourceRules({ id }: { id: number }) {
     }
   }
   async function remove() {
+    reset();
     try {
       const r = await api.DELETE("/api/admin/sources/{id}/microphone-track", {
         params: { path: { id }, header: mutation(session?.csrf_token) },
@@ -313,7 +383,7 @@ function SourceRules({ id }: { id: number }) {
   return (
     <>
       <details>
-        <summary className="cursor-pointer">{t("folders.audio")}</summary>
+        <summary className={summaryClass}>{t("folders.audio")}</summary>
         <form onSubmit={audio} className="flex max-w-md flex-col gap-3 py-3">
           <Field name="title" label={t("folders.trackTitle")} />
           <Field name="language" label={t("folders.language")} />
@@ -340,7 +410,7 @@ function SourceRules({ id }: { id: number }) {
           if (e.currentTarget.open && !rule) void loadMicrophone();
         }}
       >
-        <summary className="cursor-pointer">{t("folders.microphone")}</summary>
+        <summary className={summaryClass}>{t("folders.microphone")}</summary>
         {rule && (
           <div className="flex flex-col gap-3 py-3">
             <p>
@@ -363,7 +433,7 @@ function SourceRules({ id }: { id: number }) {
                     required
                     value={track}
                     onChange={(e) => setTrack(e.target.value)}
-                    className="block w-full rounded-lg border border-line-strong bg-surface p-2"
+                    className="snitch-select"
                   >
                     <option value="">{t("folders.choose")}</option>
                     {rule.detected_tracks.map((x, i) => (
@@ -398,7 +468,7 @@ function SourceRules({ id }: { id: number }) {
                       setPerson(e.target.value);
                       setNewPerson("");
                     }}
-                    className="block w-full rounded-lg border border-line-strong bg-surface p-2"
+                    className="snitch-select"
                   >
                     <option value="">{t("folders.choose")}</option>
                     {people.map((p) => (

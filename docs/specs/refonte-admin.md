@@ -24,15 +24,15 @@ Source : les routes de `web/src/app/App.tsx`. Toute l'administration demande le 
 | Analyse | Benchmark | `/admin/benchmark` | — | C, V, E | Aucun titre d'écran, première section au même niveau | 2 | À faire |
 | Analyse | Résultats du benchmark | `/admin/benchmark/results` (et `?run=`) | — | C, V, E, benchmark en échec | Aucun titre d'écran dans la liste | 2 | À faire |
 | Analyse | Recherche sémantique | `/admin/semantic` | — | C, E, non validé, test expiré | État écrit en texte simple, sans symbole ; pas de nouvel essai | 2 | À faire |
-| Bibliothèque | Dossiers et Racine | `/admin/folders` | — | C, V, E | Trois sujets de même poids ; titre différent du menu ; largeurs de cartes différentes | 3 | À faire |
-| Bibliothèque | Dates et fuseau | `/admin/metadata` | — | E après une action | Pas de chargement ni d'erreur de lecture ; erreurs annoncées comme une réussite ; confirmation native du navigateur ; titre différent du menu | 3 | À faire |
-| Accès et sorties | Membres | `/admin/users` | Selon le membre visé | C, E | Tableau à défilement horizontal ; pas de nouvel essai | 3 | À faire |
-| Accès et sorties | Inscriptions | `/admin/users/signups` | Réglages Discord et bot : SA | C, V, E | Quatre sujets sur un écran ; boutons à deux lignes qui débordent sur fenêtre étroite | 3 | À faire |
-| Accès et sorties | Liens compte et personne | `/admin/users/person-links` | — | C, V, E | Titre différent du menu ; pas de nouvel essai | 3 | À faire |
-| Accès et sorties | Notifications Discord | `/admin/notifications` | Webhook : SA | C, V, E | Titre « Webhook Discord » ; pas de nouvel essai | 3 | À faire |
-| Accès et sorties | Exports | `/admin/exports` | Clé maître : SA | E | Deux sujets sans rapport de sensibilité visible | 3 | À faire |
+| Bibliothèque | Dossiers et Racine | `/admin/folders` | — | C, V, E | Trois sujets de même poids ; titre différent du menu ; largeurs de cartes différentes | 3 | Refait |
+| Bibliothèque | Dates et fuseau | `/admin/metadata` | — | E après une action | Pas de chargement ni d'erreur de lecture ; erreurs annoncées comme une réussite ; confirmation native du navigateur ; titre différent du menu | 3 | Refait |
+| Accès et sorties | Membres | `/admin/users` | Selon le membre visé | C, E | Tableau à défilement horizontal ; pas de nouvel essai | 3 | Refait |
+| Accès et sorties | Inscriptions | `/admin/users/signups` | Réglages Discord et bot : SA | C, V, E | Quatre sujets sur un écran ; boutons à deux lignes qui débordent sur fenêtre étroite | 3 | Refait |
+| Accès et sorties | Liens compte et personne | `/admin/users/person-links` | — | C, V, E | Titre différent du menu ; pas de nouvel essai | 3 | Refait |
+| Accès et sorties | Notifications Discord | `/admin/notifications` | Webhook : SA | C, V, E | Titre « Webhook Discord » ; pas de nouvel essai | 3 | Refait |
+| Accès et sorties | Exports | `/admin/exports` | Clé maître : SA | E | Deux sujets sans rapport de sensibilité visible | 3 | Refait |
 
-Les écrans des lots 2 et 3 fonctionnent dans la nouvelle navigation et gardent leur mise en page. Seules leurs entrées de menu ont changé de nom ; leurs titres suivront avec leur lot.
+Les écrans du lot 2 fonctionnent dans la nouvelle navigation et gardent leur mise en page. Seules leurs entrées de menu ont changé de nom ; leurs titres suivront avec leur lot.
 
 ## Navigation
 

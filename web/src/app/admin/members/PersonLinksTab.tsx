@@ -6,6 +6,8 @@ import { ErrorAlert, StatusNotice } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session";
+import { AdminPage, EmptyState, ItemList, ItemRow, Loaded } from "../AdminPage";
+import { useFormatDate } from "../format";
 
 type PersonLinkRequest = components["schemas"]["PersonLinkRequest"];
 
@@ -27,7 +29,8 @@ async function load() {
  * refusing links nothing. Both decisions are traced server-side.
  */
 export function PersonLinksTab() {
-  const { t, error, language } = useI18n();
+  const { t, error } = useI18n();
+  const formatDate = useFormatDate();
   const { session } = useSession();
   const header = mutation(session?.csrf_token);
   const { state, reload } = useLoaded(load);
@@ -69,63 +72,60 @@ export function PersonLinksTab() {
   }
 
   return (
-    <section className="flex max-w-3xl flex-col gap-4">
-      <h2 className="text-lg font-semibold">{t("personLinks.title")}</h2>
-      <p className="text-mute">{t("personLinks.intro")}</p>
-      {state.status === "loading" && <p role="status">{t("app.loading")}</p>}
-      {state.status === "failed" && (
-        <ErrorAlert>{error(state.code)}</ErrorAlert>
-      )}
+    <AdminPage
+      title={t("admin.screens.personLinks")}
+      lead={t("personLinks.intro")}
+    >
       {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
       {notice && <StatusNotice>{notice}</StatusNotice>}
-      {state.status === "ready" && state.value.length === 0 && (
-        <p className="text-mute">{t("personLinks.empty")}</p>
-      )}
-      {state.status === "ready" && state.value.length > 0 && (
-        <ul className="flex list-none flex-col gap-3 p-0">
-          {state.value.map((request: PersonLinkRequest) => (
-            <li
-              key={request.id}
-              className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4"
-            >
-              <div className="flex flex-wrap items-baseline gap-x-2">
-                <span className="font-medium">
-                  {request.person.display_name}
-                </span>
-                <span className="text-mute">· {request.account.username}</span>
-                <span className="text-xs text-mute">
-                  {new Date(request.created_at).toLocaleString(language)}
-                </span>
-              </div>
-              {request.message && (
-                <p className="whitespace-pre-wrap">{request.message}</p>
-              )}
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={busy !== undefined}
-                  className={buttonClass("primary")}
-                  onClick={() => void decide(request.id, "approve")}
-                >
-                  {busy?.id === request.id && busy.kind === "approve"
-                    ? t("personLinks.approving")
-                    : t("personLinks.approve")}
-                </button>
-                <button
-                  type="button"
-                  disabled={busy !== undefined}
-                  className={buttonClass("secondary")}
-                  onClick={() => void decide(request.id, "refuse")}
-                >
-                  {busy?.id === request.id && busy.kind === "refuse"
-                    ? t("personLinks.refusing")
-                    : t("personLinks.refuse")}
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+      <Loaded state={state} onRetry={reload}>
+        {(requests: PersonLinkRequest[]) =>
+          requests.length === 0 ? (
+            <EmptyState>{t("personLinks.empty")}</EmptyState>
+          ) : (
+            <ItemList label={t("admin.screens.personLinks")}>
+              {requests.map((request) => (
+                <ItemRow
+                  key={request.id}
+                  name={`${request.account.username} → ${request.person.display_name}`}
+                  meta={
+                    <>
+                      <p>{formatDate(request.created_at)}</p>
+                      {request.message && (
+                        <p className="whitespace-pre-wrap text-ink">
+                          {request.message}
+                        </p>
+                      )}
+                    </>
+                  }
+                  action={
+                    <div className="flex flex-wrap gap-2">
+                      {(["approve", "refuse"] as const).map((kind) => (
+                        <button
+                          key={kind}
+                          type="button"
+                          disabled={busy !== undefined}
+                          className={buttonClass()}
+                          aria-label={`${t(`personLinks.${kind}`)} ${request.account.username} → ${request.person.display_name}`}
+                          onClick={() => void decide(request.id, kind)}
+                        >
+                          {busy?.id === request.id && busy.kind === kind
+                            ? t(
+                                kind === "approve"
+                                  ? "personLinks.approving"
+                                  : "personLinks.refusing",
+                              )
+                            : t(`personLinks.${kind}`)}
+                        </button>
+                      ))}
+                    </div>
+                  }
+                />
+              ))}
+            </ItemList>
+          )
+        }
+      </Loaded>
+    </AdminPage>
   );
 }
