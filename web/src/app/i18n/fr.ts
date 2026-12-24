@@ -2199,6 +2199,7 @@ export const fr: Messages = {
   },
   benchmark: {
     run: {
+      lead: "Comparez des modèles sur vos propres clips avant de choisir celui utilisé en production.",
       corpusTitle: "1 · Corpus de clips annotés",
       corpusLead:
         "Des clips qu’un humain a validés ou relus. Le même corpus sert à toutes les étapes et il est figé à sa création.",
@@ -2295,7 +2296,6 @@ export const fr: Messages = {
       lead: "Seuls les clips partagés ayant une transcription ou une voix validée par un humain sont proposés. Rien n’est annoté en double : vos corrections et validations sont réutilisées.",
       name: "Nom",
       clip: "Clip",
-      duration: "Durée",
       segments: "Segments corrigés",
       voices: "Voix validées",
       role: "Rôle",
@@ -2364,6 +2364,7 @@ export const fr: Messages = {
         "Le modèle d’empreinte change par sa propre transition dans Administration, Voix : elle montre l’impact et conserve les Personnes et validations.",
     },
     results: {
+      lead: "Ce que chaque benchmark a mesuré, et la place des meilleurs modèles face à la production.",
       derChart: "Taux d’erreur de diarisation (plus bas = meilleur)",
       cpwerChart:
         "Taux d’erreur de mots avec attribution des locuteurs, cpWER (plus bas = meilleur)",
@@ -2382,16 +2383,9 @@ export const fr: Messages = {
       inProduction: "Déjà en production",
       differs: "Différent de la production ({model})",
       ahead: "{gap} points devant {other}.",
-      details: "détail",
       history: "Historique",
       historyLead: "Les 100 derniers benchmarks.",
       empty: "Aucun benchmark n’a encore été lancé.",
-      date: "Date",
-      stage: "Étape",
-      corpus: "Corpus",
-      compared: "Comparé",
-      state: "État",
-      author: "Auteur",
       detail: "Détail",
       back: "Retour à l’historique",
       partial: "Partiel",
@@ -2444,8 +2438,6 @@ export const fr: Messages = {
       nextBody:
         "Tester n’active rien. Pour changer le modèle de production, utilisez le changement du modèle d’empreinte dans Administration, Voix : il montre l’impact et conserve les Personnes et validations.",
       openVoice: "Ouvrir Voix",
-      loadFailed: "Les benchmarks n’ont pas pu être chargés.",
-      retry: "Réessayer",
       loading: "Chargement…",
       notFound: "Ce benchmark n’existe pas.",
       infoLabel: "Définition : {metric}",

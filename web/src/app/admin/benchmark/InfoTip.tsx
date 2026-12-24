@@ -19,7 +19,7 @@ export function InfoTip({ metric }: { metric: Metric }) {
           type="button"
           aria-label={t("benchmark.results.infoLabel", { metric: name })}
           aria-describedby={descriptionId}
-          className="ml-1.5 inline-flex size-[18px] shrink-0 cursor-help items-center justify-center rounded-full border border-line-strong bg-surface align-middle font-serif text-[11px] font-bold text-mute italic normal-case hover:border-accent hover:bg-accent-soft hover:text-accent-ink focus-visible:border-accent focus-visible:bg-accent-soft focus-visible:text-accent-ink"
+          className="relative ml-1.5 inline-flex before:absolute before:-inset-[13px] md:before:hidden size-[18px] shrink-0 cursor-help items-center justify-center rounded-full border border-line-strong bg-surface align-middle font-serif text-[11px] font-bold text-mute italic normal-case hover:border-accent hover:bg-accent-soft hover:text-accent-ink focus-visible:border-accent focus-visible:bg-accent-soft focus-visible:text-accent-ink"
         >
           i
         </Tooltip.Trigger>

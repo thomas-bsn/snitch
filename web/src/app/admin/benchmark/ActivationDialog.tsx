@@ -105,7 +105,7 @@ export function ActivationDialog({
         )}
         {preview && (
           <>
-            <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+            <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
               <dt className="text-mute">{t("benchmark.activation.current")}</dt>
               <dd className="m-0 font-medium">
                 {preview.current_model || t("benchmark.activation.none")}
@@ -116,7 +116,7 @@ export function ActivationDialog({
             {preview.already_active && (
               <StatusNotice>{t("benchmark.activation.already")}</StatusNotice>
             )}
-            <ul className="m-0 list-disc pl-5 text-sm">
+            <ul className="m-0 list-disc pl-5">
               <li>{t("benchmark.activation.newWorkOnly")}</li>
               <li>{t("benchmark.activation.noReanalysis")}</li>
               <li>
@@ -129,7 +129,7 @@ export function ActivationDialog({
             {stage === "diarization" && (
               <p
                 role={noWorker ? "alert" : "status"}
-                className={`rounded-lg px-3 py-2 text-sm ${noWorker ? "bg-bad-bg text-bad-fg" : "bg-side text-mute"}`}
+                className={`rounded-lg px-3 py-2 ${noWorker ? "bg-bad-bg text-bad-fg" : "bg-side text-mute"}`}
               >
                 {noWorker
                   ? t("benchmark.activation.noWorker")
@@ -139,7 +139,7 @@ export function ActivationDialog({
               </p>
             )}
             {!done && (
-              <label className="flex items-start gap-2 text-sm">
+              <label className="flex items-start gap-2">
                 <input
                   type="checkbox"
                   checked={understood}
@@ -155,7 +155,7 @@ export function ActivationDialog({
         {done && (
           <div className="flex flex-col gap-2">
             <StatusNotice>{t("benchmark.activation.done")}</StatusNotice>
-            <p className="text-sm text-mute">
+            <p className="text-mute">
               {t("benchmark.activation.reanalysisLater")}{" "}
               <Link className="text-accent-ink underline" to={done.reanalysis}>
                 {t("benchmark.activation.openReanalysis")}

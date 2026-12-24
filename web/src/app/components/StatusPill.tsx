@@ -1,8 +1,15 @@
-import { Ban, CircleCheck, CircleOff, type LucideIcon } from "lucide-react";
+import {
+  Ban,
+  CircleCheck,
+  CircleOff,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
 
 const tones = {
   ok: { icon: CircleCheck, className: "bg-ok-bg text-ok-fg" },
   idle: { icon: CircleOff, className: "bg-side text-mute" },
+  warn: { icon: TriangleAlert, className: "bg-warn-bg text-warn-fg" },
   bad: { icon: Ban, className: "bg-bad-bg text-bad-fg" },
   /** Work under way: the accent, with a symbol of its own per state. */
   busy: { icon: CircleOff, className: "bg-accent-soft text-accent-ink" },

@@ -1,14 +1,22 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ArrowLeft, CircleDashed, Loader } from "lucide-react";
+import { CircleDashed, Loader } from "lucide-react";
 import { useLoaded } from "../../api/loaded";
 import { ErrorAlert, StatusNotice } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
 import { StatusPill } from "../../components/StatusPill";
-import { useDocumentTitle } from "../../components/useDocumentTitle";
 import { useI18n } from "../../i18n";
 import { useNumberFormats } from "../../useNumberFormats";
 import type { MessageKey } from "../../i18n/messages";
+import {
+  AdminPage,
+  AdminSection,
+  DiagnosticNotice,
+  EmptyState,
+  ItemList,
+  ItemRow,
+  Loaded,
+} from "../AdminPage";
 import {
   EXECUTABLE_STAGES,
   chainLabel,
@@ -24,11 +32,11 @@ import {
 } from "./api";
 import { dateTime, decimal, elapsed, percent } from "./format";
 import { InfoTip } from "./InfoTip";
+import { MetricTable } from "./MetricTable";
 import { columnsOf, primaryOf, type Column } from "./stageMetrics";
 import { ActivationDialog, type ActivationStage } from "./ActivationDialog";
 import { ModelCosts, SeparationReport } from "./SeparationReport";
 
-const card = "flex flex-col gap-3 rounded-xl border border-line bg-surface p-4";
 /** Static class names, so the stylesheet keeps them: a series is always drawn with a label too. */
 const SERIES = ["bg-series-1", "bg-series-2", "bg-series-3", "bg-series-4"];
 
@@ -56,6 +64,13 @@ function resultLabel(
     ? `${pair} + ${labelOf(models, chain.separation_model_id)}`
     : pair;
 }
+
+/** A run is told by what it measures and on which corpus. */
+const runTitle = (
+  t: ReturnType<typeof useI18n>["t"],
+  run: Pick<Run, "stage" | "dataset_name">,
+) =>
+  `${t(`benchmark.run.stageNames.${run.stage}` as MessageKey)} · ${run.dataset_name}`;
 
 function RunState({ status }: { status: Run["status"] }) {
   const { t } = useI18n();
@@ -88,8 +103,7 @@ export function BenchmarkResultsPage() {
 }
 
 function Overview() {
-  const { t, error, language } = useI18n();
-  useDocumentTitle(t("admin.screens.benchmarkResults"));
+  const { t, language } = useI18n();
   const runs = useLoaded(loadRuns);
   const fingerprintModels = useLoaded(loadFingerprintModels);
   const transcriptionModels = useLoaded(loadTranscriptionModels);
@@ -105,136 +119,97 @@ function Overview() {
   };
   const catalogue = Object.values(byStage).flat();
 
-  if (runs.state.status === "loading")
-    return <p role="status">{t("benchmark.results.loading")}</p>;
-  if (runs.state.status === "failed")
-    return (
-      <div className="flex flex-col items-start gap-2">
-        <ErrorAlert>
-          {t("benchmark.results.loadFailed")} {error(runs.state.code)}
-        </ErrorAlert>
-        <button type="button" className={buttonClass()} onClick={runs.reload}>
-          {t("benchmark.results.retry")}
-        </button>
-      </div>
-    );
-  const list = runs.state.value.runs;
-  return (
-    <div className="flex flex-col gap-4">
-      <section aria-labelledby="best-title" className={card}>
-        <h2 id="best-title" className="text-base font-semibold">
-          {t("benchmark.results.summaryTitle")}
-        </h2>
-        <p className="text-sm text-mute">
-          {t("benchmark.results.summaryLead")}
-        </p>
-        <div className="grid gap-3 md:grid-cols-2">
-          {EXECUTABLE_STAGES.map((stage) => (
-            <StageSummary
-              key={stage}
-              stage={stage}
-              runs={list}
-              catalogue={catalogue}
-              stageModels={byStage[stage]}
-            />
-          ))}
-        </div>
-      </section>
+  const comparedIn = (r: Run) =>
+    r.stage === "e2e"
+      ? r.chains.map((c) =>
+          chainLabel(
+            labelOf(catalogue, c.diarization_model_id),
+            c.transcription_model,
+          ),
+        )
+      : r.model_ids.map((id) => labelOf(catalogue, id));
 
-      <section aria-labelledby="history-title" className={card}>
-        <h2 id="history-title" className="text-base font-semibold">
-          {t("benchmark.results.history")}
-        </h2>
-        <p className="text-sm text-mute">
-          {t("benchmark.results.historyLead")}
-        </p>
-        {list.length === 0 ? (
-          <p className="rounded-lg bg-side px-3 py-6 text-center text-mute">
-            {t("benchmark.results.empty")}
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] border-collapse text-sm">
-              <thead>
-                <tr className="text-left text-xs text-mute uppercase">
-                  {(
-                    [
-                      "date",
-                      "stage",
-                      "corpus",
-                      "compared",
-                      "state",
-                      "author",
-                    ] as const
-                  ).map((c) => (
-                    <th key={c} className="px-2 py-2">
-                      {t(`benchmark.results.${c}`)}
-                    </th>
-                  ))}
-                  <th className="px-2 py-2">
-                    <span className="sr-only">
-                      {t("benchmark.results.detail")}
-                    </span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((r) => (
-                  <tr key={r.id} className="border-t border-line align-top">
-                    <td className="px-2 py-2.5">
-                      {dateTime(language, r.created_at)}
-                    </td>
-                    <td className="px-2 py-2.5">
-                      {t(`benchmark.run.stageNames.${r.stage}` as MessageKey)}
-                    </td>
-                    <td className="px-2 py-2.5">{r.dataset_name}</td>
-                    <td className="px-2 py-2.5">
-                      {r.stage === "e2e"
-                        ? r.chains
-                            .map((c) =>
-                              chainLabel(
-                                labelOf(catalogue, c.diarization_model_id),
-                                c.transcription_model,
-                              ),
-                            )
-                            .join(", ")
-                        : r.model_ids
-                            .map((id) => labelOf(catalogue, id))
-                            .join(", ")}
-                    </td>
-                    <td className="px-2 py-2.5">
-                      <span className="inline-flex flex-wrap items-center gap-1">
-                        <RunState status={r.status} />
-                        {r.results.some((x) => x.state === "partial") && (
-                          <span className="rounded-full bg-warn-bg px-2 py-0.5 text-xs font-medium text-warn-fg">
-                            {t("benchmark.results.partial")}
-                          </span>
-                        )}
-                      </span>
-                    </td>
-                    <td className="px-2 py-2.5">{r.author_name}</td>
-                    <td className="px-2 py-2.5">
-                      <Link
-                        className={buttonClass()}
-                        to={`/admin/benchmark/results?run=${r.id}`}
-                      >
-                        {t("benchmark.results.detail")}
-                      </Link>
-                    </td>
-                  </tr>
+  return (
+    <AdminPage
+      title={t("admin.screens.benchmarkResults")}
+      lead={t("benchmark.results.lead")}
+    >
+      <Loaded
+        state={runs.state}
+        loading={t("benchmark.results.loading")}
+        onRetry={runs.reload}
+      >
+        {({ runs: list }) => (
+          <>
+            <AdminSection title={t("benchmark.results.summaryTitle")}>
+              <p className="text-mute">{t("benchmark.results.summaryLead")}</p>
+              <ItemList label={t("benchmark.results.summaryTitle")}>
+                {EXECUTABLE_STAGES.map((stage) => (
+                  <StageSummary
+                    key={stage}
+                    stage={stage}
+                    runs={list}
+                    catalogue={catalogue}
+                    stageModels={byStage[stage]}
+                  />
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </ItemList>
+            </AdminSection>
+            <AdminSection title={t("benchmark.results.history")}>
+              <p className="text-mute">{t("benchmark.results.historyLead")}</p>
+              {list.length === 0 ? (
+                <EmptyState>{t("benchmark.results.empty")}</EmptyState>
+              ) : (
+                <ItemList label={t("benchmark.results.history")}>
+                  {list.map((r) => (
+                    <ItemRow
+                      key={r.id}
+                      name={runTitle(t, r)}
+                      meta={
+                        <>
+                          <p>{comparedIn(r).join(", ")}</p>
+                          <p>
+                            {dateTime(language, r.created_at)} · {r.author_name}
+                          </p>
+                        </>
+                      }
+                      status={
+                        <div className="flex flex-wrap gap-1">
+                          <RunState status={r.status} />
+                          {r.results.some((x) => x.state === "partial") && (
+                            <StatusPill tone="warn">
+                              {t("benchmark.results.partial")}
+                            </StatusPill>
+                          )}
+                        </div>
+                      }
+                      action={
+                        <Link
+                          className={buttonClass()}
+                          to={`/admin/benchmark/results?run=${r.id}`}
+                        >
+                          {t("benchmark.results.detail")}
+                          <span className="sr-only">
+                            {" "}
+                            · {runTitle(t, r)},{" "}
+                            {dateTime(language, r.created_at)}
+                          </span>
+                        </Link>
+                      }
+                    />
+                  ))}
+                </ItemList>
+              )}
+            </AdminSection>
+          </>
         )}
-      </section>
-    </div>
+      </Loaded>
+    </AdminPage>
   );
 }
 
 function RunDetail({ id }: { id: number }) {
-  const { t, error, language } = useI18n();
-  useDocumentTitle(t("admin.screens.benchmarkResults"));
+  const { t, language } = useI18n();
   const [activating, setActivating] = useState<{
     model: string;
     label: string;
@@ -266,27 +241,26 @@ function RunDetail({ id }: { id: number }) {
     return () => clearInterval(timer);
   }, [running, reload]);
 
-  const back = (
-    <Link
-      to="/admin/benchmark/results"
-      className={`${buttonClass()} self-start`}
-    >
-      <ArrowLeft className="size-4" aria-hidden="true" />
-      {t("benchmark.results.back")}
-    </Link>
-  );
-  if (loader.state.status === "loading")
-    return <p role="status">{t("benchmark.results.loading")}</p>;
-  if (loader.state.status === "failed")
+  const back = {
+    to: "/admin/benchmark/results",
+    label: t("benchmark.results.back"),
+  };
+  if (loader.state.status !== "ready")
     return (
-      <div className="flex flex-col gap-3">
-        {back}
-        <ErrorAlert>
-          {loader.state.code === "not_found"
-            ? t("benchmark.results.notFound")
-            : `${t("benchmark.results.loadFailed")} ${error(loader.state.code)}`}
-        </ErrorAlert>
-      </div>
+      <AdminPage title={t("admin.screens.benchmarkResults")} back={back}>
+        {loader.state.status === "failed" &&
+        loader.state.code === "not_found" ? (
+          <ErrorAlert>{t("benchmark.results.notFound")}</ErrorAlert>
+        ) : (
+          <Loaded
+            state={loader.state}
+            loading={t("benchmark.results.loading")}
+            onRetry={reload}
+          >
+            {() => null}
+          </Loaded>
+        )}
+      </AdminPage>
     );
   const data = loader.state.value;
   const comparable = data.results.filter((x) => x.state === "complete");
@@ -311,44 +285,36 @@ function RunDetail({ id }: { id: number }) {
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      {back}
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-lg font-semibold">
-          {t(`benchmark.run.stageNames.${data.stage}` as MessageKey)} ·{" "}
-          {data.dataset_name}
-        </h2>
-        <RunState status={data.status} />
-      </div>
-      <p className="text-sm text-mute">
-        {dateTime(language, data.created_at)} · {data.author_name}
-      </p>
+    <AdminPage
+      title={runTitle(t, data)}
+      lead={`${dateTime(language, data.created_at)} · ${data.author_name}`}
+      status={<RunState status={data.status} />}
+      back={back}
+    >
       {data.scoring && <ScoringSummary scoring={data.scoring} />}
       {isRunning(data) && (
         <StatusNotice>{t("benchmark.results.waiting")}</StatusNotice>
       )}
       {data.status === "failed" && (
-        <ErrorAlert>{t("benchmark.results.failedNote")}</ErrorAlert>
+        <DiagnosticNotice tone="bad" role="alert">
+          <p>{t("benchmark.results.failedNote")}</p>
+        </DiagnosticNotice>
       )}
       {partial.map((x) => (
-        <p
-          key={x.model_id}
-          role="status"
-          className="rounded-lg bg-warn-bg px-3 py-2.5 text-warn-fg"
-        >
-          {t("benchmark.results.partialNote", {
-            model: label(x),
-            scored: x.items_scored,
-            total: x.items_total,
-          })}
-        </p>
+        <DiagnosticNotice key={x.model_id} tone="warn">
+          <p>
+            {t("benchmark.results.partialNote", {
+              model: label(x),
+              scored: x.items_scored,
+              total: x.items_total,
+            })}
+          </p>
+        </DiagnosticNotice>
       ))}
       {data.progress.errors.length > 0 && (
         <div>
-          <h3 className="text-sm font-semibold">
-            {t("benchmark.results.taskErrors")}
-          </h3>
-          <ul className="m-0 list-none p-0 text-sm text-mute">
+          <h3 className="font-medium">{t("benchmark.results.taskErrors")}</h3>
+          <ul className="list-none text-mute">
             {data.progress.errors.map((e) => (
               <li key={`${e.job_id}-${e.model_id}`}>
                 #{e.job_id} · {labelOf(catalogue, e.model_id)} · {e.error}
@@ -373,132 +339,124 @@ function RunDetail({ id }: { id: number }) {
           </p>
           {data.stage !== "fingerprint" &&
             data.reference_sources.includes("production") && (
-              <p
-                role="note"
-                className="rounded-lg bg-warn-bg px-3 py-2.5 text-warn-fg"
-              >
-                {t("benchmark.corpus.bias")}
-              </p>
+              <DiagnosticNotice tone="warn" role="note">
+                <p>{t("benchmark.corpus.bias")}</p>
+              </DiagnosticNotice>
             )}
-          <section aria-labelledby="comparison-title" className={card}>
-            <h3 id="comparison-title" className="text-base font-semibold">
-              {t("benchmark.results.comparison")}
-            </h3>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] border-collapse text-sm">
-                <thead>
-                  <tr className="text-xs text-mute uppercase">
-                    <th scope="col" className="px-2 py-2 text-left">
-                      {t("benchmark.results.model")}
+          <AdminSection title={t("benchmark.results.comparison")}>
+            <MetricTable label={t("benchmark.results.comparison")} wide>
+              <thead>
+                <tr className="text-xs text-mute uppercase">
+                  <th scope="col" className="px-2 py-2 text-left">
+                    {t("benchmark.results.model")}
+                  </th>
+                  {columns.map((c) => (
+                    <th
+                      key={c.metric}
+                      scope="col"
+                      className="px-2 py-2 text-right whitespace-nowrap"
+                    >
+                      {t(`benchmark.metrics.${c.metric}.name` as MessageKey)}
+                      <InfoTip metric={c.metric} />
                     </th>
-                    {columns.map((c) => (
-                      <th
-                        key={c.metric}
-                        scope="col"
-                        className="px-2 py-2 text-right whitespace-nowrap"
-                      >
-                        {t(`benchmark.metrics.${c.metric}.name` as MessageKey)}
-                        <InfoTip metric={c.metric} />
-                      </th>
-                    ))}
-                    {canActivate && (
-                      <th scope="col" className="px-2 py-2">
-                        <span className="sr-only">
-                          {t("benchmark.activation.button")}
+                  ))}
+                  {canActivate && (
+                    <th scope="col" className="px-2 py-2">
+                      <span className="sr-only">
+                        {t("benchmark.activation.button")}
+                      </span>
+                    </th>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {data.results.map((x, i) => (
+                  <tr key={x.model_id} className="border-t border-line">
+                    <th
+                      scope="row"
+                      className="px-2 py-2.5 text-left font-semibold"
+                    >
+                      <span className="flex items-start gap-2">
+                        <span
+                          aria-hidden="true"
+                          className={`mt-1.5 size-2.5 shrink-0 rounded-sm ${SERIES[i % SERIES.length]}`}
+                        />
+                        <span>
+                          {label(x)}
+                          {x.state === "partial" && (
+                            <StatusPill tone="warn">
+                              {t("benchmark.results.partial")}
+                            </StatusPill>
+                          )}
                         </span>
-                      </th>
+                      </span>
+                    </th>
+                    {columns.map((c) => {
+                      const value = c.best?.value(x);
+                      const isBest =
+                        x.state === "complete" &&
+                        typeof value === "number" &&
+                        value === bestOf(c);
+                      return (
+                        <td
+                          key={c.metric}
+                          className={`px-2 py-2.5 text-right tabular-nums ${isBest ? "font-bold" : ""}`}
+                        >
+                          {c.render(x, language)}
+                          {isBest && <span aria-hidden="true"> ▲</span>}
+                        </td>
+                      );
+                    })}
+                    {canActivate && (
+                      <td className="px-2 py-2.5 text-right">
+                        {x.state === "complete" && (
+                          <button
+                            type="button"
+                            className={buttonClass()}
+                            onClick={() =>
+                              setActivating({
+                                model: x.model_id,
+                                label: label(x),
+                              })
+                            }
+                          >
+                            {t("benchmark.activation.button")}
+                            <span className="sr-only"> · {label(x)}</span>
+                          </button>
+                        )}
+                      </td>
                     )}
                   </tr>
-                </thead>
-                <tbody>
-                  {data.results.map((x, i) => (
-                    <tr key={x.model_id} className="border-t border-line">
-                      <th
-                        scope="row"
-                        className="px-2 py-2.5 text-left font-semibold"
-                      >
-                        <span className="flex items-start gap-2">
-                          <span
-                            aria-hidden="true"
-                            className={`mt-1.5 size-2.5 shrink-0 rounded-sm ${SERIES[i % SERIES.length]}`}
-                          />
-                          <span>
-                            {label(x)}
-                            {x.state === "partial" && (
-                              <span className="ml-2 rounded-full bg-warn-bg px-2 py-0.5 text-xs font-medium text-warn-fg">
-                                {t("benchmark.results.partial")}
-                              </span>
-                            )}
-                          </span>
-                        </span>
-                      </th>
-                      {columns.map((c) => {
-                        const value = c.best?.value(x);
-                        const isBest =
-                          x.state === "complete" &&
-                          typeof value === "number" &&
-                          value === bestOf(c);
-                        return (
-                          <td
-                            key={c.metric}
-                            className={`px-2 py-2.5 text-right tabular-nums ${isBest ? "font-bold" : ""}`}
-                          >
-                            {c.render(x, language)}
-                            {isBest && <span aria-hidden="true"> ▲</span>}
-                          </td>
-                        );
-                      })}
-                      {canActivate && (
-                        <td className="px-2 py-2.5 text-right">
-                          {x.state === "complete" && (
-                            <button
-                              type="button"
-                              className={buttonClass()}
-                              onClick={() =>
-                                setActivating({
-                                  model: x.model_id,
-                                  label: label(x),
-                                })
-                              }
-                            >
-                              {t("benchmark.activation.button")}
-                              <span className="sr-only"> · {label(x)}</span>
-                            </button>
-                          )}
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </MetricTable>
             <p className="text-xs text-mute">
               {t("benchmark.results.bestMark")}{" "}
               {t("benchmark.results.tableNote")}
             </p>
-          </section>
+          </AdminSection>
 
-          <section aria-labelledby="eer-title" className={card}>
-            <h3 id="eer-title" className="text-base font-semibold">
-              {data.stage === "transcription"
+          <AdminSection
+            title={
+              data.stage === "transcription"
                 ? t("benchmark.results.werChart")
                 : data.stage === "diarization"
                   ? t("benchmark.results.derChart")
                   : data.stage === "e2e"
                     ? t("benchmark.results.cpwerChart")
-                    : t("benchmark.results.eerChart")}
-              <InfoTip metric={primary.metric} />
-            </h3>
-            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                    : t("benchmark.results.eerChart")
+            }
+          >
+            <ul className="flex list-none flex-col gap-3">
               {data.results.map((x, i) => (
                 <li
                   key={x.model_id}
-                  className="grid grid-cols-[minmax(7rem,14rem)_1fr_4rem] items-center gap-3 text-sm"
+                  className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(7rem,14rem)_1fr_4rem]"
                 >
                   <span>{label(x)}</span>
                   <span
                     aria-hidden="true"
-                    className="h-4 overflow-hidden rounded border border-line bg-side"
+                    className="order-last col-span-2 h-4 overflow-hidden rounded border border-line bg-side sm:order-none sm:col-span-1"
                   >
                     <span
                       className={`block h-full ${SERIES[i % SERIES.length]}`}
@@ -516,7 +474,7 @@ function RunDetail({ id }: { id: number }) {
             <p className="text-xs text-mute">
               {t("benchmark.results.chartText")}
             </p>
-          </section>
+          </AdminSection>
 
           <SeparationReport results={data.results} label={label} />
           <ModelCosts
@@ -525,21 +483,18 @@ function RunDetail({ id }: { id: number }) {
           />
 
           {data.stage === "fingerprint" && (
-            <section aria-labelledby="separation-title" className={card}>
-              <h3 id="separation-title" className="text-base font-semibold">
-                {t("benchmark.results.separation")}
-              </h3>
-              <p className="text-sm text-mute">
+            <AdminSection title={t("benchmark.results.separation")}>
+              <p className="text-mute">
                 {t("benchmark.results.separationLead")}
               </p>
-              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              <ul className="flex list-none flex-col gap-3">
                 {data.results.map((x, i) => {
                   const impostor = x.metrics.impostor_mean_score ?? 0;
                   const genuine = x.metrics.genuine_mean_score ?? 0;
                   return (
                     <li
                       key={x.model_id}
-                      className="grid grid-cols-[minmax(7rem,14rem)_1fr_9rem] items-center gap-3 text-sm"
+                      className="grid items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(7rem,14rem)_1fr_9rem]"
                     >
                       <span>{label(x)}</span>
                       <span
@@ -554,7 +509,7 @@ function RunDetail({ id }: { id: number }) {
                           }}
                         />
                       </span>
-                      <span className="text-right tabular-nums">
+                      <span className="tabular-nums sm:text-right">
                         {t("benchmark.results.impostor")}{" "}
                         {decimal(language, impostor)} →{" "}
                         {t("benchmark.results.genuine")}{" "}
@@ -564,7 +519,7 @@ function RunDetail({ id }: { id: number }) {
                   );
                 })}
               </ul>
-            </section>
+            </AdminSection>
           )}
         </>
       )}
@@ -581,16 +536,13 @@ function RunDetail({ id }: { id: number }) {
             }}
           />
         )}
-      <section aria-labelledby="next-title" className={card}>
-        <h3 id="next-title" className="text-base font-semibold">
-          {t("benchmark.results.next")}
-        </h3>
-        <p className="text-sm text-mute">{t("benchmark.results.nextBody")}</p>
+      <AdminSection title={t("benchmark.results.next")}>
+        <p className="text-mute">{t("benchmark.results.nextBody")}</p>
         <Link to="/admin/voice" className={`${buttonClass()} self-start`}>
           {t("benchmark.results.openVoice")}
         </Link>
-      </section>
-    </div>
+      </AdminSection>
+    </AdminPage>
   );
 }
 
@@ -606,7 +558,7 @@ function ScoringSummary({ scoring }: { scoring: NonNullable<Run["scoring"]> }) {
   const rule = scoring.eligibility_rule;
   const { seconds } = useNumberFormats();
   return (
-    <p className="text-sm">
+    <p>
       <strong>{t("benchmark.results.scoring.title")}</strong>{" "}
       {rule
         ? t("benchmark.results.scoring.current", {
@@ -651,62 +603,69 @@ function StageSummary({
   const second = comparable[1];
   const production = stageModels.find((m) => m.active);
   return (
-    <div className="rounded-xl border border-line p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <strong>{t(`benchmark.run.stageNames.${stage}` as MessageKey)}</strong>
-        <span className="flex-1" />
-        {best && (
-          <span className="inline-flex items-center rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-ink">
-            {primary.label} {percent(language, primary.value(best))}
-            <InfoTip metric={primary.metric} />
-          </span>
-        )}
-      </div>
-      {best && finished ? (
-        <div className="mt-2 flex flex-col gap-1">
-          <p className="text-base font-semibold">
-            {resultLabel(finished, catalogue, best)}
-          </p>
-          <p className="text-sm text-mute">
-            {production?.id === best.model_id ? (
-              <span className="rounded-full bg-ok-bg px-2 py-0.5 text-xs font-medium text-ok-fg">
-                {t("benchmark.results.inProduction")}
-              </span>
-            ) : (
-              production && (
-                <span className="rounded-full bg-warn-bg px-2 py-0.5 text-xs font-medium text-warn-fg">
+    <ItemRow
+      name={t(`benchmark.run.stageNames.${stage}` as MessageKey)}
+      meta={
+        best && finished ? (
+          <>
+            <p className="text-ink">{resultLabel(finished, catalogue, best)}</p>
+            {second && (
+              <p>
+                {t("benchmark.results.ahead", {
+                  gap: (
+                    ((primary.value(second) ?? 0) -
+                      (primary.value(best) ?? 0)) *
+                    100
+                  ).toFixed(1),
+                  other: resultLabel(finished, catalogue, second),
+                })}
+              </p>
+            )}
+            <p>
+              {dateTime(language, finished.created_at)} ·{" "}
+              {finished.dataset_name}
+            </p>
+          </>
+        ) : (
+          <p>{t("benchmark.results.noBenchmark")}</p>
+        )
+      }
+      status={
+        best && (
+          <div className="flex flex-col items-start gap-1 md:items-end">
+            <span className="font-medium tabular-nums">
+              {primary.label} {percent(language, primary.value(best))}
+              <InfoTip metric={primary.metric} />
+            </span>
+            {production &&
+              (production.id === best.model_id ? (
+                <StatusPill tone="ok">
+                  {t("benchmark.results.inProduction")}
+                </StatusPill>
+              ) : (
+                <StatusPill tone="warn">
                   {t("benchmark.results.differs", { model: production.label })}
-                </span>
-              )
-            )}{" "}
-            {second &&
-              t("benchmark.results.ahead", {
-                gap: (
-                  ((primary.value(second) ?? 0) - (primary.value(best) ?? 0)) *
-                  100
-                ).toFixed(1),
-                other: resultLabel(finished, catalogue, second),
-              })}
-          </p>
-          <p className="text-sm text-mute">
-            {dateTime(language, finished.created_at)} · {finished.dataset_name}{" "}
-            ·{" "}
-            <Link
-              className="text-accent-ink underline"
-              to={`/admin/benchmark/results?run=${finished.id}`}
-            >
-              {t("benchmark.results.details")}
-            </Link>
-          </p>
-        </div>
-      ) : (
-        <p className="mt-2 text-sm text-mute">
-          {t("benchmark.results.noBenchmark")}{" "}
-          <Link className="text-accent-ink underline" to="/admin/benchmark">
-            {t("benchmark.results.run")}
-          </Link>
-        </p>
-      )}
-    </div>
+                </StatusPill>
+              ))}
+          </div>
+        )
+      }
+      action={
+        <Link
+          className={buttonClass()}
+          to={
+            finished
+              ? `/admin/benchmark/results?run=${finished.id}`
+              : "/admin/benchmark"
+          }
+        >
+          {t(finished ? "benchmark.results.detail" : "benchmark.results.run")}
+          <span className="sr-only">
+            {" "}
+            · {t(`benchmark.run.stageNames.${stage}` as MessageKey)}
+          </span>
+        </Link>
+      }
+    />
   );
 }

@@ -426,6 +426,9 @@ test("un benchmark de bout en bout se compose en chaînes, se lance et s'annule"
 test("l'administrateur lit les résultats d'un benchmark", async ({ page }) => {
   await asAdmin(page);
   await page.goto("/admin/benchmark/results");
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Benchmark results" }),
+  ).toBeVisible();
 
   // The best model of the stage comes from the finished run; a partial result is never crowned.
   const best = page.getByRole("region", { name: "Best model per stage" });
@@ -444,13 +447,10 @@ test("l'administrateur lit les résultats d'un benchmark", async ({ page }) => {
   await expect(best).toContainText("community-1 + seed-asr-b");
   const history = page.getByRole("region", { name: "History" });
   const row = (text: string) =>
-    history.getByRole("row").filter({ hasText: text });
-  // A model name can appear in several stages (the chains reuse them): tell the rows apart by their stage cell.
+    history.getByRole("listitem").filter({ hasText: text });
+  // A model name can appear in several stages (the chains reuse them): a run is named after its stage first.
   const stageRow = (stage: string, text: string) =>
-    history
-      .getByRole("row")
-      .filter({ has: page.getByRole("cell", { name: stage, exact: true }) })
-      .filter({ hasText: text });
+    row(text).filter({ hasText: new RegExp(`^${stage} · `) });
   await expect(row("Failed")).toHaveCount(1);
   await expect(row("Cancelled")).toHaveCount(2); // the runs cancelled by the two previous journeys
   await expect(row("Partial")).toHaveCount(1);
@@ -616,7 +616,7 @@ test("l'administrateur utilise un modèle mesuré en production, sans rien réan
   await page.goto("/admin/benchmark/results");
   const history = page.getByRole("region", { name: "History" });
   await history
-    .getByRole("row")
+    .getByRole("listitem")
     .filter({ hasText: "seed-asr-a" })
     .filter({ hasNotText: "End to end" }) // the end-to-end run names the same models
     .first()

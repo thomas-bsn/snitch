@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { buttonClass } from "../../components/buttons";
 import { useI18n } from "../../i18n";
+import { controlClass } from "../AdminPage";
 import type { Model } from "./api";
 
 export const MIN_CHAINS = 2;
@@ -38,9 +39,6 @@ export const duplicateOf = (chains: ChainDraft[], index: number) => {
       o.diarization === c.diarization && o.transcription === c.transcription,
   );
 };
-
-const select =
-  "h-11 min-w-0 rounded-lg border border-line-strong bg-surface px-2 md:h-9";
 
 /**
  * The composer of the end-to-end stage: two to four chains, each a diarization model of the catalogue and a
@@ -93,7 +91,7 @@ export function ChainComposer({
               key={c.key}
               role="group"
               aria-label={t("benchmark.run.chainLabel", { n: number })}
-              className="flex flex-col gap-2 rounded-xl border border-line-strong p-3"
+              className="flex flex-col gap-2 border-b border-line pb-4"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <strong>{t("benchmark.run.chainLabel", { n: number })}</strong>
@@ -111,12 +109,12 @@ export function ChainComposer({
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="flex flex-col gap-1">
-                  <span className="text-sm font-medium">
+                  <span className="font-medium">
                     {t("benchmark.run.chainDiarization")}
                     <span className="sr-only"> · {number}</span>
                   </span>
                   <select
-                    className={select}
+                    className="snitch-select"
                     value={c.diarization}
                     aria-invalid={duplicate}
                     onChange={(e) =>
@@ -139,12 +137,12 @@ export function ChainComposer({
                   </select>
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="text-sm font-medium">
+                  <span className="font-medium">
                     {t("benchmark.run.chainTranscription")}
                     <span className="sr-only"> · {number}</span>
                   </span>
                   <select
-                    className={select}
+                    className="snitch-select"
                     value={c.transcription}
                     aria-invalid={duplicate}
                     onChange={(e) =>
@@ -182,7 +180,7 @@ export function ChainComposer({
           <Plus className="size-4" aria-hidden="true" />
           {t("benchmark.run.chainAdd")}
         </button>
-        <span className="text-sm text-mute">
+        <span className="text-mute">
           {t("benchmark.run.chainsRange", { min: MIN_CHAINS, max: MAX_CHAINS })}
         </span>
       </div>
@@ -194,9 +192,7 @@ export function ChainComposer({
         }}
       >
         <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium">
-            {t("benchmark.run.addModel")}
-          </span>
+          <span className="font-medium">{t("benchmark.run.addModel")}</span>
           <span className="text-xs text-mute">
             {t("benchmark.run.addModelHelp")}
           </span>
@@ -206,7 +202,7 @@ export function ChainComposer({
               maxLength={64}
               onChange={(event) => setDraft(event.target.value)}
               placeholder="Systran/faster-whisper-large-v3"
-              className="h-11 min-w-0 flex-1 rounded-lg border border-line-strong bg-surface px-3 md:h-9"
+              className={`${controlClass} flex-1 basis-52`}
             />
             <button
               type="submit"

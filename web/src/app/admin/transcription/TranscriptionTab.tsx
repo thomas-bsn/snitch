@@ -1,4 +1,4 @@
-import { Clock, TriangleAlert } from "lucide-react";
+import { Clock } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import type { components } from "../../../api.gen";
@@ -62,7 +62,7 @@ const load = () =>
 type Value = Extract<Awaited<ReturnType<typeof load>>, { ok: true }>["value"];
 
 const SETTINGS_PILLS = {
-  unconfigured: { tone: "busy", icon: TriangleAlert },
+  unconfigured: { tone: "warn", icon: undefined },
   untested: { tone: "busy", icon: Clock },
   disabled: { tone: "idle", icon: undefined },
 } as const;

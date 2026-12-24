@@ -2162,6 +2162,7 @@ export const en = {
   },
   benchmark: {
     run: {
+      lead: "Compare models on your own clips before choosing the one used in production.",
       corpusTitle: "1 · Corpus of annotated clips",
       corpusLead:
         "Clips a human has validated or reviewed. The same corpus serves every stage and is frozen when you create it.",
@@ -2254,7 +2255,6 @@ export const en = {
       lead: "Only shared clips with a transcript or a human-validated voice are offered. Nothing is annotated twice: your corrections and validations are reused.",
       name: "Name",
       clip: "Clip",
-      duration: "Duration",
       segments: "Corrected segments",
       voices: "Validated voices",
       role: "Role",
@@ -2321,6 +2321,7 @@ export const en = {
         "The fingerprint model changes through its own transition in Administration, Voices: it shows the impact and keeps the Persons and validations.",
     },
     results: {
+      lead: "What each benchmark measured, and how the best models compare with production.",
       derChart: "Diarization error rate (lower is better)",
       cpwerChart: "Speaker-attributed word error rate, cpWER (lower is better)",
       noteE2e:
@@ -2338,16 +2339,9 @@ export const en = {
       inProduction: "Already in production",
       differs: "Differs from production ({model})",
       ahead: "{gap} points ahead of {other}.",
-      details: "details",
       history: "History",
       historyLead: "The 100 latest benchmarks.",
       empty: "No benchmark has been run yet.",
-      date: "Date",
-      stage: "Stage",
-      corpus: "Corpus",
-      compared: "Compared",
-      state: "State",
-      author: "Author",
       detail: "Details",
       back: "Back to history",
       partial: "Partial",
@@ -2399,8 +2393,6 @@ export const en = {
       nextBody:
         "Testing activates nothing. To change the production model, use the fingerprint model change in Administration, Voices: it shows the impact and keeps Persons and validations.",
       openVoice: "Open Voices",
-      loadFailed: "The benchmarks could not be loaded.",
-      retry: "Try again",
       loading: "Loading…",
       notFound: "This benchmark does not exist.",
       infoLabel: "Definition: {metric}",
