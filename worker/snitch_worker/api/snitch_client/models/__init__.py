@@ -408,6 +408,9 @@ from .schedule_transcription_batch_response_200 import ScheduleTranscriptionBatc
 from .schedule_transcription_batch_response_200_preview import ScheduleTranscriptionBatchResponse200Preview
 from .scheduled_transcription import ScheduledTranscription
 from .scheduled_voice import ScheduledVoice
+from .search_history import SearchHistory
+from .search_history_input import SearchHistoryInput
+from .search_history_item import SearchHistoryItem
 from .search_page import SearchPage
 from .search_result import SearchResult
 from .search_result_match_type import SearchResultMatchType
@@ -1190,6 +1193,9 @@ __all__ = (
     "ScheduleTranscriptionBatchBody",
     "ScheduleTranscriptionBatchResponse200",
     "ScheduleTranscriptionBatchResponse200Preview",
+    "SearchHistory",
+    "SearchHistoryInput",
+    "SearchHistoryItem",
     "SearchPage",
     "SearchResult",
     "SearchResultMatchType",

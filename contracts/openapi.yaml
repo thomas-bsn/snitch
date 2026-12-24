@@ -1933,6 +1933,191 @@
         "description": "Enregistre la langue d'interface du compte connecté (en ou fr). Toute autre valeur est refusée avec 400 invalid_language ; propriétés supplémentaires ou absence de langue : 400 invalid_request. Exige session active, même origine et X-CSRF-Token."
       }
     },
+    "/api/account/searches": {
+      "get": {
+        "operationId": "listSearchHistory",
+        "responses": {
+          "200": {
+            "description": "Historique du compte connecté, à jour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchHistory"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (401 session required, 503 unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "description": "Les cinq dernières recherches de paroles du compte connecté, la plus récente d'abord. Privé : aucune route ne donne l'historique d'un autre compte, même à un Administrateur."
+      },
+      "post": {
+        "operationId": "recordSearch",
+        "responses": {
+          "200": {
+            "description": "Historique du compte connecté, à jour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchHistory"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (400 invalid_query ou invalid_request, 401 session required, 403 origin/CSRF, 415 JSON required, 503 unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Must equal the address of the request itself (scheme and host)"
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchHistoryInput"
+              }
+            }
+          }
+        },
+        "description": "Ajoute une recherche soumise à l'historique du compte connecté, sans la lancer. Le texte est débarrassé de ses espaces de début et de fin ; un texte déjà présent, sans distinction de casse, remonte en tête en gardant son identifiant. Seules les cinq plus récentes sont conservées."
+      },
+      "delete": {
+        "operationId": "clearSearchHistory",
+        "responses": {
+          "200": {
+            "description": "Historique du compte connecté, à jour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchHistory"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (401 session required, 403 origin/CSRF, 503 unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Must equal the address of the request itself (scheme and host)"
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Vide l'historique du compte connecté."
+      }
+    },
+    "/api/account/searches/{id}": {
+      "delete": {
+        "operationId": "deleteSearchHistoryItem",
+        "responses": {
+          "200": {
+            "description": "Historique du compte connecté, à jour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchHistory"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (400 invalid_id, 401 session required, 403 origin/CSRF, 503 unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Must equal the address of the request itself (scheme and host)"
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Retire une recherche de l'historique du compte connecté. Un identifiant absent ou d'un autre compte ne change rien et répond de la même façon."
+      }
+    },
     "/api/account/discord": {
       "delete": {
         "operationId": "unlinkDiscord",
@@ -20420,6 +20605,53 @@
             "type": "string",
             "minLength": 12,
             "maxLength": 256
+          }
+        }
+      },
+      "SearchHistory": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "$ref": "#/components/schemas/SearchHistoryItem"
+            }
+          }
+        }
+      },
+      "SearchHistoryItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "query"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "query": {
+            "type": "string"
+          }
+        }
+      },
+      "SearchHistoryInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
           }
         }
       },

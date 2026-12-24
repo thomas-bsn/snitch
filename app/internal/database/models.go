@@ -710,6 +710,13 @@ type PrivateFolder struct {
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
+type SearchHistory struct {
+	ID     int64              `json:"id"`
+	UserID int64              `json:"user_id"`
+	Query  string             `json:"query"`
+	UsedAt pgtype.Timestamptz `json:"used_at"`
+}
+
 type SegmentCorrection struct {
 	TranscriptionJobID    int64              `json:"transcription_job_id"`
 	SegmentIndex          int32              `json:"segment_index"`

@@ -1007,6 +1007,7 @@ func TestFoundation(t *testing.T) {
 		testWorkerModels(t, pool)
 	})
 	t.Run("account close", func(t *testing.T) { reset(t); testAccountClose(t, pool) })
+	t.Run("search history", func(t *testing.T) { reset(t); testSearchHistory(t, pool) })
 	t.Run("clip thumbnail", func(t *testing.T) { reset(t); testClipThumbnail(t, pool) })
 	t.Run("members", func(t *testing.T) { reset(t); testMembers(t, pool) })
 	t.Run("member edit", func(t *testing.T) { reset(t); testMemberEdit(t, pool) })
