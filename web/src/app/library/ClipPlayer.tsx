@@ -65,15 +65,16 @@ export function ClipPlayer({
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="relative">
+    <div className="flex flex-col gap-2 max-md:contents">
+      <div className="relative max-md:-order-1 max-md:landscape:col-start-1 max-md:landscape:pt-3 max-md:portrait:sticky max-md:portrait:top-[calc(3.5rem+env(safe-area-inset-top))] max-md:portrait:z-20 max-md:portrait:-mx-4">
         <video
           ref={videoRef}
           src={`/api/clips/${clipId}/media`}
           controls
+          playsInline
           preload="metadata"
           aria-label={t("clip.videoLabel")}
-          className="aspect-video w-full rounded-xl border border-line bg-black"
+          className="aspect-video w-full rounded-xl border border-line bg-black max-md:portrait:rounded-none max-md:portrait:border-0"
           onLoadedMetadata={(event) => {
             const video = event.currentTarget;
             if (arrival.current > 0 && arrival.current < video.duration) {

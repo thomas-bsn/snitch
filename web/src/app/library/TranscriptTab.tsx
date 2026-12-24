@@ -2,7 +2,8 @@ import { SegmentActions } from "./SegmentActions";
 import type { components } from "../../api.gen";
 import { useFormatDate } from "../admin/format";
 import { Pencil } from "lucide-react";
-import { useCallback } from "react";
+import { memo, useCallback, useEffect, useRef, type RefObject } from "react";
+import { usePhone } from "../shell/usePhone";
 import { useLoaded } from "../api/loaded";
 import { useI18n } from "../i18n";
 import { formatTimecode } from "./clipFormat";
@@ -103,7 +104,7 @@ function SpeakerChip({
     speaker.local_speaker_label ??
     t("clip.transcript.unknownSpeaker");
   return (
-    <div className="mb-1 flex flex-wrap items-center gap-2">
+    <div className="mb-1 flex flex-wrap items-center gap-2 max-md:mb-0">
       <span
         className={`inline-flex w-fit rounded-full px-2 py-0.5 text-xs font-medium ${
           state === "suggestion"
@@ -120,7 +121,11 @@ function SpeakerChip({
   );
 }
 
-function Segment({
+/** On a phone the speaker shares the first line with the timecode and the corrections. */
+const speakerLine =
+  "max-md:flex max-md:min-h-11 max-md:items-center max-md:pr-20";
+
+const Segment = memo(function Segment({
   segment,
   active,
   onSeek,
@@ -146,13 +151,13 @@ function Segment({
   return (
     <li
       aria-current={active ? "true" : undefined}
-      className={`group relative flex gap-3 border-b border-line px-4 py-3 pr-28 md:pr-[4.5rem] ${active ? "bg-hit" : ""}`}
+      className={`group relative flex gap-3 border-b border-line px-4 py-3 max-md:py-1.5 md:pr-[4.5rem] ${active ? "bg-hit" : ""}`}
     >
       <button
         type="button"
         onClick={() => onSeek(segment.start)}
         aria-label={t("clip.transcript.play", { time })}
-        className="h-8 min-w-12 shrink-0 self-start rounded px-1.5 text-xs text-accent-ink tabular-nums hover:bg-accent-soft md:h-6"
+        className="h-8 min-w-12 max-md:h-11 shrink-0 self-start rounded px-1.5 text-xs text-accent-ink tabular-nums hover:bg-accent-soft md:h-6"
       >
         {time}
       </button>
@@ -164,8 +169,10 @@ function Segment({
           >
             {parts.map((part, position) => (
               <li key={position}>
-                <SpeakerChip speaker={part} />
-                <p className="m-0 leading-relaxed">
+                <div className={speakerLine}>
+                  <SpeakerChip speaker={part} />
+                </div>
+                <p className="m-0 leading-relaxed max-md:text-base">
                   {part.words.map((word) => word.word.trim()).join(" ")}
                 </p>
               </li>
@@ -173,8 +180,12 @@ function Segment({
           </ol>
         ) : (
           <>
-            <SpeakerChip speaker={segment} />
-            <p className="m-0 leading-relaxed">{segment.text}</p>
+            <div className={speakerLine}>
+              <SpeakerChip speaker={segment} />
+            </div>
+            <p className="m-0 leading-relaxed max-md:text-base">
+              {segment.text}
+            </p>
           </>
         )}
         {segment.corrected && (
@@ -213,7 +224,7 @@ function Segment({
       </div>
     </li>
   );
-}
+});
 
 /** The transcript, segment by segment, with the speaker and how settled it is. */
 export function TranscriptTab({
@@ -224,6 +235,7 @@ export function TranscriptTab({
   jobId,
   speakers,
   onChanged,
+  videoRef,
 }: {
   clipId: number;
   jobId?: number;
@@ -231,21 +243,58 @@ export function TranscriptTab({
     components["schemas"]["Transcription"]["local_speakers"]
   >;
   onChanged: () => void;
+  /** The player: on a phone, the text follows it while it plays. */
+  videoRef: RefObject<HTMLVideoElement | null>;
   segments: TranscriptSegment[];
   playhead: number;
   onSeek: (seconds: number) => void;
 }) {
   const { t } = useI18n();
-  if (segments.length === 0) {
-    return <p className="p-4 text-mute">{t("clip.transcript.empty")}</p>;
-  }
+  const phone = usePhone();
+  const list = useRef<HTMLOListElement>(null);
   // The segment being played is the last one that has started.
   let activeIndex = -1;
   segments.forEach((segment, index) => {
     if (segment.start <= playhead) activeIndex = index;
   });
+
+  // Someone who scrolls or corrects is reading: the text waits a moment before following again.
+  const touched = useRef(0);
+  useEffect(() => {
+    if (!phone) return;
+    const touch = () => (touched.current = Date.now());
+    window.addEventListener("touchmove", touch, { passive: true });
+    window.addEventListener("wheel", touch, { passive: true });
+    return () => {
+      window.removeEventListener("touchmove", touch);
+      window.removeEventListener("wheel", touch);
+    };
+  }, [phone]);
+  useEffect(() => {
+    const line = list.current?.children[activeIndex];
+    if (
+      !phone ||
+      !line ||
+      !videoRef.current ||
+      videoRef.current.paused ||
+      Date.now() - touched.current < 5000 ||
+      list.current?.querySelector("form")
+    )
+      return;
+    line.scrollIntoView({
+      block: "center",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+  }, [activeIndex, phone, videoRef]);
+
+  if (segments.length === 0) {
+    return <p className="p-4 text-mute">{t("clip.transcript.empty")}</p>;
+  }
   return (
     <ol
+      ref={list}
       aria-label={t("clip.transcript.listLabel")}
       className="m-0 flex list-none flex-col p-0"
     >

@@ -55,6 +55,10 @@ function storedAutoNext() {
 const tabClass =
   "-mb-px inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 border-b-2 border-transparent px-3 font-medium whitespace-nowrap text-mute outline-none hover:text-ink data-[active]:border-accent data-[active]:text-ink md:h-10";
 
+// On a phone the page itself scrolls under the video; lying on its side, the text scrolls beside it.
+const panelClass =
+  "overflow-y-auto outline-none md:max-h-[70vh] max-md:portrait:overflow-visible max-md:landscape:max-h-[calc(100dvh-10rem)]";
+
 type TabName = "transcript" | "voices" | "history";
 
 function ClipView({
@@ -108,7 +112,7 @@ function ClipView({
     (live.run.status === "active" || live.clip === clip)
       ? live.run
       : null;
-  useDocumentTitle(clipTitle(clip));
+  useDocumentTitle(clipTitle(clip), t("nav.clip"));
 
   // The drawing follows the track the transcript and the voices come from; without peaks
   // (an analysis made before they existed) nothing is drawn.
@@ -141,15 +145,24 @@ function ClipView({
     [setParams, location.state],
   );
 
-  function seek(seconds: number) {
-    const video = videoRef.current;
-    if (video) {
-      video.currentTime = seconds;
-      void video.play().catch(() => undefined);
-    }
-    setPlayhead(seconds);
-    keepMoment(Math.floor(seconds));
-  }
+  // Stable, like `speakers`: the playback moves four times a second, and only the segment that
+  // starts or stops being played is drawn again.
+  const seek = useCallback(
+    (seconds: number) => {
+      const video = videoRef.current;
+      if (video) {
+        video.currentTime = seconds;
+        void video.play().catch(() => undefined);
+      }
+      setPlayhead(seconds);
+      keepMoment(Math.floor(seconds));
+    },
+    [keepMoment],
+  );
+  const speakers = useMemo(
+    () => clip.transcription?.local_speakers ?? [],
+    [clip.transcription],
+  );
 
   // A decision changes the voices and the transcript: both are read again.
   const reloadVoices = voice.reload;
@@ -201,14 +214,17 @@ function ClipView({
 
   return (
     <>
-      <section className="flex flex-col gap-4 px-4 py-4 md:px-7 md:py-5">
-        <div className="flex flex-col gap-2">
+      {/* On a phone the inner boxes dissolve: the video comes first and stays in sight. */}
+      <section className="flex flex-col gap-4 px-4 py-4 max-md:pt-0 max-md:landscape:grid max-md:landscape:grid-cols-2 max-md:landscape:content-start max-md:landscape:items-start max-md:landscape:gap-y-3 md:px-7 md:py-5">
+        <div className="flex flex-col gap-2 max-md:landscape:col-start-1">
           <div className="flex flex-wrap items-start gap-3">
-            <header className="min-w-0 flex-1">
-              <h1 className="m-0 text-[22px] font-semibold break-words">
+            <header className="min-w-0 flex-1 basis-60">
+              <h1 className="m-0 text-[22px] font-semibold break-words max-md:text-xl">
                 {clipTitle(clip)}
               </h1>
-              <p className="mt-1 mb-0 text-xs text-mute">
+              <p
+                className={`mt-1 mb-0 text-xs text-mute ${clip.display_title ? "" : "max-md:hidden"}`}
+              >
                 {clip.display_title
                   ? t("metadata.fileKept", { name: clip.original_name })
                   : t("clip.meta.file", { name: clip.original_name })}
@@ -240,8 +256,8 @@ function ClipView({
           )}
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-4 lg:self-start">
+        <div className="grid gap-5 max-md:contents lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="flex min-w-0 flex-col gap-3 max-md:contents lg:sticky lg:top-4 lg:self-start">
             <ClipPlayer
               clipId={clip.id}
               videoRef={videoRef}
@@ -326,7 +342,7 @@ function ClipView({
           <Tabs.Root
             value={tab}
             onValueChange={(value) => setTab(value as TabName)}
-            className="flex min-w-0 flex-col rounded-xl border border-line"
+            className="flex min-w-0 flex-col rounded-xl border border-line max-md:landscape:sticky max-md:landscape:top-[calc(4rem+env(safe-area-inset-top))] max-md:landscape:col-start-2 max-md:landscape:row-span-12 max-md:landscape:row-start-1 max-md:landscape:mt-3 max-md:portrait:-mx-4 max-md:portrait:rounded-none max-md:portrait:border-x-0"
           >
             <Tabs.List
               aria-label={t("clip.tabs.label")}
@@ -356,10 +372,7 @@ function ClipView({
                 {t("clip.tabs.history")}
               </Tabs.Tab>
             </Tabs.List>
-            <Tabs.Panel
-              value="transcript"
-              className="max-h-[70vh] overflow-y-auto outline-none"
-            >
+            <Tabs.Panel value="transcript" className={panelClass}>
               {admin && clip.transcription && (
                 <div className="border-b border-line p-3">
                   <Retranscribe
@@ -371,17 +384,15 @@ function ClipView({
               <TranscriptTab
                 clipId={clip.id}
                 jobId={clip.transcription?.transcription_job_id}
-                speakers={clip.transcription?.local_speakers ?? []}
+                speakers={speakers}
                 onChanged={onChanged}
                 segments={segments}
                 playhead={playhead}
                 onSeek={seek}
+                videoRef={videoRef}
               />
             </Tabs.Panel>
-            <Tabs.Panel
-              value="voices"
-              className="max-h-[70vh] overflow-y-auto outline-none"
-            >
+            <Tabs.Panel value="voices" className={panelClass}>
               <VoicesTab
                 voice={voiceData}
                 segments={segments}
@@ -408,10 +419,7 @@ function ClipView({
                 </div>
               )}
             </Tabs.Panel>
-            <Tabs.Panel
-              value="history"
-              className="max-h-[70vh] overflow-y-auto outline-none"
-            >
+            <Tabs.Panel value="history" className={panelClass}>
               <HistoryTab
                 clipId={clip.id}
                 segments={segments}
@@ -442,7 +450,7 @@ export function ClipPage() {
       [clipId],
     ),
   );
-  useDocumentTitle(t("clip.back"));
+  useDocumentTitle(t("clip.back"), t("nav.clip"));
 
   // The list the clip was opened from, to go to its neighbours without it.
   const back = backAddress(location.state);
@@ -495,9 +503,15 @@ export function ClipPage() {
   const shown = clip.state.status === "ready" ? clip.state.value : null;
   const stale = !!shown && shown.id !== clipId;
   const current = sequence && index >= 0 ? sequence.items[index] : null;
+  const paged = sequence !== null && index >= 0 && sequence.items.length > 1;
   const topBar = (
     <>
-      <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2 text-sm text-mute md:px-7">
+      <div
+        className={`flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2 text-sm text-mute max-md:min-h-0 max-md:py-1 md:px-7 ${
+          // On a phone the way back is in the header: without anything else, no empty bar.
+          paged || (shown && shown.status !== "ready") ? "" : "max-md:hidden"
+        }`}
+      >
         <Link
           to={back}
           // Coming from the list or the search, "back" is the history's back: the
@@ -507,7 +521,7 @@ export function ClipPage() {
             event.preventDefault();
             navigate(-1);
           }}
-          className="inline-flex min-h-11 items-center gap-1 hover:text-ink md:min-h-8"
+          className="inline-flex min-h-11 items-center gap-1 hover:text-ink max-md:hidden md:min-h-8"
         >
           <span aria-hidden="true">‹</span>
           {t(back.startsWith("/search") ? "clip.backToSearch" : "clip.back")}
@@ -515,7 +529,7 @@ export function ClipPage() {
         {shown && shown.status !== "ready" && (
           <ClipStatePill status={shown.status} />
         )}
-        {sequence && index >= 0 && sequence.items.length > 1 && (
+        {paged && (
           <ClipPager
             sequence={sequence}
             index={index}
@@ -525,7 +539,7 @@ export function ClipPage() {
           />
         )}
       </div>
-      {sequence && index >= 0 && sequence.items.length > 1 && stripOpen && (
+      {paged && stripOpen && (
         <ClipStrip sequence={sequence} index={index} onGo={go} />
       )}
       {current && sequence && (
