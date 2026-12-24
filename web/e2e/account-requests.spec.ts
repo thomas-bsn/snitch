@@ -48,7 +48,7 @@ test("une demande d'accès arrive dans la cloche, se refuse, et le webhook Disco
   await page.getByRole("button", { name: "Refuse visitor" }).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Refuse the access request from visitor?");
-  await dialog.getByRole("button", { name: "Refuse visitor" }).click();
+  await dialog.getByRole("button", { name: "Refuse", exact: true }).click();
   await expect(page.getByText("No sign-ups awaiting approval.")).toBeVisible();
   await page.getByRole("button", { name: /^Notifications/ }).click();
   await expect(page.getByRole("menu")).toContainText("Access request refused");

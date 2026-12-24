@@ -1,13 +1,36 @@
-import { useEffect, useState } from "react";
-import { api, mutation } from "../../api/client";
+import { useState } from "react";
+import { api, errorCode, mutation } from "../../api/client";
+import { failure as failed, guard, useLoaded } from "../../api/loaded";
+import { ErrorAlert, StatusNotice } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session";
+import { AdminPage, AdminSection, Loaded, SettingRow } from "../AdminPage";
 import zones from "./zones.json";
+
+type Location = { country: string; timezone: string };
 
 const countries = zones as Record<string, string[]>;
 const allZones = Array.from(new Set(Object.values(countries).flat())).sort();
 
+const loadLocation = () =>
+  guard<Location>(async () => {
+    const r = await api.GET("/api/admin/metadata-location");
+    return r.data ? { ok: true, value: r.data } : failed(r.error);
+  });
+
+/** The Dates and time zone screen: the zone that dates the clips, and the clips already there. */
+export function MetadataTab() {
+  const { t } = useI18n();
+  return (
+    <AdminPage title={t("admin.screens.metadata")} lead={t("metadata.explain")}>
+      <MetadataSettings reprocess />
+    </AdminPage>
+  );
+}
+
+/** The country and the time zone, in the administration and in the setup wizard. */
 export function MetadataSettings({
   onSaved,
   reprocess = false,
@@ -15,147 +38,214 @@ export function MetadataSettings({
   onSaved?: () => void;
   reprocess?: boolean;
 }) {
-  const { t, language } = useI18n();
+  const { state, set, reload } = useLoaded(loadLocation);
+  return (
+    <Loaded state={state} onRetry={reload}>
+      {(saved) => (
+        <LocationForm
+          saved={saved}
+          onSaved={(location) => {
+            set(location);
+            onSaved?.();
+          }}
+          reprocess={reprocess}
+        />
+      )}
+    </Loaded>
+  );
+}
+
+function LocationForm({
+  saved,
+  onSaved,
+  reprocess,
+}: {
+  saved: Location;
+  onSaved: (location: Location) => void;
+  reprocess: boolean;
+}) {
+  const { t, error, language } = useI18n();
   const { session } = useSession();
-  const [country, setCountry] = useState("");
-  const [zone, setZone] = useState("");
-  const [savedLocation, setSavedLocation] = useState({
-    country: "",
-    timezone: "",
-  });
-  const [message, setMessage] = useState("");
+  const [country, setCountry] = useState(saved.country);
+  const [zone, setZone] = useState(saved.timezone);
+  const [notice, setNotice] = useState<string>();
+  const [failure, setFailure] = useState<string>();
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    void api
-      .GET("/api/admin/metadata-location")
-      .then(({ data }) => {
-        if (data) {
-          setCountry(data.country);
-          setZone(data.timezone);
-          setSavedLocation(data);
-        }
-      })
-      .catch(() => setMessage(t("metadata.error")));
-  }, [t]);
   const names = new Intl.DisplayNames([language], { type: "region" });
   const options = Object.keys(countries).sort((a, b) =>
     (names.of(a) ?? a).localeCompare(names.of(b) ?? b, language),
   );
   async function save() {
     setBusy(true);
-    setMessage("");
-    try {
-      const { response } = await api.PUT("/api/admin/metadata-location", {
+    setNotice(undefined);
+    setFailure(undefined);
+    const location = { country, timezone: zone };
+    const result = await guard(async () => {
+      const r = await api.PUT("/api/admin/metadata-location", {
         params: { header: mutation(session?.csrf_token) },
-        body: { country, timezone: zone },
+        body: location,
       });
-      if (!response.ok) throw new Error();
-      setSavedLocation({ country, timezone: zone });
-      setMessage(t("metadata.saved"));
-      onSaved?.();
-    } catch {
-      setMessage(t("metadata.error"));
-    } finally {
-      setBusy(false);
-    }
+      return r.response.ok ? { ok: true, value: null } : failed(r.error);
+    });
+    setBusy(false);
+    if (!result.ok) return setFailure(result.code);
+    setNotice(t("metadata.saved"));
+    onSaved(location);
   }
+  return (
+    <>
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <div>
+          <SettingRow label={t("metadata.country")}>
+            {(field) => (
+              <select
+                {...field}
+                value={country}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setCountry(value);
+                  setZone(countries[value]?.[0] ?? "");
+                }}
+                className="snitch-select"
+              >
+                <option value="">{t("metadata.choose")}</option>
+                {options.map((c) => (
+                  <option key={c} value={c}>
+                    {names.of(c) ?? c}
+                  </option>
+                ))}
+              </select>
+            )}
+          </SettingRow>
+          <SettingRow label={t("metadata.timezone")}>
+            {(field) => (
+              <select
+                {...field}
+                value={zone}
+                onChange={(e) => setZone(e.target.value)}
+                className="snitch-select"
+                disabled={!country}
+              >
+                {!zone && <option value="">—</option>}
+                {Array.from(
+                  new Set([...(countries[country] ?? []), ...allZones]),
+                ).map((z) => (
+                  <option key={z} value={z}>
+                    {z}
+                  </option>
+                ))}
+              </select>
+            )}
+          </SettingRow>
+        </div>
+        {notice && <StatusNotice>{notice}</StatusNotice>}
+        {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
+        <div>
+          <button
+            className={buttonClass("primary")}
+            disabled={busy || !country || !zone}
+          >
+            {t("metadata.save")}
+          </button>
+        </div>
+      </form>
+      {reprocess && (
+        <Reprocess
+          disabled={
+            busy ||
+            !zone ||
+            country !== saved.country ||
+            zone !== saved.timezone
+          }
+          onStart={() => setNotice(undefined)}
+        />
+      )}
+    </>
+  );
+}
+
+/** Dates the clips already there with the saved zone, page after page. */
+function Reprocess({
+  disabled,
+  onStart,
+}: {
+  disabled: boolean;
+  onStart: () => void;
+}) {
+  const { t, error } = useI18n();
+  const { session } = useSession();
+  const [confirm, setConfirm] = useState(false);
+  const [progress, setProgress] = useState<string>();
+  const [failure, setFailure] = useState<string>();
+  const [busy, setBusy] = useState(false);
   async function run() {
-    if (!window.confirm(t("metadata.confirm"))) return;
+    setConfirm(false);
+    onStart();
     setBusy(true);
-    setMessage("");
+    setProgress(undefined);
+    setFailure(undefined);
+    let after = 0;
+    let updated = 0;
+    let unavailable = 0;
     try {
-      let after = 0;
-      let updated = 0;
-      let unavailable = 0;
       while (true) {
-        const { response, data } = await api.POST(
+        const { response, data, error } = await api.POST(
           "/api/admin/clip-metadata/reprocess",
           {
             params: { header: mutation(session?.csrf_token), query: { after } },
           },
         );
-        if (!response.ok || !data) throw new Error();
+        if (!response.ok || !data) {
+          setFailure(errorCode(error) ?? "unknown");
+          break;
+        }
         updated += data.updated;
         unavailable += data.unavailable;
-        setMessage(t("metadata.result", { updated, unavailable }));
+        setProgress(t("metadata.result", { updated, unavailable }));
         if (data.done) break;
-        if (data.next <= after) throw new Error();
+        if (data.next <= after) {
+          setFailure("unknown");
+          break;
+        }
         after = data.next;
       }
     } catch {
-      setMessage(t("metadata.error"));
+      setFailure("unavailable");
     } finally {
       setBusy(false);
     }
   }
   return (
-    <section className="flex max-w-xl flex-col gap-4">
-      {reprocess && (
-        <h2 className="text-lg font-semibold">{t("metadata.title")}</h2>
-      )}
-      <p>{t("metadata.explain")}</p>
-      <label className="flex flex-col gap-1">
-        {t("metadata.country")}
-        <select
-          value={country}
-          onChange={(e) => {
-            const value = e.target.value;
-            setCountry(value);
-            setZone(countries[value]?.[0] ?? "");
-          }}
-          className="rounded border border-line bg-canvas p-2"
-        >
-          <option value="">{t("metadata.choose")}</option>
-          {options.map((c) => (
-            <option key={c} value={c}>
-              {names.of(c) ?? c}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1">
-        {t("metadata.timezone")}
-        <select
-          value={zone}
-          onChange={(e) => setZone(e.target.value)}
-          className="rounded border border-line bg-canvas p-2"
-          disabled={!country}
-        >
-          {Array.from(
-            new Set([...(countries[country] ?? []), ...allZones]),
-          ).map((z) => (
-            <option key={z} value={z}>
-              {z}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="flex flex-wrap gap-2">
+    <AdminSection title={t("metadata.existing")}>
+      <p className="max-w-2xl text-mute">{t("metadata.reprocessHelp")}</p>
+      {progress && <StatusNotice>{progress}</StatusNotice>}
+      {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
+      <div>
         <button
           type="button"
-          className={buttonClass("primary")}
-          onClick={() => void save()}
-          disabled={busy || !country || !zone}
+          className={buttonClass()}
+          onClick={() => setConfirm(true)}
+          disabled={disabled || busy}
         >
-          {t("metadata.save")}
+          {t("metadata.reprocess")}
         </button>
-        {reprocess && (
-          <button
-            type="button"
-            className={buttonClass()}
-            onClick={() => void run()}
-            disabled={
-              busy ||
-              !zone ||
-              country !== savedLocation.country ||
-              zone !== savedLocation.timezone
-            }
-          >
-            {t("metadata.reprocess")}
-          </button>
-        )}
       </div>
-      {message && <p role="status">{message}</p>}
-    </section>
+      <ConfirmDialog
+        open={confirm}
+        onOpenChange={setConfirm}
+        title={t("metadata.confirmTitle")}
+        cancelLabel={t("metadata.cancel")}
+        confirmLabel={t("metadata.reprocess")}
+        onConfirm={() => void run()}
+      >
+        <p>{t("metadata.confirm")}</p>
+      </ConfirmDialog>
+    </AdminSection>
   );
 }

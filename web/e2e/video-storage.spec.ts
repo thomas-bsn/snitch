@@ -274,11 +274,12 @@ test.describe.serial("racine vidéo et photo de profil", () => {
   }) => {
     await page.goto("/admin/folders");
     const rootInput = page.getByLabel("Root folder accessible to Snitch");
-    // This page starts with an empty path draft; the configured path is shown
-    // in the root summary and only needs to be replaced in this form.
-    page.once("dialog", (dialog) => dialog.accept());
+    await expect(rootInput).toHaveValue(ROOT!);
     await rootInput.fill(ROOT_2!);
     await page.getByRole("button", { name: "Save folder" }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("will be marked missing");
+    await dialog.getByRole("button", { name: "Change the root" }).click();
     await expect(
       page.getByText("Root changed.", { exact: false }),
     ).toBeVisible();

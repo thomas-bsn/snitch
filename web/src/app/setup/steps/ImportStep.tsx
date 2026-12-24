@@ -24,7 +24,7 @@ export function ImportStep({
         title={t("setup.import.title")}
         lead={t("setup.import.lead")}
       />
-      <VideoStorage settings />
+      <VideoStorage />
       <RootIndexingPanel />
       <p className="rounded-lg border border-line bg-side p-4 text-mute">
         {t("setup.import.nothing")}

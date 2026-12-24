@@ -201,6 +201,7 @@ export function SetupWizard() {
         {progress && step === "location" && (
           <div data-active-step className="flex max-w-xl flex-col gap-5">
             <StepHeader position={3} total={10} title={t("metadata.title")} />
+            <p>{t("metadata.explain")}</p>
             <MetadataSettings onSaved={() => void leave("location", "done")} />
             {skip("location")}
           </div>

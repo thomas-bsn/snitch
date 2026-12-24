@@ -46,7 +46,7 @@ test("un administrateur gère les membres, les inscriptions et les exports", asy
     ).violations,
   ).toEqual([]);
   // The list stays behind the open panel, which hides it from the accessibility tree: select by markup.
-  const member = page.locator("tr", { hasText: "member-user" });
+  const member = page.locator("main li", { hasText: "member-user" });
   await expect(member).toContainText("User");
   const photo = member.locator("img");
   await expect(photo).toBeVisible();
@@ -57,19 +57,18 @@ test("un administrateur gère les membres, les inscriptions et les exports", asy
       ),
     )
     .toBe(256);
-  const owner = page.locator("tr", { hasText: "administrator" });
+  const owner = page.locator("main li", { hasText: "administrator" });
   await expect(owner.locator("img")).toHaveCount(0);
   await expect(owner.locator('[aria-hidden="true"]').first()).toHaveText("a");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390,
   );
-  const members = page.getByRole("region", { name: "Members", exact: true });
-  await members.evaluate((element) => {
-    element.scrollLeft = element.scrollWidth;
-  });
-  expect(
-    await members.evaluate((element) => element.scrollLeft),
-  ).toBeGreaterThan(0);
+  // Every fact and the action are on the screen: nothing is reached by scrolling sideways.
+  await expect(member).toContainText(/Joined .+ · 0 clips/);
+  const edit = await member
+    .getByRole("button", { name: /^Edit member-user/ })
+    .boundingBox();
+  expect(edit!.x + edit!.width).toBeLessThanOrEqual(390);
   await member.getByRole("button", { name: /^Edit member-user/ }).click();
   const panel = page.getByRole("dialog");
   await expect(panel.getByLabel("Display name")).toBeVisible();
@@ -112,6 +111,8 @@ test("un administrateur gère les membres, les inscriptions et les exports", asy
   await expect(memberPage).toHaveURL(/\/login/);
   await memberContext.close();
   await page.getByRole("link", { name: "Sign-ups" }).click();
+  const settings = page.getByText("Sign-up and Discord settings");
+  await settings.click();
   await expect(page.getByLabel("Require approval for sign-ups")).toBeVisible();
   await expect(page.getByLabel("Discord application ID")).toBeVisible();
   await expect(page.getByLabel("Discord return address")).toHaveValue(
@@ -124,6 +125,7 @@ test("un administrateur gère les membres, les inscriptions et les exports", asy
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByRole("status")).toContainText("Changes saved");
   await page.reload();
+  await settings.click();
   await expect(page.getByLabel("Discord application ID")).toHaveValue(
     "fixture-app",
   );

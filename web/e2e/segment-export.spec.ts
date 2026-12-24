@@ -27,7 +27,7 @@ test("un administrateur télécharge l’export des segments corrigés", async (
   expect(seeded).toBe(200);
 
   await page.goto("/admin/exports");
-  const card = page.getByRole("heading", { name: "Exports" }).locator("..");
+  const card = page.getByRole("region", { name: "Corrected segments" });
   await expect(card).toContainText(
     "Download the currently corrected segments in NDJSON format.",
   );

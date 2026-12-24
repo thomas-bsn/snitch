@@ -1,13 +1,42 @@
+import { KeyRound } from "lucide-react";
 import { useState } from "react";
 import { api, errorCode, mutation } from "../../api/client";
-import { ErrorAlert } from "../../components/Alert";
+import { ErrorAlert, StatusNotice } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
+import { StatusPill } from "../../components/StatusPill";
 import { useI18n } from "../../i18n";
 import { isSuperAdministrator } from "../../roles";
 import { useSession } from "../../session";
+import { AdminPage, AdminSection, DiagnosticNotice } from "../AdminPage";
+
+/** The Exports screen: the corrected segments, then the master key, which is a secret. */
 export function ExportsTab() {
+  const { t } = useI18n();
+  const { user } = useSession();
+  return (
+    <AdminPage
+      title={t("admin.screens.exports")}
+      lead={t("members.exportsLead")}
+    >
+      <AdminSection title={t("members.correctedSegments")}>
+        <p className="text-mute">{t("members.exportHint")}</p>
+        <div>
+          <a
+            href="/api/admin/segment-corrections/export?format=ndjson"
+            className={buttonClass()}
+          >
+            {t("members.exportSegments")}
+          </a>
+        </div>
+      </AdminSection>
+      {user && isSuperAdministrator(user) && <MasterKey />}
+    </AdminPage>
+  );
+}
+
+function MasterKey() {
   const { t, error } = useI18n();
-  const { user, session } = useSession();
+  const { session } = useSession();
   const [key, setKey] = useState<string>();
   const [failure, setFailure] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -27,45 +56,41 @@ export function ExportsTab() {
     }
   }
   return (
-    <section className="flex max-w-xl flex-col gap-4">
-      <h2 className="text-lg font-semibold">{t("members.exports")}</h2>
-      <p>{t("members.exportHint")}</p>
+    <AdminSection
+      title={t("members.masterKey")}
+      action={
+        <StatusPill tone="bad" icon={KeyRound}>
+          {t("members.secret")}
+        </StatusPill>
+      }
+    >
+      <DiagnosticNotice tone="warn" role="note">
+        <p>{t("members.masterSensitive")}</p>
+        <p>{t("members.masterWarning")}</p>
+      </DiagnosticNotice>
+      {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
       <div>
-        <a
-          href="/api/admin/segment-corrections/export?format=ndjson"
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void exportKey()}
           className={buttonClass()}
         >
-          {t("members.exportSegments")}
-        </a>
+          {t("members.exportKey")}
+        </button>
       </div>
-      {user && isSuperAdministrator(user) && (
-        <div className="flex flex-col gap-3 rounded-xl border border-line p-4">
-          <h3 className="font-semibold">{t("members.masterKey")}</h3>
-          <p>{t("members.masterWarning")}</p>
-          <div>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void exportKey()}
-              className={buttonClass()}
-            >
-              {t("members.exportKey")}
-            </button>
-          </div>
-          {key && (
-            <label className="flex flex-col gap-2">
-              {t("members.masterKey")}
-              <textarea
-                readOnly
-                value={key}
-                rows={2}
-                className="rounded-lg border border-line-strong bg-surface p-2"
-              />
-            </label>
-          )}
-        </div>
+      {key && (
+        <>
+          <StatusNotice>{t("members.masterShown")}</StatusNotice>
+          <textarea
+            readOnly
+            aria-label={t("members.masterKey")}
+            value={key}
+            rows={2}
+            className="rounded-lg border border-line-strong bg-surface p-2 font-mono break-all"
+          />
+        </>
       )}
-      {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
-    </section>
+    </AdminSection>
   );
 }
