@@ -37,10 +37,21 @@ test("corriger, résoudre un conflit et restaurer un segment dans son clip", asy
     segment.getByRole("group", { name: "Concurrent correction" }),
   ).toContainText("Other correction");
   await segment.getByRole("button", { name: "Keep my draft" }).click();
+  // Until the clip is read again, the page still has the version from before this save: a second
+  // correction would start from it and be refused as a concurrent one.
+  let release = () => {};
+  const released = new Promise<void>((done) => (release = done));
+  await page.route(`**/api/clips/${clipId}`, async (route) => {
+    await released;
+    await route.continue();
+  });
   await segment.getByRole("button", { name: "Save text" }).click();
+  const editSpeaker = segment.getByRole("button", { name: "Edit speaker" });
+  await expect(editSpeaker).toBeDisabled();
+  release();
   await expect(segment.getByText("Draft correction")).toBeVisible();
   await expect(segment.getByText("Bien joué !")).toBeVisible();
-  await segment.getByRole("button", { name: "Edit speaker" }).click();
+  await editSpeaker.click();
   await segment.getByLabel("Speaker").selectOption({ label: "SPEAKER_01" });
   await segment.getByRole("button", { name: "Save speaker" }).click();
   await expect(segment).toContainText("SPEAKER_01");

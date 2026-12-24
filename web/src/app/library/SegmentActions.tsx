@@ -14,7 +14,7 @@ type Speaker = NonNullable<
 >[number];
 type Conflict = components["schemas"]["SegmentCorrection"];
 const iconButton =
-  "flex size-11 items-center justify-center rounded-md text-mute hover:bg-side hover:text-ink md:size-8";
+  "flex size-11 items-center justify-center rounded-md text-mute hover:bg-side hover:text-ink disabled:opacity-50 md:size-8";
 
 export function SegmentActions({
   clipId,
@@ -39,6 +39,14 @@ export function SegmentActions({
   const [conflict, setConflict] = useState<Conflict>();
   const [failure, setFailure] = useState<string>();
   const [busy, setBusy] = useState(false);
+  // The correction just saved, until the clip read again carries it: the text and the version
+  // shown before are out of date, and correcting from them would be refused or undo it.
+  const [saved, setSaved] =
+    useState<Pick<Conflict, "transcription_job_id" | "version">>();
+  const outdated =
+    saved !== undefined &&
+    saved.transcription_job_id === jobId &&
+    saved.version > (segment.correction_version ?? 0);
   const index = segment.index;
   if (index === undefined) return null;
   function startText() {
@@ -100,6 +108,7 @@ export function SegmentActions({
         } else setFailure(errorCode(r.error) ?? "unknown");
         return;
       }
+      setSaved(r.data);
       setMode(undefined);
       setConflict(undefined);
       onChanged();
@@ -118,6 +127,7 @@ export function SegmentActions({
             aria-label={t("segmentEdit.editText")}
             title={t("segmentEdit.editText")}
             className={iconButton}
+            disabled={outdated}
             onClick={startText}
           >
             <Pencil className="size-4" aria-hidden="true" />
@@ -128,6 +138,7 @@ export function SegmentActions({
               aria-label={t("segmentEdit.editSpeaker")}
               title={t("segmentEdit.editSpeaker")}
               className={iconButton}
+              disabled={outdated}
               onClick={startSpeaker}
             >
               <UserPen className="size-4" aria-hidden="true" />
