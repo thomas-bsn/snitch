@@ -767,7 +767,7 @@ export const fr: Messages = {
       remote:
         "Hors de votre réseau local, utilisez HTTPS et une clé. N’exposez jamais le port 8000 sur Internet sans authentification.",
       roles:
-        "Serveur : Speaches ou toute implémentation compatible. Modèle : un identifiant proposé par ce serveur. Worker : appelle le serveur pour chaque job ; ses propres modèles vocaux se gèrent dans Traitement vocal.",
+        "Serveur : Speaches ou toute implémentation compatible. Modèle : un identifiant proposé par ce serveur. Worker : appelle le serveur pour chaque job ; ses propres modèles vocaux se gèrent dans Administration, Voix.",
     },
     speaches: {
       title: "Installer Speaches",
@@ -1881,7 +1881,7 @@ export const fr: Messages = {
     title: "Configurer Snitch",
     huggingface: {
       title: "Token Hugging Face (facultatif)",
-      lead: "Utile seulement pour télécharger les modèles vocaux. Enregistré une fois, chiffré, puis transmis à vos Workers autorisés. Vous pouvez aussi l’ajouter plus tard dans Traitement vocal.",
+      lead: "Utile seulement pour télécharger les modèles vocaux. Enregistré une fois, chiffré, puis transmis à vos Workers autorisés. Vous pouvez aussi l’ajouter plus tard dans Administration, Voix.",
       field: "Token Hugging Face",
       hint: "Commence par hf_. Affiché une seule fois, puis masqué définitivement.",
       ownerOnly: "Seul le Super-administrateur peut enregistrer le token.",
@@ -1909,9 +1909,9 @@ export const fr: Messages = {
       todo: "À faire",
     },
     where: {
-      discord: "Administration, Utilisateurs et accès",
-      semantic: "Administration, Index sémantique",
-      huggingface: "Administration, Traitement vocal",
+      discord: "Administration, Inscriptions",
+      semantic: "Administration, Recherche sémantique",
+      huggingface: "Administration, Voix",
       worker: "Administration, Workers",
       transcription: "Administration, Transcription",
       import: "la page Importer",
@@ -2236,7 +2236,7 @@ export const fr: Messages = {
       modelsLabel: "Modèles à comparer",
       modelReady: "Prêt sur {ready} Worker(s) sur {total}",
       modelNowhere:
-        "Prêt sur aucun Worker : installez-le d’abord dans Traitement vocal.",
+        "Prêt sur aucun Worker : installez-le d’abord dans Administration, Voix.",
       modelActive: "Actif",
       modelUnchecked: "Vérifié par un Worker au démarrage de la tâche.",
       modelServiceReady:
@@ -2377,7 +2377,7 @@ export const fr: Messages = {
       openReanalysis: "Ouvrir l’écran de réanalyse",
       button: "Utiliser en production…",
       fingerprintNote:
-        "Le modèle d’empreinte change par sa propre transition dans Traitement vocal : elle montre l’impact et conserve les Personnes et validations.",
+        "Le modèle d’empreinte change par sa propre transition dans Administration, Voix : elle montre l’impact et conserve les Personnes et validations.",
     },
     results: {
       derChart: "Taux d’erreur de diarisation (plus bas = meilleur)",
@@ -2458,8 +2458,8 @@ export const fr: Messages = {
       chartText: "Le tableau ci-dessus donne les mêmes valeurs en texte.",
       next: "Et ensuite ?",
       nextBody:
-        "Tester n’active rien. Pour changer le modèle de production, utilisez le changement du modèle d’empreinte dans Traitement vocal : il montre l’impact et conserve les Personnes et validations.",
-      openVoice: "Ouvrir Traitement vocal",
+        "Tester n’active rien. Pour changer le modèle de production, utilisez le changement du modèle d’empreinte dans Administration, Voix : il montre l’impact et conserve les Personnes et validations.",
+      openVoice: "Ouvrir Voix",
       loadFailed: "Les benchmarks n’ont pas pu être chargés.",
       retry: "Réessayer",
       loading: "Chargement…",
@@ -2553,28 +2553,33 @@ export const fr: Messages = {
   },
   admin: {
     title: "Administration",
-    tabsLabel: "Sections de l’administration",
-    subTabsLabel: "Sous-sections",
-    tabs: {
+    menuLabel: "Sections de l’administration",
+    attention: "À regarder",
+    advanced: "Réglages avancés",
+    retry: "Réessayer",
+    fact: "{label} : {value}",
+    groups: {
+      machines: "Machines",
+      analysis: "Analyse",
+      library: "Bibliothèque",
+      access: "Accès et sorties",
+    },
+    screens: {
       workers: "Workers",
       workerUpdates: "Mises à jour",
-      folders: "Dossiers",
       transcription: "Transcription",
-      voice: "Traitement vocal",
-      benchmark: "Benchmark",
-      semantic: "Index sémantique",
-      users: "Utilisateurs et accès",
-      exports: "Exports",
-      notifications: "Notifications",
-    },
-    subTabs: {
-      benchmarkRun: "Benchmarks",
-      benchmarkResults: "Résultats",
-      model: "Modèle",
       vocabulary: "Vocabulaire",
+      voice: "Voix",
+      benchmark: "Benchmark",
+      benchmarkResults: "Résultats du benchmark",
+      semantic: "Recherche sémantique",
+      folders: "Dossiers et Racine",
+      metadata: "Dates et fuseau",
       members: "Membres",
       signups: "Inscriptions",
-      personLinks: "Demandes de liaison",
+      personLinks: "Liens compte et personne",
+      notifications: "Notifications Discord",
+      exports: "Exports",
     },
   },
   renderFailure: {
@@ -3250,8 +3255,8 @@ export const fr: Messages = {
         title: "Aucune Racine vidéo n’est configurée",
         body: "La bibliothèque apparaîtra ici une fois le dossier vidéo choisi par un administrateur.",
         adminBody:
-          "Choisissez le dossier vidéo dans Administration › Dossiers pour parcourir la bibliothèque.",
-        action: "Ouvrir Administration › Dossiers",
+          "Choisissez le dossier vidéo dans Administration › Dossiers et Racine pour parcourir la bibliothèque.",
+        action: "Ouvrir Administration › Dossiers et Racine",
       },
       refresh: "Actualiser",
       loadingFolders: "Chargement des dossiers…",

@@ -278,7 +278,7 @@ test.describe.serial("assistant d'installation", () => {
     await expect(row("First Worker")).toContainText("Done");
     await expect(row("Semantic search")).toContainText("Skipped");
     await expect(row("Semantic search")).toContainText(
-      "Finish it in Administration, Semantic index",
+      "Finish it in Administration, Semantic search",
     );
     await expect(row("Import videos")).toContainText("Skipped");
     await expect(row("Transcription server")).toContainText(

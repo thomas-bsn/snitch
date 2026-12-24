@@ -754,7 +754,7 @@ export const en = {
       remote:
         "Outside your local network, use HTTPS and a key. Never expose port 8000 to the Internet without authentication.",
       roles:
-        "Server: Speaches or any compatible implementation. Model: an identifier offered by that server. Worker: calls the server for each job; its own voice models are managed in Voice processing.",
+        "Server: Speaches or any compatible implementation. Model: an identifier offered by that server. Worker: calls the server for each job; its own voice models are managed in Administration, Voices.",
     },
     speaches: {
       title: "Install Speaches",
@@ -1851,7 +1851,7 @@ export const en = {
     title: "Set up Snitch",
     huggingface: {
       title: "Hugging Face token (optional)",
-      lead: "Only needed to download voice models. Saved once, encrypted, then sent to your authorised Workers. You can also add it later in Voice processing.",
+      lead: "Only needed to download voice models. Saved once, encrypted, then sent to your authorised Workers. You can also add it later in Administration, Voices.",
       field: "Hugging Face token",
       hint: "Starts with hf_. Shown once, then hidden for good.",
       ownerOnly: "Only the Super-administrator can save the token.",
@@ -1878,9 +1878,9 @@ export const en = {
       todo: "To do",
     },
     where: {
-      discord: "Administration, Users and access",
-      semantic: "Administration, Semantic index",
-      huggingface: "Administration, Voice processing",
+      discord: "Administration, Sign-ups",
+      semantic: "Administration, Semantic search",
+      huggingface: "Administration, Voices",
       worker: "Administration, Workers",
       transcription: "Administration, Transcription",
       import: "the Import page",
@@ -2196,7 +2196,8 @@ export const en = {
       modelsLead: "Pick 2 to 4 models. Each one runs on the same clips.",
       modelsLabel: "Models to compare",
       modelReady: "Ready on {ready} of {total} Workers",
-      modelNowhere: "Ready on no Worker: install it in Voice processing first.",
+      modelNowhere:
+        "Ready on no Worker: install it in Administration, Voices first.",
       modelActive: "Active",
       modelUnchecked: "Checked by a Worker when the task starts.",
       modelServiceReady:
@@ -2332,7 +2333,7 @@ export const en = {
       openReanalysis: "Open the reanalysis screen",
       button: "Use in production…",
       fingerprintNote:
-        "The fingerprint model changes through its own transition in Voice processing: it shows the impact and keeps the Persons and validations.",
+        "The fingerprint model changes through its own transition in Administration, Voices: it shows the impact and keeps the Persons and validations.",
     },
     results: {
       derChart: "Diarization error rate (lower is better)",
@@ -2411,8 +2412,8 @@ export const en = {
       chartText: "The table above gives the same values as text.",
       next: "What next?",
       nextBody:
-        "Testing activates nothing. To change the production model, use the fingerprint model change in Voice processing: it shows the impact and keeps Persons and validations.",
-      openVoice: "Open Voice processing",
+        "Testing activates nothing. To change the production model, use the fingerprint model change in Administration, Voices: it shows the impact and keeps Persons and validations.",
+      openVoice: "Open Voices",
       loadFailed: "The benchmarks could not be loaded.",
       retry: "Try again",
       loading: "Loading…",
@@ -2506,28 +2507,33 @@ export const en = {
   },
   admin: {
     title: "Administration",
-    tabsLabel: "Administration sections",
-    subTabsLabel: "Subsections",
-    tabs: {
+    menuLabel: "Administration sections",
+    attention: "Needs attention",
+    advanced: "Advanced settings",
+    retry: "Try again",
+    fact: "{label}: {value}",
+    groups: {
+      machines: "Machines",
+      analysis: "Analysis",
+      library: "Library",
+      access: "Access and outputs",
+    },
+    screens: {
       workers: "Workers",
       workerUpdates: "Updates",
-      folders: "Folders",
       transcription: "Transcription",
-      voice: "Voice processing",
-      benchmark: "Benchmark",
-      semantic: "Semantic index",
-      users: "Users and access",
-      exports: "Exports",
-      notifications: "Notifications",
-    },
-    subTabs: {
-      benchmarkRun: "Benchmarks",
-      benchmarkResults: "Results",
-      model: "Model",
       vocabulary: "Vocabulary",
+      voice: "Voices",
+      benchmark: "Benchmark",
+      benchmarkResults: "Benchmark results",
+      semantic: "Semantic search",
+      folders: "Folders and Root",
+      metadata: "Dates and time zone",
       members: "Members",
       signups: "Sign-ups",
-      personLinks: "Link requests",
+      personLinks: "Account and person links",
+      notifications: "Discord notifications",
+      exports: "Exports",
     },
   },
   renderFailure: {
@@ -3192,8 +3198,8 @@ export const en = {
         title: "No video root is configured",
         body: "The library will appear here once an administrator has chosen the video folder.",
         adminBody:
-          "Choose the video folder in Administration › Folders to browse the library.",
-        action: "Open Administration › Folders",
+          "Choose the video folder in Administration › Folders and Root to browse the library.",
+        action: "Open Administration › Folders and Root",
       },
       refresh: "Refresh",
       loadingFolders: "Loading folders…",
