@@ -20,7 +20,7 @@ import {
 import { useFormatDate } from "../format";
 import { useSession } from "../../session";
 import { VoiceEngines } from "./VoiceEngines";
-import { choiceButton, quietButton } from "./VoiceModelUI";
+import { choiceButton, progressBar, quietButton } from "./VoiceModelUI";
 import { VoiceTabs } from "./VoiceTabs";
 import { WorkerEngineAdd } from "./WorkerEngineAdd";
 import { WorkerEngineReplace } from "./WorkerEngineReplace";
@@ -770,7 +770,7 @@ function EngineRow({
             </div>
             {entry.state === "downloading_runtime" && entry.bytes_total > 0 && (
               <progress
-                className="h-1.5 w-full max-w-60 accent-accent-solid"
+                className={progressBar}
                 value={entry.bytes_received}
                 max={entry.bytes_total}
               />

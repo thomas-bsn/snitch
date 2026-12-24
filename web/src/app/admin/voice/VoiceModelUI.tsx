@@ -16,6 +16,9 @@ export type Model = components["schemas"]["VoiceModel"];
 /** A secondary action of a row that already has a button: as tall, but without a frame. */
 export const quietButton =
   "inline-flex min-h-11 items-center gap-1.5 px-2 text-sm font-medium text-accent-ink hover:underline disabled:opacity-60 md:min-h-9";
+/** A thin bar in the accent colour: browsers ignore `accent-color` once a height is set. */
+export const progressBar =
+  "h-1.5 w-full max-w-60 appearance-none overflow-hidden rounded-full bg-line-strong [&::-moz-progress-bar]:bg-accent-solid [&::-webkit-progress-bar]:bg-line-strong [&::-webkit-progress-value]:bg-accent-solid";
 /** A choice that stays pressed: a filter, a type, a version. */
 export const choiceButton =
   "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong px-3 text-sm aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-medium aria-pressed:text-accent-ink md:min-h-9";

@@ -111,7 +111,15 @@ export function VoiceWorkspace({
           {t("voiceModels.add.added", { model: added })}
         </StatusNotice>
       )}
-      <VoiceDiagnosis workers={workers} overview={overview} />
+      <VoiceDiagnosis
+        workers={workers}
+        overview={overview}
+        suspended={
+          accuracy.auto_enabled &&
+          !!accuracy.calibration.group &&
+          !accuracy.calibration.thresholds
+        }
+      />
       <FingerprintTransition
         catalogue={catalogue}
         target={transition}
@@ -242,9 +250,12 @@ export function VoiceWorkspace({
 function VoiceDiagnosis({
   workers,
   overview,
+  suspended,
 }: {
   workers: Row[];
   overview: Props["overview"];
+  /** Automatic attribution is on, but no thresholds let it act. */
+  suspended: boolean;
 }) {
   const { t } = useI18n();
   const cells = workers.flatMap((worker) =>
@@ -271,6 +282,7 @@ function VoiceDiagnosis({
     lines.push(
       t("voiceScreen.pending", { count: overview.pending_voice_jobs }),
     );
+  if (suspended) lines.push(t("voiceScreen.autoSuspended"));
   if (lines.length === 0) return null;
   return (
     <DiagnosticNotice tone={failed.length > 0 ? "bad" : "warn"}>

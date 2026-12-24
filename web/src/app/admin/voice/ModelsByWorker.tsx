@@ -9,7 +9,12 @@ import { StatusPill } from "../../components/StatusPill";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session";
 import { EmptyState, ItemList, ItemRow } from "../AdminPage";
-import { modelKinds, quietButton, type Catalogue } from "./VoiceModelUI";
+import {
+  modelKinds,
+  progressBar,
+  quietButton,
+  type Catalogue,
+} from "./VoiceModelUI";
 
 type Cell = components["schemas"]["WorkerModelCell"];
 export type Row = components["schemas"]["WorkerModelsRow"];
@@ -537,7 +542,7 @@ function ModelState({
       </p>
       {["downloading", "verifying"].includes(cell.state) && (
         <progress
-          className="h-1.5 w-full max-w-60 accent-accent-solid"
+          className={progressBar}
           value={progress(cell)}
           max={100}
           aria-label={t(`voiceModels.state.${cell.state}`)}
