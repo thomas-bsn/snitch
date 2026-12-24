@@ -24,42 +24,33 @@ test("l'administrateur pilote la file et voit les dossiers disponibles", async (
     storageState: await sessionFor(ADMIN),
   });
   const page = await context.newPage();
-  // A technical task that no analysis follows has its own card, live, with its actions in view.
-  const cardOf = (clipId: number) =>
-    page.locator("[data-task-card]").filter({ hasText: `#${clipId} ·` });
+  // A technical task that no analysis follows has its own row, live, with its actions in the panel.
+  const rowOf = (clipId: number) => page.locator(`[data-run-card="${clipId}"]`);
+  const panelOf = (clipId: number) =>
+    page.locator(`[data-clip-panel="${clipId}"] [data-task-card]`);
 
-  // Concurrency controls, collapsed behind a disclosure panel.
+  // Concurrency and pause apply at once, and survive a reload.
   await page.goto("/queue");
-  await page
-    .locator("summary")
-    .filter({ hasText: "Concurrency settings" })
-    .click();
-  await page.getByLabel("Global concurrency").fill("3");
-  await page.getByLabel("Pause new acquisitions").check();
-  const firstSave = page.waitForResponse(
-    (r) =>
-      r.url().endsWith("/api/admin/job-controls") &&
-      r.request().method() === "PUT" &&
-      r.ok(),
-  );
-  await page.getByRole("button", { name: "Save controls" }).click();
-  await firstSave;
+  const saved = () =>
+    page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/admin/job-controls") &&
+        r.request().method() === "PUT" &&
+        r.ok(),
+    );
+  const concurrency = saved();
+  await page.getByLabel("Simultaneous tasks").selectOption("3");
+  await concurrency;
+  const paused = saved();
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await paused;
   await page.reload();
-  await page
-    .locator("summary")
-    .filter({ hasText: "Concurrency settings" })
-    .click();
-  await expect(page.getByLabel("Global concurrency")).toHaveValue("3");
-  await expect(page.getByLabel("Pause new acquisitions")).toBeChecked();
-  await page.getByLabel("Pause new acquisitions").uncheck();
-  const saved = page.waitForResponse(
-    (r) =>
-      r.url().endsWith("/api/admin/job-controls") &&
-      r.request().method() === "PUT" &&
-      r.ok(),
-  );
-  await page.getByRole("button", { name: "Save controls" }).click();
-  await saved;
+  await expect(page.getByLabel("Simultaneous tasks")).toHaveValue("3");
+  await expect(page.locator("[data-paused]")).toBeVisible();
+  const resumed = saved();
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await resumed;
+  await expect(page.locator("[data-paused]")).toHaveCount(0);
 
   // A worker that can transcribe makes the transcription step available in the form.
   await upload(page, "synthetic-a.mp4", 1);
@@ -103,9 +94,12 @@ test("l'administrateur pilote la file et voit les dossiers disponibles", async (
       })
     ).ok(),
   ).toBe(true);
-  await page.goto("/queue");
-  await page.locator("[data-advanced-schedule] summary").click();
-  await page.getByLabel("Clip ID", { exact: true }).fill(String(clipA));
+  await page.goto("/queue?tab=waiting");
+  await page.getByRole("button", { name: "Schedule a task" }).click();
+  await page.getByLabel("Clip number").fill(String(clipA));
+  await page
+    .getByRole("radio", { name: "One step, without an analysis" })
+    .check();
   await page
     .getByRole("combobox", { name: "Step" })
     .selectOption("transcription");
@@ -117,10 +111,14 @@ test("l'administrateur pilote la file et voit les dossiers disponibles", async (
   await page.getByRole("button", { name: "Schedule", exact: true }).click();
   const response = await scheduled;
   expect([200, 201], await response.text()).toContain(response.status());
-  const cardA = cardOf(clipA);
-  await expect(cardA).toContainText("Pending");
-  await cardA.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(cardA).toHaveCount(0);
+  await expect(rowOf(clipA)).toContainText("Waiting");
+  await rowOf(clipA).getByRole("button").click();
+  const taskA = panelOf(clipA);
+  await expect(taskA).toContainText("Pending");
+  await taskA.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(taskA.getByRole("button", { name: "Cancel" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(rowOf(clipA)).toHaveCount(0, { timeout: 12000 });
 
   // A task that runs out of attempts is retried, read in its history, then cancelled.
   const jobResponse = await page.request.post("/api/admin/jobs", {
@@ -153,27 +151,32 @@ test("l'administrateur pilote la file et voit les dossiers disponibles", async (
     ).ok(),
   ).toBe(true);
 
-  const cardB = cardOf(clipB);
-  await expect(cardB).toContainText("Exhausted");
-  await cardB.getByRole("button", { name: "Retry", exact: true }).click();
-  await expect(cardB).toContainText("Pending");
-  await cardB.getByRole("button", { name: "History", exact: true }).click();
-  await expect(cardB).toContainText("Relaunched by administrator");
-  await cardB.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(cardB).toHaveCount(0);
+  // It leaves the waiting section for the errors; its panel follows it from one to the other.
+  await page
+    .getByRole("navigation", { name: "Queue sections" })
+    .getByRole("link", { name: /Errors/ })
+    .click();
+  await rowOf(clipB).getByRole("button").click();
+  const taskB = panelOf(clipB);
+  await expect(taskB).toContainText("Exhausted");
+  await taskB.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(taskB).toContainText("Pending");
+  await taskB.getByRole("button", { name: "Log: Transcription" }).click();
+  await expect(taskB).toContainText("Relaunched by administrator");
+  await taskB.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(taskB.getByRole("button", { name: "Cancel" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(rowOf(clipB)).toHaveCount(0, { timeout: 12000 });
 
-  // Live board: no manual refresh, no page to turn, no column of "other" tasks.
+  // Live queue: no manual refresh, no page to turn, no list of "other" tasks.
   await expect(page.getByRole("status").first()).toHaveText("Live updates on");
   await expect(page.getByRole("button", { name: /refresh/i })).toHaveCount(0);
   await expect(page.getByLabel("Queue pagination")).toHaveCount(0);
   await expect(page.getByText("Other tasks")).toHaveCount(0);
 
-  // The completed-clip history is its own dialog.
-  await page.getByRole("button", { name: "Clip history" }).click();
-  await expect(
-    page.getByRole("dialog", { name: "Analysis history" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  // The history is a section of its own.
+  await page.getByRole("link", { name: "History" }).click();
+  await expect(page.locator("[data-history]")).toBeVisible();
 
   expect(
     (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations,

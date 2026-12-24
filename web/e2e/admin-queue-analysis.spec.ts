@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { uploadClip } from "./library-fixture";
 import { ADMIN, installAdministrator, sessionFor } from "./shell-fixture";
 
-test("la file montre une carte par analyse, en direct", async ({ browser }) => {
+test("la file montre une ligne par analyse, en direct", async ({ browser }) => {
   await installAdministrator();
   const first = await uploadClip("fixture-queue-a.mp4", "shared");
   const second = await uploadClip("fixture-queue-b.mp4", "shared");
@@ -11,9 +11,9 @@ test("la file montre une carte par analyse, en direct", async ({ browser }) => {
     storageState: await sessionFor(ADMIN),
   });
   const page = await context.newPage();
-  await page.goto("/queue");
+  await page.goto("/queue?tab=waiting");
   await expect(page.getByRole("status").first()).toHaveText("Live updates on");
-  await expect(page.getByText("No analysis in progress.")).toBeVisible();
+  await expect(page.getByText("No clip is waiting.")).toBeVisible();
 
   const me = await (await page.request.get("/api/auth/me")).json();
   const headers = {
@@ -35,11 +35,14 @@ test("la file montre une carte par analyse, en direct", async ({ browser }) => {
   const cardB = page.locator(`[data-run-card="${second}"]`);
   await expect(cardA).toBeVisible();
   await expect(cardB).toBeVisible();
-  await expect(page.getByText("Analyses in progress · 2")).toBeVisible();
-  // Branches and the diagnosis of each step are visible, a blocked step says why.
-  await expect(cardA).toContainText("Search branch");
-  await expect(cardA).toContainText("Voice branch");
+  await expect(page.locator('[data-count="waiting"]')).toHaveText("2");
   await expect(cardA).toContainText("Waiting for a compatible Worker");
+  // Every step and its diagnosis are in the panel of the clip.
+  const panel = page.locator(`[data-clip-panel="${first}"]`);
+  await cardA.getByRole("button").click();
+  await expect(panel.locator("[data-step]")).toHaveCount(6);
+  await expect(panel).toContainText("Waiting for a compatible Worker");
+  await page.keyboard.press("Escape");
 
   // Choosing the track elsewhere moves the card on, without reloading the page.
   expect(
@@ -60,26 +63,36 @@ test("la file montre une carte par analyse, en direct", async ({ browser }) => {
   const violations = (await new AxeBuilder({ page }).analyze()).violations;
   expect(violations).toEqual([]);
 
-  // A cancelled analysis stays on the board, never finished, with the advice to plan it again.
-  for (const id of [first, second]) {
-    expect(
-      (
-        await page.request.post(`/api/admin/clips/${id}/analysis/cancel`, {
-          headers,
-        })
-      ).ok(),
-    ).toBe(true);
-  }
-  await expect(cardA.locator("[data-run-status]")).toHaveText("Cancelled");
-  await expect(cardA.locator("[data-cancelled]")).toBeVisible();
-  await expect(
-    page.locator('[data-column="completed"] [data-run-card]'),
-  ).toHaveCount(0);
-  await expect(page.getByText("No analysis in progress.")).toHaveCount(0);
+  // A cancelled analysis stays in the queue, never finished, with the way to plan it again.
+  await cardA.getByRole("button").click();
+  await panel.getByRole("button", { name: "Cancel the rest" }).click();
+  await expect(panel.locator("[data-run-status]")).toHaveText("Cancelled");
+  await expect(panel.locator("[data-cancelled]")).toBeVisible();
+  expect(
+    (
+      await page.request.post(`/api/admin/clips/${second}/analysis/cancel`, {
+        headers,
+      })
+    ).ok(),
+  ).toBe(true);
+  await expect(page.locator('[data-count="errors"]')).toHaveText("2");
+  await expect(page.locator('[data-count="done"]')).toHaveText("0");
+  await panel.getByRole("button", { name: "Plan again" }).click();
+  await expect(panel).toHaveCount(0);
+  const form = page.locator("[data-plan]");
+  await expect(form.getByLabel("Clip number")).toHaveValue(String(first));
+  await expect(form.getByLabel("Clip number")).toBeFocused();
+  await form.getByRole("button", { name: "Schedule" }).click();
+  await expect(form.getByText("Analysis started.")).toBeVisible();
+  await expect(page.locator('[data-count="errors"]')).toHaveText("1");
+  await expect(cardA).toContainText("Waiting for a compatible Worker");
+  await page.request.post(`/api/admin/clips/${first}/analysis/cancel`, {
+    headers,
+  });
   await context.close();
 });
 
-test("la planification avancée est en haut et l'historique garde les analyses", async ({
+test("la planification s'ouvre sur place, au-dessus de la liste, et l'historique garde les analyses", async ({
   browser,
 }) => {
   const clip = await uploadClip("fixture-queue-c.mp4", "shared");
@@ -88,13 +101,16 @@ test("la planification avancée est en haut et l'historique garde les analyses",
   });
   const page = await context.newPage();
   await page.goto("/queue");
-  const form = page.locator("[data-advanced-schedule]");
-  await expect(form).toBeVisible();
+  const form = page.locator("[data-plan]");
+  await expect(form).toHaveCount(0);
+  const open = page.getByRole("button", { name: "Schedule a task" });
+  await open.click();
+  await expect(open).toHaveAttribute("aria-expanded", "true");
   const formBox = await form.boundingBox();
-  const boardBox = await page
-    .getByRole("heading", { name: "Analyses in progress" })
+  const tabsBox = await page
+    .getByRole("navigation", { name: "Queue sections" })
     .boundingBox();
-  expect(formBox!.y).toBeLessThan(boardBox!.y);
+  expect(formBox!.y).toBeLessThan(tabsBox!.y);
 
   const me = await (await page.request.get("/api/auth/me")).json();
   const headers = {
@@ -124,25 +140,30 @@ test("la planification avancée est en haut et l'historique garde les analyses",
       })
     ).ok(),
   ).toBe(true);
-  // The cancelled analysis stays on the board and is also in the history.
+  // The cancelled analysis stays in the queue and is also in the history.
+  const tabs = page.getByRole("navigation", { name: "Queue sections" });
+  await tabs.getByRole("link", { name: /Errors/ }).click();
+  await expect(page.locator(`[data-run-card="${clip}"]`)).toContainText(
+    "Cancelled",
+  );
+  await tabs.getByRole("link", { name: "History" }).click();
+  await expect(page).toHaveURL(/\/queue\?tab=history$/);
+  const history = page.locator("[data-history]");
   await expect(
-    page.locator(`[data-run-card="${clip}"] [data-run-status]`),
-  ).toHaveText("Cancelled");
-  await page.getByRole("button", { name: "Clip history" }).click();
-  const dialog = page.getByRole("dialog");
-  await expect(
-    dialog.locator("[data-history-run]").filter({ hasText: "fixture-queue-c" }),
+    history
+      .locator("[data-history-run]")
+      .filter({ hasText: "fixture-queue-c" }),
   ).toHaveCount(1);
-  await expect(dialog.getByRole("search")).toBeVisible();
-  await dialog.getByLabel("Search a clip").fill("no-such-clip");
-  await dialog.getByRole("button", { name: "Search" }).click();
-  await expect(dialog.getByText("No finished analysis.")).toBeVisible();
+  await expect(history.getByRole("search")).toBeVisible();
+  await history.getByLabel("Search a clip").fill("no-such-clip");
+  await history.getByRole("button", { name: "Search" }).click();
+  await expect(history.getByText("No finished analysis.")).toBeVisible();
   const violations = (await new AxeBuilder({ page }).analyze()).violations;
   expect(violations).toEqual([]);
   await context.close();
 });
 
-test("les miniatures des cartes se chargent à l'apparition et se règlent en trois tailles", async ({
+test("les miniatures des lignes se chargent à l'apparition et se règlent en trois tailles", async ({
   browser,
 }) => {
   // The administrator already exists when the walkthrough above ran first.
@@ -196,7 +217,9 @@ test("les miniatures des cartes se chargent à l'apparition et se règlent en tr
     await new Promise((done) => setTimeout(done, 1500));
     await route.continue();
   });
-  await page.goto("/queue");
+  // A short window: the last rows are out of sight.
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await page.goto("/queue?tab=waiting");
   await expect(page.getByRole("status").first()).toHaveText("Live updates on");
   const cards = page.locator("[data-run-card]");
   await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
@@ -209,7 +232,6 @@ test("les miniatures des cartes se chargent à l'apparition et se règlent en tr
   const group = page.getByRole("radiogroup", { name: "Thumbnails" });
   await expect(group.getByRole("radio", { name: "Small" })).toBeChecked();
   await expect(thumbs.first()).toHaveAttribute("data-size", "small");
-  // The schedule form sits above the board: bring the board into the window first.
   await cards.first().scrollIntoViewIfNeeded();
   await expect(
     page.locator("[data-run-card] [data-thumbnail=loading]").first(),
