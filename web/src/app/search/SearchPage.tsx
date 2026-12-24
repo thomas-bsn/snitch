@@ -96,10 +96,10 @@ export function SearchPage() {
       : "";
 
   return (
-    <section className="flex flex-col gap-5 px-4 py-6 md:px-7">
+    <section className="flex flex-col gap-5 px-4 py-6 max-md:gap-4 max-md:py-4 md:px-7">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
-          <h1 className="text-[22px] font-semibold">
+          <h1 className="text-[22px] font-semibold max-md:sr-only">
             {t("pages.search.title")}
           </h1>
           {filters.q !== "" && result && result.total > 0 && (
@@ -136,7 +136,7 @@ export function SearchPage() {
           </div>
         </div>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_288px] lg:items-start">
+        <div className="grid gap-5 max-md:gap-4 lg:grid-cols-[minmax(0,1fr)_288px] lg:items-start">
           <div className="flex min-w-0 flex-col gap-4">
             {search.state.status === "failed" && (
               <div className="flex flex-col items-start gap-3">

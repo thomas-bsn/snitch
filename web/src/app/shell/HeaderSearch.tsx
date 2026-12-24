@@ -1,5 +1,6 @@
 import { History, Search, X } from "lucide-react";
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -11,11 +12,13 @@ import { ErrorAlert } from "../components/Alert";
 import { buttonClass } from "../components/buttons";
 import { useI18n } from "../i18n";
 import { useSession } from "../session";
+import { usePhone } from "./usePhone";
 import { searchHistoryApi, type SearchHistoryItem } from "./searchHistoryApi";
 
 /**
  * The search field of the header: submitting opens the search screen. Focusing it shows the
- * last searches of the account (ADR 0069), to run again or to remove.
+ * last searches of the account (ADR 0069), to run again or to remove. On a phone, where search is a
+ * screen of its own, they are its content as long as nothing is searched.
  */
 export function HeaderSearch() {
   const { t } = useI18n();
@@ -33,6 +36,11 @@ export function HeaderSearch() {
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const latest = useRef(0);
   const visible = open && items.length > 0;
+  const phone = usePhone();
+  const pinned =
+    phone &&
+    location.pathname === "/search" &&
+    !new URLSearchParams(location.search).get("q");
 
   // Synchronize before paint: a delayed effect could erase typing after navigation.
   useLayoutEffect(() => {
@@ -94,6 +102,12 @@ export function HeaderSearch() {
     setItems(next);
   }
 
+  useEffect(() => {
+    if (pinned) void show();
+    // Opened once, on arrival: `show` is a new function at every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pinned]);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     // Read the field itself: a submit that follows a scripted fill can arrive before React has
@@ -135,7 +149,7 @@ export function HeaderSearch() {
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.nativeEvent.isComposing) return;
-    if (event.key === "Escape" && visible) {
+    if (event.key === "Escape" && visible && !pinned) {
       // The browser would also empty a search field.
       event.preventDefault();
       input.current?.focus();
@@ -164,7 +178,8 @@ export function HeaderSearch() {
       className="min-w-0 max-w-[460px] flex-1 md:relative"
       onKeyDown={onKeyDown}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) close();
+        if (!pinned && !event.currentTarget.contains(event.relatedTarget))
+          close();
       }}
     >
       <form
@@ -181,7 +196,8 @@ export function HeaderSearch() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onFocus={(event) => {
-            if (!root.current?.contains(event.relatedTarget)) void show();
+            if (!root.current?.contains(event.relatedTarget) && !visible)
+              void show();
           }}
           onClick={() => {
             if (!open) void show();
@@ -205,7 +221,11 @@ export function HeaderSearch() {
           // Keeps the focus in the field: Safari gives none to a clicked button, and the
           // list would close before the click.
           onMouseDown={(event) => event.preventDefault()}
-          className="absolute inset-x-4 top-full z-40 max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-xl border border-line bg-surface p-1.5 text-ink shadow-pop md:inset-x-0 md:mt-1"
+          className={
+            pinned
+              ? "pt-1.5 text-base"
+              : "absolute inset-x-4 top-full z-40 max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-xl border border-line bg-surface p-1.5 text-ink shadow-pop md:inset-x-0 md:mt-1"
+          }
         >
           {failed && <ErrorAlert>{t("header.history.failed")}</ErrorAlert>}
           <ul>
@@ -219,7 +239,7 @@ export function HeaderSearch() {
                     setQuery(item.query);
                     search(item.query);
                   }}
-                  className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-left text-sm hover:bg-side"
+                  className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-left text-sm hover:bg-side max-md:text-base"
                 >
                   <History
                     className="size-4 shrink-0 text-mute"

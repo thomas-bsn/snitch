@@ -3197,6 +3197,7 @@ export const fr: Messages = {
       view: "Affichage",
       list: "Liste",
       icons: "Icônes",
+      videoCount: "{count} vidéo(s)",
       counts: "{folders} dossier(s) · {videos} vidéo(s)",
       root: "videos",
       voicesToProcess: "{count} voix à traiter",

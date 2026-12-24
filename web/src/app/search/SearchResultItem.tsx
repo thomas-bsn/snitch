@@ -61,7 +61,7 @@ export function SearchResultItem({
                 clip: result.clip_name,
                 time: timecode,
               })}
-              className="ml-auto inline-flex min-h-11 items-center font-mono text-[12px] font-semibold text-accent-ink underline underline-offset-2 hover:text-accent md:min-h-7"
+              className="ml-auto inline-flex min-h-11 items-center font-mono text-[12px] font-semibold text-accent-ink underline underline-offset-2 hover:text-accent max-md:min-w-11 max-md:justify-end md:min-h-7"
             >
               {timecode}
             </Link>
@@ -71,7 +71,7 @@ export function SearchResultItem({
             </span>
           )}
         </div>
-        <p className="m-0 text-[14px] leading-relaxed [overflow-wrap:anywhere]">
+        <p className="m-0 text-[14px] max-md:text-base leading-relaxed [overflow-wrap:anywhere]">
           “{before}
           {hit && (
             <mark className="rounded-sm bg-hit px-0.5 text-ink">{hit}</mark>

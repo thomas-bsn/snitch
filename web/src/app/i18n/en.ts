@@ -3143,6 +3143,7 @@ export const en = {
       view: "View",
       list: "List",
       icons: "Icons",
+      videoCount: "{count} video(s)",
       counts: "{folders} folder(s) · {videos} video(s)",
       root: "videos",
       voicesToProcess: "{count} voice(s) to process",
