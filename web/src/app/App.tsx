@@ -17,7 +17,7 @@ import {
   useLocation,
 } from "react-router";
 import { MetadataTab } from "./admin/metadata/MetadataSettings";
-import { AdminLayout } from "./admin/AdminLayout";
+import { AdminIndex, AdminLayout } from "./admin/AdminLayout";
 import { FoldersTab } from "./admin/folders/FoldersTab";
 import { QueuePage } from "./admin/queue/QueuePage";
 import { SemanticTab } from "./admin/semantic/SemanticTab";
@@ -37,6 +37,7 @@ import { RegisterPage } from "./screens/RegisterPage";
 import { SessionProvider, useSession } from "./session";
 import { SetupWizard } from "./setup/SetupWizard";
 import { AppShell } from "./shell/AppShell";
+import { MorePage } from "./shell/MorePage";
 import { GroupsTab } from "./people/GroupsTab";
 import { PeopleLayout } from "./people/PeopleLayout";
 import { PersonDirectory } from "./people/PersonDirectory";
@@ -106,11 +107,12 @@ function Routing() {
           </Route>
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="import" element={<ImportPage />} />
+          <Route path="more" element={<MorePage />} />
           <Route path="account/*" element={<AccountPage />} />
           <Route element={<RequireAdministrator />}>
             <Route path="queue" element={<QueuePage />} />
             <Route path="admin" element={<AdminLayout />}>
-              <Route index element={<Navigate to="workers" replace />} />
+              <Route index element={<AdminIndex />} />
               <Route path="users" element={<MembersTab />} />
               <Route path="users/signups" element={<SignupsTab />} />
               <Route path="users/person-links" element={<PersonLinksTab />} />

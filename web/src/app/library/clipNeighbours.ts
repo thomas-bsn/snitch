@@ -190,3 +190,17 @@ export function takeLastSeen(from: string): number | null {
     return null;
   }
 }
+
+/** Whether the list has a last clip to come back to, without taking it. */
+export function hasLastSeen(from: string): boolean {
+  try {
+    return (
+      from in
+      (JSON.parse(
+        window.sessionStorage.getItem(LAST_SEEN_KEY) ?? "{}",
+      ) as Record<string, number>)
+    );
+  } catch {
+    return false;
+  }
+}

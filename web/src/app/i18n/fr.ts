@@ -1600,6 +1600,11 @@ export const fr: Messages = {
     peopleToProcess: "{count} voix à trancher",
     import: "Importer",
     queue: "File de tâches",
+    back: "Retour",
+    clip: "Clip",
+    tabClips: "Clips",
+    tabQueue: "File",
+    more: "Plus",
   },
   notifications: {
     bell: "Notifications",

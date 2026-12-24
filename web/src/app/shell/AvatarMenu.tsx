@@ -16,7 +16,10 @@ import { isAdministrator, roleLabelKey } from "../roles";
 import { useSession } from "../session";
 import { useTheme } from "../theme";
 
-const themeChoices: Record<Theme, { label: MessageKey; icon: typeof Sun }> = {
+export const themeChoices: Record<
+  Theme,
+  { label: MessageKey; icon: typeof Sun }
+> = {
   light: { label: "menu.themeLight", icon: Sun },
   dark: { label: "menu.themeDark", icon: Moon },
   system: { label: "menu.themeSystem", icon: Monitor },

@@ -1574,6 +1574,11 @@ export const en = {
     peopleToProcess: "{count} voice(s) to decide",
     import: "Import",
     queue: "Task queue",
+    back: "Back",
+    clip: "Clip",
+    tabClips: "Clips",
+    tabQueue: "Queue",
+    more: "More",
   },
   notifications: {
     bell: "Notifications",
