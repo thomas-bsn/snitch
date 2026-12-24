@@ -4,7 +4,7 @@ Refonte d'interface seulement : adresses, rôles, appels d'API, direct et masqua
 
 ## Lots
 
-1. Navigation, gabarit commun et groupe Machines (ce lot).
+1. Navigation, gabarit commun et groupe Machines.
 2. Groupe Analyse.
 3. Groupes Bibliothèque et Accès et sorties.
 
@@ -18,12 +18,12 @@ Source : les routes de `web/src/app/App.tsx`. Toute l'administration demande le 
 | Machines | Workers, fiche | `/admin/workers/:id` | — | C, introuvable, E avec nouvel essai, révoqué, hors ligne, ne réclame plus, installation en échec | Onze cartes de même poids ; diagnostic sous l'installation | 1 | Refait |
 | Machines | Workers, ajout et installation | `/admin/workers/new` | — | C, E avec nouvel essai, HTTP non chiffré, commande affichée une fois | Avertissement HTTP au milieu du formulaire, loin de son choix | 1 | Refait |
 | Machines | Mises à jour | `/admin/worker-updates` | — | C, V, E avec nouvel essai, registre injoignable, catalogue absent | Aucun titre d'écran ; états sans symbole ; tableau à défilement horizontal | 1 | Refait |
-| Analyse | Transcription | `/admin/transcription` | — | C, E | Titre différent du menu ; formulaire long sans hiérarchie ; tableau des Workers à neuf colonnes ; pas de nouvel essai | 2 | À faire |
-| Analyse | Vocabulaire | `/admin/transcription/vocabulary` | — | C, V, E | Formulaire d'ajout avant la liste ; version technique en tête ; pas de nouvel essai | 2 | À faire |
-| Analyse | Voix | `/admin/voice` | Modification : SA | C, V, E | Titre « Modèles vocaux » ; feuille de style à part (`voice-workspace.css`) ; tableau à défilement horizontal | 2 | À faire |
-| Analyse | Benchmark | `/admin/benchmark` | — | C, V, E | Aucun titre d'écran, première section au même niveau | 2 | À faire |
-| Analyse | Résultats du benchmark | `/admin/benchmark/results` (et `?run=`) | — | C, V, E, benchmark en échec | Aucun titre d'écran dans la liste | 2 | À faire |
-| Analyse | Recherche sémantique | `/admin/semantic` | — | C, E, non validé, test expiré | État écrit en texte simple, sans symbole ; pas de nouvel essai | 2 | À faire |
+| Analyse | Transcription | `/admin/transcription` | — | C, E | Titre différent du menu ; formulaire long sans hiérarchie ; tableau des Workers à neuf colonnes ; pas de nouvel essai | 2 | Refait |
+| Analyse | Vocabulaire | `/admin/transcription/vocabulary` | — | C, V, E | Formulaire d'ajout avant la liste ; version technique en tête ; pas de nouvel essai | 2 | Refait |
+| Analyse | Voix | `/admin/voice` | Modification : SA | C, V, E | Titre « Modèles vocaux » ; feuille de style à part (`voice-workspace.css`) ; tableau à défilement horizontal | 2 | Refait |
+| Analyse | Benchmark | `/admin/benchmark` | — | C, V, E | Aucun titre d'écran, première section au même niveau | 2 | Refait |
+| Analyse | Résultats du benchmark | `/admin/benchmark/results` (et `?run=`) | — | C, V, E, benchmark en échec | Aucun titre d'écran dans la liste | 2 | Refait |
+| Analyse | Recherche sémantique | `/admin/semantic` | — | C, E, non validé, test expiré | État écrit en texte simple, sans symbole ; pas de nouvel essai | 2 | Refait |
 | Bibliothèque | Dossiers et Racine | `/admin/folders` | — | C, V, E | Trois sujets de même poids ; titre différent du menu ; largeurs de cartes différentes | 3 | Refait |
 | Bibliothèque | Dates et fuseau | `/admin/metadata` | — | E après une action | Pas de chargement ni d'erreur de lecture ; erreurs annoncées comme une réussite ; confirmation native du navigateur ; titre différent du menu | 3 | Refait |
 | Accès et sorties | Membres | `/admin/users` | Selon le membre visé | C, E | Tableau à défilement horizontal ; pas de nouvel essai | 3 | Refait |
@@ -32,7 +32,7 @@ Source : les routes de `web/src/app/App.tsx`. Toute l'administration demande le 
 | Accès et sorties | Notifications Discord | `/admin/notifications` | Webhook : SA | C, V, E | Titre « Webhook Discord » ; pas de nouvel essai | 3 | Refait |
 | Accès et sorties | Exports | `/admin/exports` | Clé maître : SA | E | Deux sujets sans rapport de sensibilité visible | 3 | Refait |
 
-Les écrans du lot 2 fonctionnent dans la nouvelle navigation et gardent leur mise en page. Seules leurs entrées de menu ont changé de nom ; leurs titres suivront avec leur lot.
+L'écran Voix montre toujours ce qui demande une action et la production, puis un onglet par sujet (`?view=`) : Workers, Catalogue, Engines, Identification et seuils, Accès Hugging Face, Historique.
 
 ## Navigation
 
@@ -51,12 +51,12 @@ Les pièces sont dans `web/src/app/admin/AdminPage.tsx` et s'appuient sur `web/s
 | `DiagnosticNotice` | Juste sous le titre : ce qui demande une action et laquelle. Ambre pour un point à regarder, rouge pour un échec. Rien quand tout va bien. |
 | `AdminSection` | Une partie titrée, séparée par une ligne, sans carte. |
 | `SettingRow`, `ToggleRow` | Un réglage par ligne : nom et aide à gauche, contrôle à droite, dessous sur téléphone. |
-| `ItemList`, `ItemRow` | Une chose par ligne : nom, faits, état, action. Remplace les tableaux qui défilent sur téléphone. |
+| `ItemList`, `ItemRow` | Une chose par ligne : nom, faits, état, action. Remplace les tableaux qui défilent sur téléphone. Exception : les mesures que l'on compare colonne à colonne (résultats de benchmark, calibration) restent des tableaux, dans une zone qui défile seule et s'atteint au clavier. |
 | `Facts`, `Fact` | Des valeurs que l'on ne modifie pas. |
 | `AdvancedSettings` | Replié, en fin d'écran ou de section, pour ce que presque personne ne change. Jamais pour un avertissement. |
 | `Loaded`, `EmptyState` | Chargement annoncé, erreur avec un nouvel essai, vide qui dit pourquoi et quoi faire. |
 
 - Titres : `h1` Administration, `h2` écran, `h3` section.
-- Un état est toujours un symbole et un texte (`StatusPill`), jamais une couleur seule.
+- Un état est toujours un symbole et un texte (`StatusPill`), jamais une couleur seule. Le ton `warn` signale un état à regarder, `bad` un échec.
 - Cibles de 44 px sur téléphone, aucun défilement horizontal de la page à 320 px.
 - Une action destructive reste dans sa section, en fin d'écran, avec sa confirmation.
