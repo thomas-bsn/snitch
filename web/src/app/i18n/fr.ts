@@ -1592,8 +1592,7 @@ export const fr: Messages = {
     },
     unreadable: "Secrets à ressaisir : {names}",
     saveSettings: "Enregistrer les réglages",
-    exportsLead:
-      "Les données à sortir de Snitch. La clé maître est un secret : elle ne se partage pas.",
+    exportsLead: "Les données à sortir de Snitch.",
     correctedSegments: "Segments corrigés",
     secret: "Secret",
     masterSensitive:

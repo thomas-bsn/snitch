@@ -1564,8 +1564,7 @@ export const en = {
     },
     unreadable: "Secrets to enter again: {names}",
     saveSettings: "Save settings",
-    exportsLead:
-      "Data to take out of Snitch. The master key is a secret: do not share it.",
+    exportsLead: "Data to take out of Snitch.",
     correctedSegments: "Corrected segments",
     secret: "Secret",
     masterSensitive:

@@ -1,6 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, request, test, type Page } from "@playwright/test";
-import { ADMIN, installAdministrator, sessionFor } from "./shell-fixture";
+import {
+  ADMIN,
+  OPERATOR,
+  createOperator,
+  installAdministrator,
+  sessionFor,
+} from "./shell-fixture";
 
 // The "Library" and "Access and outputs" screens of the administration (#281): a failed read can be
 // tried again, a failure is never announced as a success, and every decision fits a phone.
@@ -180,5 +186,214 @@ test.describe.serial("écrans Bibliothèque et Accès et sorties", () => {
       /.+/,
     );
     await expectNoViolations(page);
+  });
+
+  test.describe("pour un Administrateur qui n'est pas Super-administrateur", () => {
+    test.beforeAll(createOperator);
+    test.beforeEach(async ({ context }) => {
+      await context.clearCookies();
+      await context.addCookies((await sessionFor(OPERATOR)).cookies);
+    });
+
+    test("il décide une inscription, mais ne fait que lire les réglages Discord et le bot", async ({
+      page,
+    }) => {
+      const origin = process.env.SNITCH_TEST_URL!;
+      const guest = await request.newContext({
+        baseURL: origin,
+        extraHTTPHeaders: { Origin: origin },
+      });
+      const registered = await guest.post("/api/auth/register", {
+        data: { username: "newcomer", password: "synthetic-password-789" },
+      });
+      expect(registered.status()).toBe(201);
+      await guest.dispose();
+      // A connected bot, without calling Discord.
+      await page.route("**/api/admin/discord-bot", (route) =>
+        route.fulfill({
+          json: {
+            status: "connected",
+            bot_name: "synthetic-bot",
+            last_error: "",
+            running: false,
+            last_refreshed: 0,
+            last_failed: 0,
+          },
+        }),
+      );
+      await page.goto("/admin/users/signups");
+      await page.getByRole("button", { name: "Approve newcomer" }).click();
+      await expect(page.getByRole("status")).toHaveText("Changes saved.");
+      await expect(
+        page.getByRole("button", { name: "Approve newcomer" }),
+      ).toHaveCount(0);
+
+      await page.getByText("Sign-up and Discord settings").click();
+      await expect(
+        page.getByText("Only the Super-administrator can change these"),
+      ).toBeVisible();
+      await expect(
+        page.getByLabel("Require approval for sign-ups"),
+      ).toBeDisabled();
+      await expect(page.getByLabel("Discord application ID")).toBeDisabled();
+      await expect(
+        page.getByLabel("Discord application secret"),
+      ).toBeDisabled();
+      await expect(page.getByLabel("Discord return address")).toHaveAttribute(
+        "readonly",
+      );
+      await expect(
+        page.getByRole("button", { name: "Save settings" }),
+      ).toHaveCount(0);
+
+      await page.getByText("Discord Bot — Profile Pictures").click();
+      await expect(
+        page.getByText("Only the Super-administrator can configure the bot."),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Sync Now" }),
+      ).toBeEnabled();
+      await expect(page.getByLabel("Bot Token")).toHaveCount(0);
+      for (const name of ["Save new token", "Test Connection", "Disconnect"])
+        await expect(page.getByRole("button", { name })).toHaveCount(0);
+      await expectNoViolations(page);
+    });
+
+    test("il lit l'état du webhook sans pouvoir y toucher", async ({
+      page,
+    }) => {
+      await page.route("**/api/admin/notification-webhook", (route) =>
+        route.fulfill({
+          json: {
+            configured: true,
+            enabled: true,
+            categories: ["access_requests"],
+            hint: "4455",
+            last_status: "failed",
+            last_error: "http_404",
+            last_attempt_at: null,
+            last_success_at: null,
+            pending: 0,
+            failed: 1,
+            deliveries: [],
+            audit: [],
+          },
+        }),
+      );
+      await page.goto("/admin/notifications");
+      await expect(page.getByTestId("webhook-state")).toHaveText(
+        "Enabled (webhook …4455)",
+      );
+      await expect(
+        page.getByText("Only the Super-administrator can configure the"),
+      ).toBeVisible();
+      // The advice is one this role can follow.
+      await expect(
+        page.getByRole("status").filter({ hasText: "delivery" }),
+      ).toContainText("Tell the Super-administrator");
+      const screen = page.getByRole("main");
+      await expect(screen.getByRole("textbox")).toHaveCount(0);
+      await expect(screen.getByRole("checkbox")).toHaveCount(0);
+      for (const name of ["Save", "Send a test message", "Remove the webhook"])
+        await expect(page.getByRole("button", { name })).toHaveCount(0);
+      await expectNoViolations(page);
+    });
+
+    test("il télécharge les segments corrigés et ne voit rien de la clé maître", async ({
+      page,
+    }) => {
+      await page.goto("/admin/exports");
+      const downloading = page.waitForEvent("download");
+      await page
+        .getByRole("link", { name: "Download corrected segments" })
+        .click();
+      expect((await downloading).suggestedFilename()).toBe(
+        "segment-corrections.ndjson",
+      );
+      await expect(page.getByRole("main")).not.toContainText(/master key/i);
+      await expectNoViolations(page);
+    });
+
+    test("il règle les dossiers et les dates", async ({ page }) => {
+      await page.goto("/admin/folders");
+      const automatic = page.getByRole("checkbox", {
+        name: "Full automatic analysis",
+      });
+      await automatic.uncheck();
+      await expect(automatic).toBeEnabled();
+      await page.reload();
+      await expect(automatic).not.toBeChecked();
+      await automatic.check();
+      await expect(automatic).toBeEnabled();
+      await expect(
+        page.getByLabel("Root folder accessible to Snitch"),
+      ).toBeEditable();
+      await expect(
+        page.getByRole("button", { name: "Save folder" }),
+      ).toBeEnabled();
+      await page.goto("/admin/metadata");
+      await page.getByLabel("Country").selectOption("BE");
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await expect(page.getByRole("status")).toHaveText("Location saved.");
+    });
+
+    test("le Super-administrateur est en lecture seule, un membre se modifie sans changer de rôle", async ({
+      page,
+    }) => {
+      await page.goto("/admin/users");
+      const panel = page.getByRole("dialog");
+      await page.getByRole("button", { name: "Edit administrator" }).click();
+      await expect(panel).toContainText("You cannot edit this account.");
+      await expect(panel.getByLabel("Username")).toHaveAttribute("readonly");
+      await expect(panel.getByRole("button", { name: "Save" })).toBeDisabled();
+      for (const name of [
+        "Set a temporary password",
+        /Sign out everywhere/,
+        "Delete member",
+      ])
+        await expect(panel.getByRole("button", { name })).toHaveCount(0);
+      await panel.getByRole("button", { name: "Close" }).click();
+      await page.getByRole("button", { name: "Edit newcomer" }).click();
+      await expect(panel.getByLabel("Role", { exact: true })).toBeDisabled();
+      await panel.getByLabel("Display name").fill("Synthetic newcomer");
+      await panel.getByRole("button", { name: "Save" }).click();
+      await expect(panel.getByRole("status")).toContainText("Changes saved");
+    });
+
+    test("le serveur refuse les actions réservées, même sans passer par l'écran", async ({
+      page,
+    }) => {
+      const headers = {
+        Origin: process.env.SNITCH_TEST_URL!,
+        "X-CSRF-Token": (await (await page.request.get("/api/auth/me")).json())
+          .csrf_token,
+      };
+      const { items }: { items: { id: number; username: string }[] } = await (
+        await page.request.get("/api/admin/members")
+      ).json();
+      const owner = `/api/admin/members/${items.find((m) => m.username === ADMIN.username)!.id}`;
+      const reserved = "super_administrator_required";
+      for (const [method, path, error, data] of [
+        ["POST", "/api/admin/master-key/export", reserved],
+        ["PUT", "/api/admin/settings", reserved, { client_id: "x" }],
+        ["PUT", "/api/admin/discord-bot", reserved, { token: "synthetic" }],
+        ["DELETE", "/api/admin/discord-bot", reserved],
+        ["POST", "/api/admin/discord-bot/test", reserved],
+        ["PUT", "/api/admin/notification-webhook", reserved, {}],
+        ["DELETE", "/api/admin/notification-webhook", reserved],
+        ["POST", "/api/admin/notification-webhook/test", reserved],
+        ["PATCH", owner, "member_protected", { display_name: "x" }],
+        ["POST", `${owner}/password`, "member_protected"],
+        ["DELETE", `${owner}/sessions`, "member_protected"],
+      ] as [string, string, string, object?][]) {
+        const response = await page.request.fetch(path, {
+          method,
+          headers,
+          data,
+        });
+        expect(response.status(), `${method} ${path}`).toBe(403);
+        expect(await response.json(), `${method} ${path}`).toEqual({ error });
+      }
+    });
   });
 });

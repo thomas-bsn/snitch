@@ -1,45 +1,13 @@
-import { test, expect, request } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import {
   ADMIN,
   MEMBER,
-  approveSignUp,
+  OPERATOR,
   createApprovedMember,
+  createOperator,
   installAdministrator,
   sessionFor,
 } from "./shell-fixture";
-
-const OPERATOR = {
-  username: "operator-user",
-  password: "synthetic-password-789",
-};
-
-async function createOperator() {
-  const origin = process.env.SNITCH_TEST_URL!;
-  const guest = await request.newContext({
-    baseURL: origin,
-    extraHTTPHeaders: { Origin: origin },
-  });
-  expect(
-    (await guest.post("/api/auth/register", { data: OPERATOR })).status(),
-  ).toBe(201);
-  await guest.dispose();
-  await approveSignUp(OPERATOR);
-  const api = await request.newContext({
-    baseURL: origin,
-    extraHTTPHeaders: { Origin: origin },
-    storageState: await sessionFor(ADMIN),
-  });
-  const me = await (await api.get("/api/auth/me")).json();
-  const { items: members }: { items: { id: number; username: string }[] } =
-    await (await api.get("/api/admin/members")).json();
-  const id = members.find((m) => m.username === OPERATOR.username)!.id;
-  const done = await api.put(`/api/admin/members/${id}/role`, {
-    data: { role: "admin" },
-    headers: { "X-CSRF-Token": me.csrf_token },
-  });
-  expect(done.status()).toBe(200);
-  await api.dispose();
-}
 
 test.describe.serial("file de tâches dans la barre latérale", () => {
   test.beforeAll(async () => {
