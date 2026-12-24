@@ -2669,6 +2669,8 @@ export const en = {
       notClaiming: "Online, no longer claiming tasks",
       offline: "Offline",
       revoked: "Revoked",
+      waitingClaims:
+        "The Worker answers but still asks for no task. It is only shown back online once it asks for one.",
     },
     never: "Never",
     notDeclared: "Not declared",
@@ -2688,7 +2690,7 @@ export const en = {
           "Installation complete: the first pulse was received. This does not say whether the Worker is reachable now.",
         voice_ready: "The Worker passed a synthetic voice test.",
         failed:
-          "The installation stopped at a step. See the recovery action below.",
+          "The installation stopped at a step. See the recovery action at the top of the page.",
         never_connected:
           "No pulse for more than 24 hours since creation. Delete this Worker and generate a new command.",
       },

@@ -2715,6 +2715,8 @@ export const fr: Messages = {
       online: "En ligne",
       notClaiming: "En ligne, ne réclame plus de tâches",
       offline: "Hors ligne",
+      waitingClaims:
+        "Le Worker répond mais ne demande toujours aucune tâche. Il n’est affiché de retour en ligne qu’une fois qu’il en demande une.",
       revoked: "Révoqué",
     },
     never: "Jamais",
@@ -2734,7 +2736,7 @@ export const fr: Messages = {
           "Installation terminée : le premier pouls a été reçu. Cela ne dit pas si le Worker est joignable maintenant.",
         voice_ready: "Le Worker a réussi un test vocal synthétique.",
         failed:
-          "L’installation s’est arrêtée à une étape. Voir l’action de reprise ci-dessous.",
+          "L’installation s’est arrêtée à une étape. Voir l’action de reprise en haut de la page.",
         never_connected:
           "Aucun pouls depuis plus de 24 heures après la création. Supprimez ce Worker et générez une nouvelle commande.",
       },

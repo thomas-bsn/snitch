@@ -1,3 +1,4 @@
+import { Download, RotateCw, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { ErrorAlert, StatusNotice } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
@@ -51,6 +52,11 @@ const STATE_TONES: Record<string, PillTone> = {
   restarting: "busy",
   rolled_back: "bad",
   failed: "bad",
+};
+
+const STATE_ICONS: Record<string, LucideIcon> = {
+  pulling: Download,
+  restarting: RotateCw,
 };
 
 /** Text key of a stable cause code, when the screen knows it. */
@@ -134,6 +140,9 @@ export function WorkerUpdatesTab() {
         {(updates) => {
           const listed = updates.catalog_available && catalog.length > 0;
           const workers = updates.workers ?? [];
+          const failed = workers.filter(
+            ({ state }) => state === "failed" || state === "rolled_back",
+          );
           return (
             <>
               {mode === "latest" && updates.check_failed && (
@@ -141,16 +150,35 @@ export function WorkerUpdatesTab() {
                   <p>{t("workerUpdates.checkFailed")}</p>
                 </DiagnosticNotice>
               )}
+              {failed.length > 0 && (
+                <DiagnosticNotice tone="bad">
+                  {failed.map(({ id, name, state, cause_code }) => (
+                    <p key={id}>
+                      {t("admin.fact", {
+                        label: name,
+                        value: t(causeKey(cause_code) ?? stateKey(state)),
+                      })}
+                    </p>
+                  ))}
+                </DiagnosticNotice>
+              )}
               <form onSubmit={save} className="flex flex-col gap-4">
                 <div>
                   <SettingRow
                     label={t("workerUpdates.strategyLegend")}
                     help={
-                      mode === "latest"
-                        ? t("workerUpdates.latestHelp")
-                        : mode === "disabled"
-                          ? t("workerUpdates.disabledHelp")
-                          : undefined
+                      <>
+                        {mode !== "pinned" && (
+                          <p>
+                            {t(
+                              mode === "latest"
+                                ? "workerUpdates.latestHelp"
+                                : "workerUpdates.disabledHelp",
+                            )}
+                          </p>
+                        )}
+                        <p>{t("workerUpdates.compatibility")}</p>
+                      </>
                     }
                   >
                     {(field) => (
@@ -196,16 +224,11 @@ export function WorkerUpdatesTab() {
                     <SettingRow
                       label={t("workerUpdates.targetLabel")}
                       help={
-                        <>
-                          {!listed && (
-                            <p>
-                              {updates.catalog_available
-                                ? t("workerUpdates.noVersions")
-                                : t("workerUpdates.catalogUnavailable")}
-                            </p>
-                          )}
-                          <p>{t("workerUpdates.compatibility")}</p>
-                        </>
+                        listed
+                          ? undefined
+                          : updates.catalog_available
+                            ? t("workerUpdates.noVersions")
+                            : t("workerUpdates.catalogUnavailable")
                       }
                     >
                       {(field) =>
@@ -271,7 +294,10 @@ export function WorkerUpdatesTab() {
                 ) : (
                   <ItemList label={t("workerUpdates.reports")}>
                     {workers.map((worker) => {
-                      const cause = causeKey(worker.cause_code);
+                      // The cause of a failure is already said under the title.
+                      const cause = failed.includes(worker)
+                        ? undefined
+                        : causeKey(worker.cause_code);
                       return (
                         <ItemRow
                           key={worker.id}
@@ -292,6 +318,7 @@ export function WorkerUpdatesTab() {
                           status={
                             <StatusPill
                               tone={STATE_TONES[worker.state] ?? "idle"}
+                              icon={STATE_ICONS[worker.state]}
                             >
                               {t(stateKey(worker.state))}
                             </StatusPill>

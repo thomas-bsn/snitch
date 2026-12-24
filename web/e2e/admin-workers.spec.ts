@@ -321,13 +321,17 @@ test.describe.serial("administration et Workers", () => {
       ]),
     ).toBe(204);
     let section = await open();
-    await expect(section).toContainText(
+    // The failure is said once, under the title.
+    const failure = page.getByRole("alert");
+    await expect(failure).toContainText(
       "Failed at Image: Image download failed",
     );
-    await expect(section).toContainText("Recovery action");
-    await expect(section).toContainText(
+    await expect(failure).toContainText("Recovery action");
+    await expect(failure).toContainText(
       "Check the network and registry access",
     );
+    await expect(section).not.toContainText("Recovery action");
+    await expect(section).toContainText("Failed");
     await expect(section).toContainText("Transcription");
     await expectNoViolations(page);
 
@@ -341,7 +345,7 @@ test.describe.serial("administration et Workers", () => {
     section = await open();
     await expect(section).toContainText("Installation");
     await expect(section).toContainText("received later");
-    await expect(section).not.toContainText("Failed at");
+    await expect(failure).toHaveCount(0);
 
     // Voice is unavailable with its cause while the Worker is not even connected yet.
     expect(
@@ -393,6 +397,57 @@ test.describe.serial("administration et Workers", () => {
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
+    await context.close();
+  });
+
+  test("un Worker qui répond sans rien réclamer n'est pas annoncé de retour", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      storageState: await sessionFor(ADMIN),
+    });
+    const page = await context.newPage();
+    const me = await (await page.request.get("/api/auth/me")).json();
+    const headers = {
+      Origin: process.env.SNITCH_TEST_URL!,
+      "X-CSRF-Token": me.csrf_token,
+    };
+    const { id } = await (
+      await page.request.post("/api/admin/workers", {
+        headers,
+        data: { name: "stalled-worker", max_concurrency: 1 },
+      })
+    ).json();
+    const seen = { claim_stalled: true, last_seen_at: "2026-11-05T10:00:00Z" };
+    await page.route(`**/api/admin/workers/${id}/events`, (route) =>
+      route.abort(),
+    );
+    await page.route(`**/api/admin/workers/${id}`, async (route) =>
+      route.fulfill({
+        json: {
+          ...(await (await route.fetch()).json()),
+          connected: true,
+          ...seen,
+        },
+      }),
+    );
+    await page.goto(`/admin/workers/${id}`);
+    // Said once, under the title.
+    await expect(page.getByText("has not asked for a task")).toHaveCount(1);
+    await page.getByRole("button", { name: "Diagnose / Reconnect" }).click();
+    const diagnosis = page.getByRole("region", {
+      name: "Connection and recovery",
+    });
+    seen.last_seen_at = "2026-11-05T10:01:00Z";
+    await expect(
+      diagnosis.locator("dd").filter({ hasText: /:01/ }),
+    ).toBeVisible({ timeout: 15000 });
+    await expect(diagnosis).not.toContainText("The Worker is back online");
+    seen.claim_stalled = false;
+    await expect(diagnosis).toContainText("The Worker is back online", {
+      timeout: 15000,
+    });
+    await page.request.delete(`/api/admin/workers/${id}`, { headers });
     await context.close();
   });
 
@@ -480,6 +535,10 @@ test.describe.serial("administration et Workers", () => {
     await expect(page).toHaveURL(/\/admin\/workers\/wk_/);
     const replacementId = page.url().split("/").pop()!;
     expect(replacementId).not.toBe(firstId);
+    // The single-use command stays on the page that showed it.
+    await expect(
+      page.getByRole("textbox", { name: "Worker installation command" }),
+    ).toHaveCount(0);
     await expect(
       page.getByRole("heading", { name: "gaming-pc" }),
     ).toBeVisible();
@@ -601,6 +660,55 @@ test.describe.serial("administration et Workers", () => {
       // Back to a pinned version: the manual choice is editable again.
       await page.getByLabel("Update strategy").selectOption("pinned");
       await expect(page.getByLabel("Target version")).toBeEnabled();
+      await context.close();
+    });
+
+    test("un échec est dit sous le titre, une seule fois, et la compatibilité dans chaque mode", async ({
+      browser,
+    }) => {
+      const report = { version: "v1.1.0", digest: "", reported_at: null };
+      const { context, page } = await open(browser, () => ({
+        ...listing,
+        workers: [
+          {
+            ...report,
+            id: "wk_1",
+            name: "gaming-pc",
+            state: "failed",
+            cause_code: "image_pull_failed",
+          },
+          {
+            ...report,
+            id: "wk_2",
+            name: "nas",
+            state: "rolled_back",
+            cause_code: "",
+          },
+          {
+            ...report,
+            id: "wk_3",
+            name: "laptop",
+            state: "pulling",
+            cause_code: "",
+          },
+        ],
+      }));
+      const notice = page.getByRole("status").filter({ hasText: "gaming-pc" });
+      await expect(notice).toContainText(
+        "gaming-pc: The image could not be downloaded.",
+      );
+      await expect(notice).toContainText("nas: Rolled back");
+      await expect(notice).not.toContainText("laptop");
+      await expect(
+        page.getByText("The image could not be downloaded."),
+      ).toHaveCount(1);
+      for (const mode of ["pinned", "latest", "disabled"]) {
+        await page.getByLabel("Update strategy").selectOption(mode);
+        await expect(
+          page.getByText("Snitch does not block a version"),
+        ).toBeVisible();
+      }
+      await expectNoViolations(page);
       await context.close();
     });
 
