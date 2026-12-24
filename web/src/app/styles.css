@@ -159,3 +159,19 @@
     min-height: 40px;
   }
 }
+
+/* Task queue: a running step moves without telling how far it is, and a row that changes section arrives softly. */
+@keyframes queue-step {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(200%);
+  }
+}
+@keyframes queue-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}

@@ -28,7 +28,7 @@ const sizeLabels: Record<ThumbnailSize, MessageKey> = {
   large: "queue.thumbnail.large",
 };
 
-/** Three-way setting for the first image of the cards: none, small (default), large. */
+/** Three-way setting for the first image of the rows: none, small (default), large. */
 export function ThumbnailSetting() {
   const { t } = useI18n();
   const size = useThumbnailSize();
@@ -36,12 +36,15 @@ export function ThumbnailSetting() {
     <div
       role="radiogroup"
       aria-label={t("queue.thumbnail.title")}
-      className="inline-flex items-center gap-1 self-end rounded-lg border border-line p-1 text-sm"
+      className="inline-flex flex-wrap items-center gap-1 text-sm"
     >
+      <span aria-hidden="true" className="mr-1">
+        {t("queue.thumbnail.title")}
+      </span>
       {THUMBNAIL_SIZES.map((option) => (
         <label
           key={option}
-          className="min-h-9 cursor-pointer rounded-md px-3 py-1.5 has-[:checked]:bg-accent-soft has-[:checked]:font-medium has-[:focus-visible]:outline-2"
+          className="inline-flex min-h-11 cursor-pointer items-center rounded-md px-3 md:min-h-8 has-[:checked]:bg-accent-soft has-[:checked]:font-medium has-[:focus-visible]:outline-2"
         >
           <input
             type="radio"
@@ -77,14 +80,21 @@ const tiles = [
 /**
  * First image of a clip, taken by the browser as in the library. The clip is only
  * asked for (state, then media) once the tile scrolls into view, so a long queue
- * does not fetch a video per card.
+ * does not fetch a video per row. The width asked for wins over the setting of the list.
  */
-export function ClipThumbnail({ clipId }: { clipId: number }) {
+export function ClipThumbnail({
+  clipId,
+  full = false,
+}: {
+  clipId: number;
+  full?: boolean;
+}) {
   const { t } = useI18n();
-  const chosenSize = useThumbnailSize();
+  const setting = useThumbnailSize();
+  const chosenSize = full ? "full" : setting;
   const [phase, setPhase] = useState<Phase>("waiting");
   const [stateKnown, setStateKnown] = useState(false);
-  const tile = useRef<HTMLDivElement>(null);
+  const tile = useRef<HTMLSpanElement>(null);
   const seen = phase !== "waiting";
 
   useEffect(() => {
@@ -126,13 +136,13 @@ export function ClipThumbnail({ clipId }: { clipId: number }) {
 
   if (chosenSize === "none") return null;
   const size = chosenSize;
-  const shape = size === "large" ? "w-full" : "w-24 shrink-0";
+  const shape = { small: "w-16", large: "w-28 md:w-36", full: "w-full" }[size];
   return (
-    <div
+    <span
       ref={tile}
       data-thumbnail={phase}
       data-size={size}
-      className={`relative aspect-video ${shape} overflow-hidden rounded-md border border-line bg-linear-to-br ${tiles[clipId % tiles.length]}`}
+      className={`relative block aspect-video ${shape} overflow-hidden rounded-md border border-line bg-linear-to-br ${tiles[clipId % tiles.length]}`}
     >
       {stateKnown && phase !== "missing" && (
         <video
@@ -146,18 +156,17 @@ export function ClipThumbnail({ clipId }: { clipId: number }) {
           className="absolute inset-0 size-full object-cover"
         />
       )}
-      {phase === "missing" ? (
+      {phase === "missing" && (
         <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-1 text-center text-[11px] leading-tight text-mute">
-          <ImageOff size={size === "large" ? 20 : 14} aria-hidden="true" />
-          {t("queue.thumbnail.missing")}
-        </span>
-      ) : (
-        phase !== "ready" && (
-          <span className="absolute inset-0 flex items-center justify-center p-1 text-center text-[11px] text-mute motion-safe:animate-pulse">
-            {t("queue.thumbnail.loading")}
+          <ImageOff size={size === "small" ? 14 : 20} aria-hidden="true" />
+          <span className={size === "small" ? "sr-only" : undefined}>
+            {t("queue.thumbnail.missing")}
           </span>
-        )
+        </span>
       )}
-    </div>
+      {(phase === "waiting" || phase === "loading") && (
+        <span className="absolute inset-0 bg-surface/40 motion-safe:animate-pulse" />
+      )}
+    </span>
   );
 }

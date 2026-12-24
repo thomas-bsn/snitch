@@ -1,7 +1,6 @@
 import type { components } from "../../../api.gen";
 import { useI18n } from "../../i18n";
-import type { MessageKey } from "../../i18n/messages";
-import { Diagnosis } from "./AnalysisBoard";
+import { Diagnosis } from "./Diagnosis";
 
 type Event = components["schemas"]["AnalysisStepEvent"];
 
@@ -14,6 +13,7 @@ export function StepTimeline({
   step,
   events,
 }: {
+  /** The name of the step, in words. */
   step: string;
   events: Event[];
 }) {
@@ -22,9 +22,7 @@ export function StepTimeline({
   return (
     <ol
       data-timeline
-      aria-label={t("queue.board.timeline.label", {
-        step: t(`clip.analysis.step.${step}` as MessageKey),
-      })}
+      aria-label={t("queue.timeline.label", { step })}
       className="m-0 mt-1 flex list-none flex-col gap-1 border-l border-line p-0 pl-3"
     >
       {events.map((event) => {
@@ -33,12 +31,10 @@ export function StepTimeline({
             ? event.worker_name || event.actor_id
             : undefined;
         const facts = [
-          worker && t("queue.board.timeline.worker", { name: worker }),
-          event.model &&
-            t("queue.board.timeline.model", { model: event.model }),
-          event.attempt != null &&
-            t("queue.board.attempt", { n: event.attempt }),
-          t("queue.board.timeline.cycle", { n: event.cycle }),
+          worker && t("queue.timeline.worker", { name: worker }),
+          event.model && t("queue.timeline.model", { model: event.model }),
+          event.attempt != null && t("queue.attempt", { n: event.attempt }),
+          t("queue.timeline.cycle", { n: event.cycle }),
         ].filter(Boolean);
         return (
           <li
