@@ -470,6 +470,21 @@ test("préparation : choisir les pistes quand l'analyse l'attend, en français",
   await choice.getByLabel(/Piste 7 — Microphone/).check();
   const violations = (await new AxeBuilder({ page }).analyze()).violations;
   expect(violations).toEqual([]);
+  // The same choice on a phone: nothing past the edge, tracks a finger reaches.
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const box of await choice.locator("input:visible, button").all()) {
+    const target = await box.evaluate((element) =>
+      ((element as HTMLInputElement).labels?.[0] ?? element)
+        .getBoundingClientRect()
+        .toJSON(),
+    );
+    expect(target.right).toBeLessThanOrEqual(320);
+    expect(target.height).toBeGreaterThanOrEqual(44);
+  }
+  if (process.env.SNITCH_SHOTS)
+    await page.screenshot({
+      path: `${process.env.SNITCH_SHOTS}/audio-tracks-320.png`,
+    });
   await panel.getByRole("button", { name: "Aperçu des effets" }).click();
   const result = panel.getByRole("region", { name: "Ce qui sera recalculé" });
   await expect(result).toContainText("Transcription de la piste 7");

@@ -77,11 +77,13 @@ function ReferencePanel({
       <p className="m-0 text-sm text-mute">
         {t(`people.reference.basis.${reference.basis}`)}
       </p>
-      <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+      <dl className="m-0 grid grid-cols-[fit-content(60%)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-mute">{label}</dt>
-            <dd className="m-0 font-medium tabular-nums">{value}</dd>
+            <dd className="m-0 font-medium [overflow-wrap:anywhere] tabular-nums">
+              {value}
+            </dd>
           </div>
         ))}
       </dl>

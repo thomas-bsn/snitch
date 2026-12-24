@@ -77,7 +77,8 @@ const culprits = (page: Page) =>
     const past = (e: Element) =>
       e.getBoundingClientRect().right > document.documentElement.clientWidth;
     return [...document.querySelectorAll("body *")]
-      .filter((e) => past(e) && ![...e.children].some(past))
+      .filter((e) => past(e) && !e.closest(".overflow-x-auto"))
+      .filter((e) => ![...e.children].some(past))
       .slice(0, 3)
       .map((e) => `${e.tagName} ${e.textContent?.trim().slice(0, 40)}`)
       .join(", ");

@@ -41,9 +41,9 @@ export function PersonVoices({
                 label={voice.label}
                 clip={voice.clip_name}
               />
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 max-md:basis-44">
                 <span className="flex flex-wrap items-center gap-2">
-                  <b>{voice.label}</b>
+                  <b className="[overflow-wrap:anywhere]">{voice.label}</b>
                   <LevelBadge level="human" />
                 </span>
                 <span className="block truncate text-mute">

@@ -430,7 +430,7 @@ export function AudioTrackChoice({
                   <input
                     id={id}
                     type="checkbox"
-                    className="mt-1"
+                    className="mt-1 max-md:mt-4"
                     checked={!!state?.picked}
                     aria-describedby={`${id}-info`}
                     onChange={(e) =>
@@ -440,7 +440,10 @@ export function AudioTrackChoice({
                 ) : null}
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   {mode === "manual" ? (
-                    <label htmlFor={id} className="min-h-6 font-medium">
+                    <label
+                      htmlFor={id}
+                      className="min-h-6 font-medium max-md:flex max-md:min-h-11 max-md:items-center"
+                    >
                       {name}
                     </label>
                   ) : (
