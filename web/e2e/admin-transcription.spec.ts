@@ -432,6 +432,8 @@ test("une relecture en échec garde la saisie, et l'erreur d'un Worker est dite 
     page.getByText("Settings saved for future transcriptions."),
   ).toBeVisible();
   await expect(model).toHaveValue("half-typed-model");
+  // The refresh that follows the save has failed too, before the server answers again.
+  await expect(page.getByText("could not be refreshed")).toBeVisible();
   await page.unroute(pipeline);
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("could not be refreshed")).toHaveCount(0);
