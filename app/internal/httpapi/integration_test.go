@@ -1934,7 +1934,7 @@ func TestFoundation(t *testing.T) {
 					config.UploadSessionTTL = time.Hour
 					config.FFmpegPath, _ = syntheticFFmpegFixture(t)
 				}
-				if suite == "admin-benchmark.spec.ts" {
+				if suite == "admin-benchmark.spec.ts" || strings.HasPrefix(suite, "mobile-") {
 					seedBenchmarkRuns(t, pool)
 				}
 				if suite == "library-explorer.spec.ts" || suite == "import-server.spec.ts" || strings.HasPrefix(suite, "mobile-") {

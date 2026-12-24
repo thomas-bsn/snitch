@@ -13,11 +13,18 @@ import { usePhone } from "./usePhone";
 type Place = { address: string; state: unknown; step: string };
 
 /** The moment of a clip moves with the playback: it is not another place to scroll in. */
-const scrollKey = (address: string) => address.replace(/([?&])t=\d+&?/, "$1");
+const scrollKey = (address: string) =>
+  address.replace(/([?&])t=\d+&?/, "$1").replace(/[?&]$/, "");
 
 /** The position of the current entry in the browser history, as React Router numbers it. */
 const historyIndex = () =>
   (window.history.state as { idx?: number } | null)?.idx ?? 0;
+
+/** Whether an element can no longer hold the focus: removed or hidden, or nothing had it. */
+const isGone = (element: Element | null) =>
+  !element ||
+  element === document.body ||
+  element.getClientRects().length === 0;
 
 /**
  * The place of each phone tab: its stack of screens and their scroll position, so that a tab, a
@@ -39,6 +46,7 @@ export function usePlaces() {
   const returning = useRef<Tab>(null);
   const scrolls = useRef(new Map<string, number>());
   const stopRestoring = useRef<() => void>(null);
+  const leaving = useRef<MutationObserver>(null);
 
   const parent = parentOf(pathname, search, state);
 
@@ -85,9 +93,19 @@ export function usePlaces() {
 
     if (!phone || !moved) return;
     stopRestoring.current?.();
-    // The screen that held the focus is gone: the next one is read from its start.
-    if (document.activeElement === document.body)
-      document.getElementById("main")?.focus({ preventScroll: true });
+    // Once the screen that held the focus is gone, often after its successor has loaded, the next
+    // one is read from its start.
+    leaving.current?.disconnect();
+    const held = document.activeElement;
+    const main = document.getElementById("main");
+    const hand = () => {
+      if (!isGone(held)) return;
+      leaving.current?.disconnect();
+      if (isGone(document.activeElement)) main?.focus({ preventScroll: true });
+    };
+    leaving.current = new MutationObserver(hand);
+    if (main) leaving.current.observe(main, { childList: true, subtree: true });
+    hand();
     // The Library goes back by itself to the last clip browsed.
     if (back && pathname === "/library" && hasLastSeen(place.address)) return;
     const top = back ? (scrolls.current.get(scrollKey(place.address)) ?? 0) : 0;
@@ -122,6 +140,7 @@ export function usePlaces() {
     return () => {
       window.removeEventListener("scroll", remember);
       stopRestoring.current?.();
+      leaving.current?.disconnect();
     };
   }, [phone]);
 
@@ -129,7 +148,13 @@ export function usePlaces() {
   const openTab = useCallback(
     (target: Tab) => {
       const place = stacks.current[target]?.at(-1);
-      if (target === current.current?.tab || !place) {
+      const here = current.current;
+      if (target === here?.tab && here.place.address === TAB_ROOTS[target]) {
+        stopRestoring.current?.();
+        window.scrollTo(0, 0);
+        return;
+      }
+      if (target === here?.tab || !place) {
         void navigate(TAB_ROOTS[target]);
         return;
       }

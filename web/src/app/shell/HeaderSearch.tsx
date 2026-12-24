@@ -104,7 +104,8 @@ export function HeaderSearch() {
 
   useEffect(() => {
     if (pinned) void show();
-    // Opened once, on arrival: `show` is a new function at every render.
+    else close();
+    // Opened once, on arrival, and folded on leaving or widening: both are new at every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pinned]);
 
@@ -117,6 +118,7 @@ export function HeaderSearch() {
 
   function search(text: string) {
     const trimmed = text.trim();
+    if (pinned && !trimmed) return;
     close();
     // The search screen searches the first 200 characters: the history keeps the same ones.
     if (trimmed)

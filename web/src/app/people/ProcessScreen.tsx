@@ -24,6 +24,7 @@ import {
   MatchingStatusLine,
   useVoiceMatchingStatus,
 } from "../voices/MatchingStatus";
+import { usePhone } from "../shell/usePhone";
 import { useFailureText } from "./failureText";
 import { claimPlayback } from "./ExcerptPlayer";
 import { HandledNotice } from "./HandledNotice";
@@ -76,6 +77,7 @@ export function ProcessScreen({
   const { t } = useI18n();
   const failureText = useFailureText();
   const navigate = useNavigate();
+  const phone = usePhone();
 
   const clipLoad = useLoaded(useCallback(() => fetchClip(clipId), [clipId]));
   const clip = clipLoad.state;
@@ -108,7 +110,10 @@ export function ProcessScreen({
   useEffect(() => {
     if (voice)
       setInitial((known) =>
-        known.size > 0 ? known : new Set(pending.map((p) => p.id)),
+        // Unchanged when nothing waits: a new empty set would render again without end.
+        known.size > 0 || pending.length === 0
+          ? known
+          : new Set(pending.map((p) => p.id)),
       );
   }, [voice, pending]);
   // The voice just decided, until the voices have been read again.
@@ -391,7 +396,11 @@ export function ProcessScreen({
                 type="button"
                 disabled={!next}
                 onClick={() =>
-                  next && navigate(`/people/verification?clip=${next}`)
+                  next &&
+                  // On a phone, Back leaves for the list, however many clips were done.
+                  navigate(`/people/verification?clip=${next}`, {
+                    replace: phone,
+                  })
                 }
                 className={buttonClass("primary")}
               >

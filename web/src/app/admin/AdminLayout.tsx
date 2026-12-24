@@ -44,6 +44,7 @@ export function AdminLayout() {
   const attention = useAttention();
   const current = currentScreen(pathname);
   const phone = usePhone();
+  const menu = phone && /^\/admin\/?$/.test(pathname);
   const title = t(current?.label ?? "admin.title");
 
   function close() {
@@ -55,7 +56,7 @@ export function AdminLayout() {
   return (
     <div className="lg:grid lg:min-h-[calc(100dvh-61px)] lg:grid-cols-[230px_minmax(0,1fr)]">
       <div
-        className={`border-line px-4 pt-6 md:px-7 lg:border-r lg:px-3 lg:pt-0 ${current ? "max-md:pt-0" : "max-md:pt-3"}`}
+        className={`border-line px-4 pt-6 md:px-7 lg:border-r lg:px-3 lg:pt-0 ${menu ? "max-md:pt-3" : "max-md:pt-0"}`}
       >
         <div className="lg:sticky lg:top-0 lg:max-h-dvh lg:overflow-y-auto lg:py-5">
           <h1 className="pb-3 text-base font-semibold max-md:sr-only lg:px-3">
@@ -63,7 +64,7 @@ export function AdminLayout() {
           </h1>
           <nav
             aria-label={t("admin.menuLabel")}
-            className={phone && current ? "hidden" : undefined}
+            className={phone && !menu ? "hidden" : undefined}
             onKeyDown={(event) => {
               if (event.key === "Escape" && open) close();
             }}
@@ -133,7 +134,7 @@ export function AdminLayout() {
         </div>
       </div>
       <div
-        className={`min-w-0 px-4 py-6 max-md:py-4 md:px-7 lg:px-8 ${phone && !current ? "hidden" : ""}`}
+        className={`min-w-0 px-4 py-6 max-md:py-4 md:px-7 lg:px-8 ${menu ? "hidden" : ""}`}
       >
         <ScreenTitle title={title} />
         <RenderBoundary resetKey={pathname}>

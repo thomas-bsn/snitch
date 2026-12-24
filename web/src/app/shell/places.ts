@@ -47,6 +47,7 @@ export function parentOf(
   if (path.startsWith("/people/")) return "/people";
   if (path.startsWith("/clips/")) return backAddress(state);
   if (path.startsWith("/admin/")) {
+    if (params.has("run")) return path;
     const screen = currentScreen(path);
     return screen && screen.to !== path ? screen.to : "/admin";
   }
@@ -55,11 +56,11 @@ export function parentOf(
 
 /**
  * What makes a step of its own: filters, sorting and tabs inside a screen do not, a folder, a
- * clip, a Person or a voice does.
+ * clip, a Person, a voice or a benchmark does.
  */
 export function stepOf(pathname: string, search: string): string {
   const params = new URLSearchParams(search);
-  const inner = ["folder", "clip", "case", "voice"].map(
+  const inner = ["folder", "clip", "case", "voice", "run"].map(
     (key) => params.get(key) ?? "",
   );
   return [pathname.replace(/^\/account\/.*/, "/account"), ...inner].join("|");

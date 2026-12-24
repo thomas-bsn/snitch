@@ -8,6 +8,7 @@ import {
 import {
   ADMIN,
   createApprovedMember,
+  createOperator,
   installAdministrator,
   sessionFor,
 } from "./shell-fixture";
@@ -16,11 +17,14 @@ import {
 // phone engines run one after the other on the same instance: the second finds it installed.
 
 export const CLIP = "synthetic-mobile.mp4";
+export const PENDING = "pending-user";
 export const PERSON = "Alix Synthétique";
 
 export async function prepareMobileInstance(): Promise<{
   clipId: number;
   personId: number;
+  workerId: string;
+  runId: number;
 }> {
   const guest = await request.newContext({
     baseURL: process.env.SNITCH_TEST_URL!,
@@ -30,6 +34,15 @@ export async function prepareMobileInstance(): Promise<{
   if (!initialized) {
     await installAdministrator();
     await createApprovedMember();
+    await createOperator();
+    const visitor = await request.newContext({
+      baseURL: process.env.SNITCH_TEST_URL!,
+      extraHTTPHeaders: { Origin: process.env.SNITCH_TEST_URL! },
+    });
+    await visitor.post("/api/auth/register", {
+      data: { username: PENDING, password: "synthetic-password-321" },
+    });
+    await visitor.dispose();
     const { api, put, post } = await adminApi();
     await put("/api/admin/video-root", {
       path: process.env.SNITCH_TEST_EXPLORER_ROOT,
@@ -47,10 +60,14 @@ export async function prepareMobileInstance(): Promise<{
   const { api } = await adminApi();
   const persons = await (await api.get("/api/persons")).json();
   const found = await (await api.get("/api/search?q=joue")).json();
+  const workers = await (await api.get("/api/admin/workers")).json();
+  const { runs } = await (await api.get("/api/admin/benchmarks/runs")).json();
   await api.dispose();
   return {
     clipId: found.items[0].clip_id,
     personId: persons.items[0].id,
+    workerId: workers.items[0].id,
+    runId: runs[0].id,
   };
 }
 
