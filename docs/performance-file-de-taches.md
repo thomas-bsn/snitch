@@ -1,6 +1,6 @@
 # Performance de la file de tâches (#117)
 
-Mesure de la Task Queue (`AnalysisBoard`, `GET /api/admin/analysis/queue` et son flux
+Mesure de la Task Queue (`web/src/app/admin/queue`, `GET /api/admin/analysis/queue` et son flux
 SSE) sur 3000 exécutions d'analyse actives synthétiques, insérées directement en base
 (jamais la vraie bibliothèque) : 6 étapes par exécution, des jobs réalistes (en attente,
 en cours sur un Worker, en échec avec cause, en nouvel essai, voix à vérifier), plus
@@ -71,6 +71,21 @@ pas un seuil.
 Objectifs indicatifs : moins de 300 ms (atteint), une vingtaine de requêtes au plus
 (atteint, 10), moins de 300 Ko compressés (atteint, 99 Ko).
 
+## Depuis la liste par onglets (#280)
+
+Le tableau à cinq colonnes est remplacé par une liste, un onglet à la fois ; les chiffres « Page »
+ci-dessus décrivent l'ancien tableau. Même mesure, même jeu de 3000 exécutions, onglet « En attente » :
+
+| Mesure | Tableau | Liste |
+| --- | --- | --- |
+| Nœuds DOM | 10 214 (203 cartes) | 1 652 (50 lignes) |
+| Mémoire JS après ramasse-miettes | 13,0 Mo | 10,6 Mo |
+| Tâches longues au chargement, par delta et au rechargement complet | 0 à 1 | aucune |
+| Premier affichage d'une ligne | 282 à 378 ms | 354 ms |
+
+La fenêtre (50 lignes, puis 100 de plus à la demande) et la mémorisation des lignes sont conservées,
+par onglet.
+
 ## Laissé volontairement
 
 - **La réponse brute reste de 5,8 Mo** : l'application ne compresse pas ses réponses, c'est
@@ -79,7 +94,7 @@ Objectifs indicatifs : moins de 300 ms (atteint), une vingtaine de requêtes au 
 - **Le flux ne filtre pas côté base** : à chaque changement le serveur relit la file entière
   (92 ms à 3000 exécutions) avant d'en tirer le delta ; au plus un évènement par seconde et
   par client. Un delta calculé en base demanderait un journal des changements par exécution.
-- **Pas de virtualisation à défilement** : la fenêtre par colonne suffit aux mesures ; une
-  colonne que l'administrateur déploie entièrement (3000 cartes) retrouve le coût d'avant.
+- **Pas de virtualisation à défilement** : la fenêtre par onglet suffit aux mesures ; un
+  onglet que l'administrateur déploie entièrement coûte à proportion de ses lignes.
 - **Pas de limite de sécurité côté serveur** : à ce volume rien ne la justifie ; si elle
   devenait nécessaire, elle devrait ajouter au contrat un compteur « N autres » affiché.

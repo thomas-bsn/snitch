@@ -14,7 +14,8 @@ import { buttonClass } from "../components/buttons";
 import { Modal } from "../components/Modal";
 import { useI18n } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
-import { IdentificationBadge } from "../admin/queue/AnalysisBoard";
+import { IdentificationBadge } from "../admin/queue/Diagnosis";
+import { retryable } from "../admin/queue/model";
 import { isAdministrator, isSuperAdministrator } from "../roles";
 import { useSession } from "../session";
 import {
@@ -36,16 +37,6 @@ type View = components["schemas"]["ClipAnalysisView"];
 export type Run = AdminRun | View;
 type MediaTrack = components["schemas"]["MediaTrack"];
 type Step = AdminRun["steps"][number];
-
-/** A failed step, or an audio plan held by a failed examination or comparison, can be retried. */
-function retryable(step: Step | Run["steps"][number]): boolean {
-  return (
-    step.status === "failed" ||
-    (step.status === "blocked" &&
-      (step.reason === "diagnostic_failed" ||
-        step.reason === "audio_dedup_failed"))
-  );
-}
 
 /** What a run is worth showing: its status and each step's state. Timestamps are left out. */
 export function runSignature(run: Run | null): string {

@@ -9,14 +9,23 @@ import {
 } from "@playwright/test";
 import { uploadClip } from "./library-fixture";
 import {
+  everyState,
+  liveQueue,
+  run as syntheticRun,
+  serveQueue,
+  step,
+  steps,
+  task,
+} from "./queue-fixture";
+import {
   ADMIN,
   installAdministrator,
   sessionFor,
   setAccountLanguage,
 } from "./shell-fixture";
 
-// The columns of the Task Queue board, the causes of failure and their advised actions, the
-// load summary and the reconnection of the live view. Every journey owns its clips (unique
+// The sections of the Task Queue, the panel of a clip, the causes of failure and their advised
+// actions, the transitions, the load summary and the reconnection of the live view. Every journey owns its clips (unique
 // names, no fixed account, no count shared with another test) and cancels what it started.
 
 const origin = () => process.env.SNITCH_TEST_URL!;
@@ -147,6 +156,7 @@ async function open(
     language?: "fr" | "en";
     theme?: "light" | "dark";
     viewport?: { width: number; height: number };
+    tab?: string;
   } = {},
 ) {
   // The account's language wins over the browser's: set it, whatever a journey before left.
@@ -159,71 +169,67 @@ async function open(
     if (theme) localStorage.setItem("snitch-ui-theme", theme);
   }, options.theme);
   const page = await context.newPage();
-  await page.goto("/queue");
+  await page.goto(options.tab ? `/queue?tab=${options.tab}` : "/queue");
   return { context, page };
 }
 
 const card = (page: Page, clip: number) =>
   page.locator(`[data-run-card="${clip}"]`);
-const column = (page: Page, name: string) =>
-  page.locator(`[data-column="${name}"]`);
-/** The schedule form sits above the board: bring the board into the window first. */
-const boardIntoView = (page: Page) =>
-  page.locator("[data-board]").scrollIntoViewIfNeeded();
+const count = (page: Page, tab: string) =>
+  page.locator(`[data-count="${tab}"]`);
+const panel = (page: Page) => page.locator("[data-clip-panel]");
+const openPanel = async (page: Page, clip: number) => {
+  await card(page, clip).getByRole("button").click();
+  await expect(page.locator(`[data-clip-panel="${clip}"]`)).toBeVisible();
+};
 
-test("les colonnes placent chaque analyse selon son étape courante, avec leur compteur", async ({
+test("chaque analyse est une ligne de l'onglet de son état, et avance sans recharger", async ({
   browser,
 }) => {
   const a = await admin();
   const blocked = await uploadClip(unique("blocked"), "shared");
   const waiting = await uploadClip(unique("waiting"), "shared");
-  const { context, page } = await open(browser);
+  const { context, page } = await open(browser, { tab: "waiting" });
   await expect(page.getByRole("status").first()).toHaveText("Live updates on");
   await a.start(blocked);
   await a.start(waiting);
   await a.chooseTrack(waiting);
-  await boardIntoView(page);
 
-  const names = [
-    "Transcription",
-    "Search",
-    "Distinct voices",
-    "Voice recognition",
-    "Completed",
-  ];
-  const headings = await page
-    .locator("[data-board] [data-column] h3")
-    .allTextContents();
-  expect(headings.map((h) => h.replace(/\d+$/, "").trim())).toEqual(names);
+  const tabs = page.getByRole("navigation", { name: "Queue sections" });
+  expect(
+    (await tabs.getByRole("link").allTextContents()).map((text) =>
+      text.replace(/\d+$/, ""),
+    ),
+  ).toEqual([
+    "In progress",
+    "Waiting",
+    "Errors",
+    "To review",
+    "Done",
+    "History",
+  ]);
 
   // Both analyses are still at their first step, whatever it is waiting for.
-  await expect(
-    column(page, "transcription").locator(card(page, blocked)),
-  ).toBeVisible();
-  await expect(
-    column(page, "transcription").locator(card(page, waiting)),
-  ).toBeVisible();
-  // Waiting for a Worker advises to start one.
-  await expect(card(page, waiting)).toContainText("install or start a Worker");
   await expect(card(page, blocked)).toContainText(
     "Waiting for a compatible Worker",
   );
-  // The counter is the number of cards of the column.
-  for (const name of ["transcription", "search", "voices", "recognition"]) {
-    const cards = await column(page, name).locator("[data-run-card]").count();
-    await expect(column(page, name).locator("[data-column-count]")).toHaveText(
-      String(cards),
-    );
-  }
+  await expect(card(page, waiting)).toBeVisible();
+  // The counter is the number of rows of the section.
+  await expect(count(page, "waiting")).toHaveText(
+    String(await page.locator("[data-run-card]").count()),
+  );
+  // Waiting for a Worker advises to start one.
+  await openPanel(page, waiting);
+  await expect(panel(page)).toContainText("install or start a Worker");
+  const transcription = panel(page).locator('[data-step="transcription"]');
+  await expect(transcription).toContainText("Waiting");
 
   // Once the transcription is done the analysis moves on, without a reload.
   await runWorker(a, waiting, { complete: true });
-  await expect(
-    column(page, "transcription").locator(card(page, waiting)),
-  ).toHaveCount(0, { timeout: 20000 });
-  await expect(
-    page.locator("[data-board]").locator(card(page, waiting)),
-  ).toHaveCount(1);
+  await expect(transcription.locator('[data-state="done"]')).toBeVisible({
+    timeout: 20000,
+  });
+  await page.keyboard.press("Escape");
   await expect(card(page, blocked)).toBeVisible();
 
   await a.cancel(blocked);
@@ -240,8 +246,7 @@ test("plus de vingt analyses actives sont toutes affichées, sans pagination", a
   for (let n = 0; n < 22; n++)
     clips.push(await uploadClip(unique(`many-${n}`), "shared"));
   for (const clip of clips) await a.start(clip);
-  const { context, page } = await open(browser);
-  await boardIntoView(page);
+  const { context, page } = await open(browser, { tab: "waiting" });
   for (const clip of clips)
     await expect(card(page, clip)).toHaveCount(1, { timeout: 20000 });
   await expect(page.getByRole("button", { name: /next|page/i })).toHaveCount(0);
@@ -251,73 +256,32 @@ test("plus de vingt analyses actives sont toutes affichées, sans pagination", a
   await a.api.dispose();
 });
 
-test("une colonne très chargée n'affiche d'abord qu'une fenêtre de cartes et dit combien en restent", async ({
+test("un onglet très chargé n'affiche d'abord qu'une fenêtre de lignes et dit combien il en reste", async ({
   browser,
 }) => {
-  // A synthetic queue of 130 runs at the same step, served in place of the real one: no clip
-  // is created, the stream is refused so the page reads the snapshot.
-  const now = new Date().toISOString();
-  const run = (id: number) => ({
-    id,
-    clip_id: id,
-    clip_name: `synthetic-window-${id}.mp4`,
-    scope: "full",
-    status: "active",
-    started_by: null,
-    created_at: now,
-    updated_at: now,
-    finished_at: null,
-    mode: "",
-    forced_steps: [],
-    confirmed_replace_corrections: false,
-    confirmed_replace_validations: false,
-    confirmed_stake_at: null,
-    pending_voices: 0,
-    steps: ["preparation", "transcription"].map((step, i) => ({
-      step,
-      status: i === 0 ? "done" : "waiting",
-      reason: i === 0 ? "completed" : "awaiting_worker",
-      job_id: null,
-      attempt: i === 0 ? 1 : 0,
-      started_at: null,
-      finished_at: null,
-      updated_at: now,
-    })),
-  });
-  const queue = {
-    active: Array.from({ length: 130 }, (_, i) => run(i + 1)),
-    awaiting_review: [],
-    completed: [],
-    tasks: [],
-    summary: {
-      running_tasks: 0,
-      waiting_clips: 130,
-      max_concurrency: 1,
-      paused: false,
-    },
-  };
+  // 130 synthetic runs at the same step, served in place of the real queue: no clip is created.
   await setAccountLanguage(ADMIN, "en");
   const context = await browser.newContext({
     storageState: await sessionFor(ADMIN),
   });
-  const page = await context.newPage();
-  await page.route("**/api/admin/analysis/queue/events*", (route) =>
-    route.abort(),
-  );
-  await page.route("**/api/admin/analysis/queue", (route) =>
-    route.fulfill({ json: queue }),
-  );
-  await page.goto("/queue");
-  const transcription = column(page, "transcription");
-  await expect(transcription.locator("[data-column-count]")).toHaveText("130", {
-    timeout: 20000,
+  await serveQueue(context, {
+    queue: {
+      ...everyState(),
+      active: Array.from({ length: 130 }, (_, i) =>
+        syntheticRun(i + 1, "active", steps("done", "waiting")),
+      ),
+      tasks: [],
+    },
   });
-  // Only a window of cards is drawn, and the rest is said, never hidden.
-  await expect(transcription.locator("[data-run-card]")).toHaveCount(50);
-  const more = transcription.locator("[data-column-more]");
-  await expect(more).toContainText("80 more cards in this column");
-  await more.getByRole("button", { name: /Show 80 more/ }).click();
-  await expect(transcription.locator("[data-run-card]")).toHaveCount(130);
+  const page = await context.newPage();
+  await page.goto("/queue?tab=waiting");
+  await expect(count(page, "waiting")).toHaveText("130", { timeout: 20000 });
+  // Only a window of rows is drawn, and the rest is said, never hidden.
+  await expect(page.locator("[data-run-card]")).toHaveCount(50);
+  const more = page.locator("[data-more]");
+  await expect(more).toContainText("50 of 130 clips shown");
+  await more.getByRole("button", { name: "Show 80 more" }).click();
+  await expect(page.locator("[data-run-card]")).toHaveCount(130);
   await expect(more).toHaveCount(0);
   await context.close();
 });
@@ -331,9 +295,13 @@ for (const language of ["en", "fr"] as const) {
     await a.start(clip);
     await a.chooseTrack(clip);
     await runWorker(a, clip, { fail: "invalid_input" });
-    const { context, page } = await open(browser, { language });
-    await boardIntoView(page);
-    const failure = card(page, clip).locator("[data-failure]");
+    const { context, page } = await open(browser, { language, tab: "errors" });
+    // The row says the step and the cause; the panel adds the code and the advice.
+    await expect(card(page, clip)).toContainText(
+      language === "en" ? "Invalid media" : "Média invalide",
+    );
+    await openPanel(page, clip);
+    const failure = panel(page).locator("[data-failure]");
     await expect(failure).toBeVisible();
     await expect(failure.locator("[data-failure-code]")).toHaveText(
       "invalid_input",
@@ -345,11 +313,15 @@ for (const language of ["en", "fr"] as const) {
       await expect(failure).toContainText("Média invalide");
       await expect(failure).toContainText("Vérifier le média du clip.");
     }
-    // A dead analysis stays on the board, with its state, in the column of the failing step.
+    // The Worker and the attempts of the step are one click away, as the server recorded them.
+    const failed = panel(page).locator('[data-step="transcription"]');
+    await expect(failed.locator("[data-worker]")).toBeVisible();
+    await failed.getByRole("button", { name: /Transcription/ }).click();
     await expect(
-      column(page, "transcription").locator(card(page, clip)),
+      failed.locator('[data-timeline-event="marked_dead"]'),
     ).toBeVisible();
-    await expect(card(page, clip).locator("[data-run-status]")).toHaveText(
+    // A dead analysis stays in the errors, with its state.
+    await expect(panel(page).locator("[data-run-status]")).toHaveText(
       language === "en" ? "Partly failed" : "Échec partiel",
     );
     await context.close();
@@ -368,18 +340,19 @@ test("la barre de résumé suit la charge du serveur", async ({ browser }) => {
   await expect(summary).toContainText(
     `${queue.summary.running_tasks} of ${queue.summary.max_concurrency}`,
   );
-  await expect(summary.locator("[data-summary-waiting]")).toContainText(
-    String(queue.summary.waiting_clips),
+  // Pausing applies at once, says what it does, and comes from the server's own state.
+  await expect(page.locator("[data-paused]")).toHaveCount(0);
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(page.locator("[data-paused]")).toContainText("paused");
+  expect(
+    (await (await a.api.get("/api/admin/analysis/queue")).json()).summary
+      .paused,
+  ).toBe(true);
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await expect(page.locator("[data-paused]")).toHaveCount(0);
+  await expect(page.getByLabel("Simultaneous tasks")).toHaveValue(
+    String(queue.summary.max_concurrency),
   );
-  await expect(summary.locator("[data-summary-paused]")).toContainText(
-    queue.summary.paused ? "paused" : "active",
-  );
-  // The concurrency and pause popover is still there.
-  await page
-    .locator("summary")
-    .filter({ hasText: "Concurrency settings" })
-    .click();
-  await expect(page.getByLabel("Global concurrency")).toBeVisible();
   await a.cancel(clip);
   await context.close();
   await a.api.dispose();
@@ -411,8 +384,7 @@ test("la reconnexion garde la dernière vue et le repli est suspendu onglet cach
     return pollCut ? route.abort("connectionrefused") : route.continue();
   });
   const page = await context.newPage();
-  await page.goto("/queue");
-  await boardIntoView(page);
+  await page.goto("/queue?tab=waiting");
   await expect(card(page, clip)).toBeVisible();
   await expect(page.getByRole("status").first()).toHaveText("Reconnecting…");
 
@@ -469,32 +441,61 @@ test("la reconnexion garde la dernière vue et le repli est suspendu onglet cach
   await a.api.dispose();
 });
 
-test("à 390 px la page ne défile pas horizontalement", async ({ browser }) => {
-  const a = await admin();
-  const clips = [
-    await uploadClip(unique("mobile-a"), "shared"),
-    await uploadClip(unique("mobile-b"), "shared"),
-  ];
-  for (const clip of clips) await a.start(clip);
-  const { context, page } = await open(browser, {
-    language: "fr",
-    viewport: { width: 390, height: 844 },
+for (const width of [320, 390]) {
+  test(`à ${width} px la page ne défile pas, dit l'état et l'étape, et se touche au doigt`, async ({
+    browser,
+  }) => {
+    const a = await admin();
+    const clip = await uploadClip(unique("mobile"), "shared");
+    await a.start(clip);
+    await a.chooseTrack(clip);
+    const { context, page } = await open(browser, {
+      language: "fr",
+      viewport: { width, height: 844 },
+      tab: "waiting",
+    });
+    await expect(card(page, clip).locator("[data-state]")).toHaveText(
+      "En attente",
+    );
+    await expect(card(page, clip).getByText("· Transcription")).toBeVisible();
+    const fits = async () => {
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        ),
+      ).toBeLessThanOrEqual(0);
+      const small = await page
+        .locator(
+          "main button, main a, main select, [role=dialog] button, [role=dialog] a",
+        )
+        .evaluateAll((elements) =>
+          elements.flatMap((element) => {
+            const box = element.getBoundingClientRect();
+            return box.width > 0 && (box.width < 44 || box.height < 44)
+              ? [`${element.textContent} ${box.width}x${box.height}`]
+              : [];
+          }),
+        );
+      expect(small).toEqual([]);
+    };
+    await fits();
+    await page.getByRole("button", { name: "Planifier une tâche" }).click();
+    await fits();
+    // The panel takes the whole screen.
+    await openPanel(page, clip);
+    await fits();
+    const box = await page.getByRole("dialog").boundingBox();
+    expect(box!.width).toBe(width);
+    await a.cancel(clip);
+    await context.close();
+    await a.api.dispose();
   });
-  await boardIntoView(page);
-  for (const clip of clips) await expect(card(page, clip)).toBeVisible();
-  const overflow = await page.evaluate(
-    () =>
-      document.documentElement.scrollWidth -
-      document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-  for (const clip of clips) await a.cancel(clip);
-  await context.close();
-  await a.api.dispose();
-});
+}
 
 for (const theme of ["light", "dark"] as const) {
-  test(`les colonnes, les causes et le résumé passent l'accessibilité, thème ${theme}`, async ({
+  test(`la liste, le panneau et les causes passent l'accessibilité, thème ${theme}`, async ({
     browser,
   }) => {
     const a = await admin();
@@ -505,174 +506,301 @@ for (const theme of ["light", "dark"] as const) {
     await runWorker(a, failed, { fail: "invalid_input" });
     await a.start(waiting);
     await a.chooseTrack(waiting);
-    const { context, page } = await open(browser, { theme });
-    await boardIntoView(page);
-    await expect(card(page, failed).locator("[data-failure]")).toBeVisible();
+    const { context, page } = await open(browser, { theme, tab: "waiting" });
+    const audit = async () =>
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await expect(card(page, waiting)).toBeVisible();
-    const violations = (await new AxeBuilder({ page }).analyze()).violations;
-    expect(violations).toEqual([]);
+    await audit();
+    await page
+      .getByRole("navigation", { name: "Queue sections" })
+      .getByRole("link", { name: /Errors/ })
+      .click();
+    await expect(card(page, failed)).toBeVisible();
+    await page.getByRole("button", { name: "Schedule a task" }).click();
+    await audit();
+    await openPanel(page, failed);
+    await expect(panel(page).locator("[data-failure]")).toBeVisible();
+    await panel(page)
+      .getByRole("button", { name: "Log: Transcription" })
+      .click();
+    await expect(panel(page).locator("[data-timeline]")).toBeVisible();
+    await audit();
     await a.cancel(waiting);
     await context.close();
     await a.api.dispose();
   });
 }
 
-test("toutes les colonnes, une étape inconnue et une tâche non suivie restent visibles", async ({
-  browser,
-}) => {
+async function synthetic(
+  browser: Browser,
+  options: { reducedMotion?: "reduce" } = {},
+) {
   await admin().then((a) => a.api.dispose());
   await setAccountLanguage(ADMIN, "en");
-  const now = new Date().toISOString();
-  const step = (name: string, status: string, extra: object = {}) => ({
-    step: name,
-    status,
-    reason: status === "done" ? "completed" : "awaiting_worker",
-    job_id: null,
-    attempt: 1,
-    input_version: null,
-    profile: null,
-    forced: false,
-    started_at: null,
-    finished_at: null,
-    updated_at: now,
-    ...extra,
-  });
-  const run = (id: number, status: string, steps: object[]) => ({
-    id,
-    clip_id: id,
-    scope: "full",
-    status,
-    started_by: null,
-    created_at: now,
-    updated_at: now,
-    finished_at: status === "completed" ? now : null,
-    mode: "missing",
-    forced_steps: [],
-    confirmed_replace_corrections: false,
-    confirmed_replace_validations: false,
-    confirmed_stake_at: null,
-    pending_voices: 0,
-    clip_name: `simulated-${id}`,
-    steps,
-  });
-  const done = (name: string) => step(name, "done");
-  const snapshot = {
-    summary: {
-      running_tasks: 1,
-      waiting_clips: 3,
-      max_concurrency: 2,
-      paused: true,
-    },
-    active: [
-      run(9001, "active", [step("preparation", "running")]),
-      run(9002, "active", [
-        done("preparation"),
-        done("transcription"),
-        step("indexing", "waiting"),
-      ]),
-      run(9003, "active", [
-        done("preparation"),
-        done("transcription"),
-        done("indexing"),
-        step("diarization", "waiting"),
-      ]),
-      run(9004, "active", [
-        done("preparation"),
-        done("transcription"),
-        done("indexing"),
-        done("diarization"),
-        step("fingerprints", "not_applicable"),
-        step("matching", "waiting"),
-      ]),
-      // A step outside the perimeter does not move the card; a failed step does.
-      run(9005, "failed", [
-        done("preparation"),
-        done("transcription"),
-        step("indexing", "not_applicable"),
-        step("diarization", "failed", {
-          reason: "job_dead",
-          failure_code: "gpu_out_of_memory",
-          recommended_action: "check_gpu",
-        }),
-        step("fingerprints", "waiting"),
-      ]),
-      run(9006, "active", [
-        step("preparation", "done"),
-        step("sorcery", "waiting", { reason: "mystery" }),
-      ]),
-    ],
-    awaiting_review: [],
-    completed: [
-      run(9007, "completed", [done("preparation"), done("transcription")]),
-    ],
-    tasks: [
-      {
-        id: 77,
-        clip_id: 9008,
-        clip_name: "orphan-task",
-        step: "sorcery.audio.2",
-        input_version: "v1",
-        status: "dead",
-        priority: 0,
-        attempts: 3,
-        max_attempts: 3,
-        lease_owner: null,
-        lease_expires_at: null,
-        next_attempt_at: null,
-        last_error: "worker_failed",
-        created_at: now,
-        updated_at: now,
-        result: null,
-        cycle: 1,
-        failure_code: "worker_failed",
-        recommended_action: "check_worker_logs",
-      },
-    ],
-  };
   const context = await browser.newContext({
     storageState: await sessionFor(ADMIN),
+    ...options,
   });
-  await context.route("**/api/admin/analysis/queue/events*", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "text/event-stream",
-      body: `retry: 600000\nid: 1\nevent: snapshot\ndata: ${JSON.stringify({ seq: 1, snapshot })}\n\n`,
+  return { context, queue: everyState() };
+}
+
+test("26 clips de tous les états : une ligne par clip, dans un seul onglet, avec son compteur", async ({
+  browser,
+}) => {
+  const { context, queue } = await synthetic(browser);
+  // An unknown step, a failure while another branch still runs, and a loose task on a finished clip.
+  queue.active.push(
+    syntheticRun(9001, "active", [
+      step("preparation", "done"),
+      step("sorcery", "waiting", { reason: "mystery" }),
+    ]),
+    syntheticRun(
+      9002,
+      "active",
+      steps(
+        "done",
+        "done",
+        ["failed", { failure_code: "worker_failed" }],
+        "running",
+        "waiting",
+      ),
+    ),
+  );
+  queue.tasks.push(
+    task(602, 8060, { status: "leased", step: "voice.diarization.2" }),
+    task(603, 9008, {
+      clip_name: "orphan-task",
+      step: "sorcery.audio.2",
+      status: "dead",
+      failure_code: "worker_failed",
+      recommended_action: "check_worker_logs",
     }),
   );
-  // The stream ends after its frame, so the polling fallback answers the same state.
-  await context.route(/\/api\/admin\/analysis\/queue$/, (route) =>
-    route.fulfill({ json: snapshot }),
-  );
+  await liveQueue(context, queue);
   const page = await context.newPage();
-  await page.goto("/queue");
-  await boardIntoView(page);
-  const where = async (id: number) =>
-    page
-      .locator(`[data-column] [data-run-card="${id}"]`)
-      .evaluate((el) =>
-        el.closest("[data-column]")!.getAttribute("data-column"),
+  const expected = {
+    running: [8001, 8002, 8003, 8060],
+    waiting: [
+      ...Array.from({ length: 12 }, (_, i) => 8010 + i),
+      8030,
+      9001,
+      8070,
+    ],
+    errors: [8040, 8041, 8042, 9002, 9008],
+    review: [8050, 8051, 8052],
+    done: [8061, 8062],
+  };
+  for (const [tab, clips] of Object.entries(expected)) {
+    await page.goto(`/queue?tab=${tab}`);
+    await expect(count(page, tab)).toHaveText(String(clips.length));
+    const shown = await page
+      .locator("[data-run-card]")
+      .evaluateAll((rows) =>
+        rows.map((row) => Number(row.getAttribute("data-run-card"))),
       );
-  expect(await where(9001)).toBe("transcription");
-  expect(await where(9002)).toBe("search");
-  expect(await where(9003)).toBe("voices");
-  expect(await where(9004)).toBe("recognition");
-  expect(await where(9005)).toBe("voices");
-  expect(await where(9006)).toBe("transcription");
-  expect(await where(9007)).toBe("completed");
-  await expect(card(page, 9005)).toContainText("gpu_out_of_memory");
-  await expect(card(page, 9005)).toContainText("Check the GPU");
-  // An unknown step is an alert on its card, never silently dropped.
-  await expect(card(page, 9006).getByRole("alert")).toContainText("sorcery");
+    expect(shown.sort()).toEqual([...clips].sort());
+    await expect(
+      page
+        .getByRole("navigation", { name: "Queue sections" })
+        .locator("[aria-current=page]"),
+    ).toHaveCount(1);
+  }
+
+  // Two running branches are both named, and nothing is ever a percentage.
+  await page.goto("/queue");
+  await expect(card(page, 8002)).toContainText("Indexing, Voice detection");
+  await expect(card(page, 8002).locator("[data-segment]")).toHaveCount(6);
+  await expect(page.locator("[data-queue-list]")).not.toContainText("%");
+  // The loose task of a finished clip is in the panel of that clip, with its actions.
+  await openPanel(page, 8060);
+  await expect(
+    panel(page)
+      .locator('[data-task-card="602"]')
+      .getByRole("button", { name: "Cancel" }),
+  ).toBeVisible();
+  await expect(panel(page).locator("[data-location-path]")).toHaveText(
+    "/videos/Valorant/simulated-8060.mp4",
+  );
+
+  // An unknown step is an alert, never silently dropped.
+  await page.goto("/queue?tab=waiting");
+  await expect(card(page, 9001)).toContainText("sorcery");
+  await openPanel(page, 9001);
+  await expect(panel(page).getByRole("alert")).toContainText("sorcery");
   // A task that no run follows and whose step is unknown is an alert too.
-  const orphan = page.locator('[data-task-card="77"]');
+  await page.goto("/queue?tab=errors");
+  await openPanel(page, 9008);
+  const orphan = panel(page).locator('[data-task-card="603"]');
   await expect(orphan.getByRole("alert")).toBeVisible();
   await expect(orphan).toContainText("worker_failed");
   await expect(orphan).toContainText("Check the Worker logs.");
-  const summary = page.locator("[data-queue-summary]");
-  await expect(summary).toContainText("1 of 2");
-  await expect(summary.locator("[data-summary-waiting]")).toContainText("3");
-  await expect(summary.locator("[data-summary-paused]")).toContainText(
-    "paused",
+  await expect(orphan.getByRole("button", { name: "Retry" })).toBeVisible();
+  // A human decision leads to the screen that takes it.
+  await page.goto("/queue?tab=review");
+  await openPanel(page, 8051);
+  await expect(panel(page).locator("[data-review-link]")).toHaveAttribute(
+    "href",
+    "/people/verification?clip=8051",
   );
+  await context.close();
+});
+
+test("un clip qui change d'onglet dit où il va, et son panneau le suit", async ({
+  browser,
+}) => {
+  const { context, queue } = await synthetic(browser);
+  const push = await liveQueue(context, queue);
+  const page = await context.newPage();
+  await page.goto("/queue");
+  const animation = (clip: number) =>
+    card(page, clip).evaluate((el) => getComputedStyle(el).animationName);
+  await expect(card(page, 8001)).toBeVisible();
+  // Nothing moves on arrival on the page: nothing changed.
+  expect(await animation(8001)).toBe("none");
+  await openPanel(page, 8001);
+
+  const failed = structuredClone(queue);
+  failed.active[0] = syntheticRun(
+    8001,
+    "failed",
+    steps("done", ["failed", { failure_code: "invalid_input" }], "blocked"),
+    { clip_name: "Clutch 1v4 sur Haven" },
+  );
+  failed.active.push(syntheticRun(9100, "active", steps("running", "waiting")));
+  await push(page, failed);
+  // The panel stays on its clip.
+  await expect(panel(page).locator("[data-run-status]")).toHaveText(
+    "Partly failed",
+  );
+  await expect(panel(page)).toContainText("Invalid media");
+  // The row stays at its place and says where the clip went; so does a screen reader.
+  await expect(count(page, "running")).toHaveText("3");
+  await expect(count(page, "errors")).toHaveText("4");
+  await expect(page.locator("[data-announce]")).toHaveText(
+    "Clutch 1v4 sur Haven : Moved to Errors",
+  );
+  await page.keyboard.press("Escape");
+  await expect(panel(page)).toHaveCount(0);
+  await expect(page.locator("[data-run-card]").first()).toHaveAttribute(
+    "data-run-card",
+    "8001",
+  );
+  await expect(card(page, 8001)).toHaveAttribute("data-moved", "errors");
+  await expect(card(page, 8001)).toContainText("Moved to Errors");
+  // Only the clip that really arrived is animated.
+  expect(await animation(9100)).toBe("queue-arrive");
+  expect(await animation(8002)).toBe("none");
+  await expect(card(page, 8001)).toHaveCount(0, { timeout: 12000 });
+
+  // A finished analysis the queue no longer lists is said to be in the history.
+  const gone = structuredClone(failed);
+  gone.active = gone.active.filter((run) => run.id !== 8003);
+  await push(page, gone);
+  await expect(card(page, 8003)).toContainText("Moved to History");
+  await context.close();
+});
+
+test("avec les animations réduites, rien ne bouge", async ({ browser }) => {
+  const { context, queue } = await synthetic(browser, {
+    reducedMotion: "reduce",
+  });
+  const push = await liveQueue(context, queue);
+  const page = await context.newPage();
+  await page.goto("/queue");
+  await expect(card(page, 8001)).toBeVisible();
+  queue.active.push(syntheticRun(9100, "active", steps("running", "waiting")));
+  await push(page, queue);
+  await expect(card(page, 9100)).toBeVisible();
+  const moving = await page
+    .locator("[data-queue-list], [data-queue-list] *")
+    .evaluateAll((all) =>
+      all.flatMap((el) => {
+        const { animationName } = getComputedStyle(el);
+        return animationName === "none"
+          ? []
+          : [`${animationName}: ${el.outerHTML.slice(0, 200)}`];
+      }),
+    );
+  expect(moving).toEqual([]);
+  await context.close();
+});
+
+test("au clavier, le panneau garde le focus, Échap le ferme et le rend", async ({
+  browser,
+}) => {
+  const { context, queue } = await synthetic(browser);
+  const push = await liveQueue(context, queue);
+  const page = await context.newPage();
+  await page.goto("/queue?tab=errors");
+  const row = card(page, 8040).getByRole("button");
+  await row.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Triple but en or" });
+  await expect(dialog).toBeVisible();
+  for (let n = 0; n < 12; n++) {
+    await page.keyboard.press("Tab");
+    // At the end the focus wraps to the start, one frame later.
+    await expect
+      .poll(() =>
+        page.evaluate(() => !!document.activeElement?.closest("[role=dialog]")),
+      )
+      .toBe(true);
+  }
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(row).toBeFocused();
+
+  // The clip leaves the section while its panel is open: the focus still has a place to go.
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeVisible();
+  await push(page, {
+    ...queue,
+    active: queue.active.filter((run) => run.id !== 8040),
+  });
+  await expect(dialog).toContainText("has left the queue");
+  await expect(card(page, 8040)).toHaveCount(0, { timeout: 12000 });
+  await page.keyboard.press("Escape");
+  await expect(
+    page.locator('[aria-current="page"][href*="tab=errors"]'),
+  ).toBeFocused();
+  await context.close();
+});
+
+test("l'indexation de toute la Racine tient en une ligne, ses erreurs à la demande", async ({
+  browser,
+}) => {
+  const { context, queue } = await synthetic(browser);
+  await liveQueue(context, queue);
+  await context.route("**/api/admin/library/index-runs/current", (route) =>
+    route.fulfill({
+      json: {
+        run: {
+          id: 1,
+          mode: "full",
+          status: "running",
+          created_at: new Date().toISOString(),
+          finished_at: null,
+          total: 1290,
+          indexed: 1276,
+          failed: 2,
+          pending: 12,
+          analysis_started: 1270,
+          waiting_for_worker: false,
+          failures: [{ path: "folder/broken.mp4", code: "unreadable" }],
+        },
+      },
+    }),
+  );
+  const page = await context.newPage();
+  await page.goto("/queue?tab=waiting");
+  const batch = page.getByRole("region", {
+    name: "Index the whole video root",
+  });
+  await expect(batch).toContainText("1276 / 1290");
+  await expect(batch.getByText("folder/broken.mp4")).toBeHidden();
+  await batch.getByRole("button", { name: /2 videos/ }).click();
+  await expect(batch.getByText("folder/broken.mp4")).toBeVisible();
+  await expect(batch.getByRole("button", { name: "Pause" })).toBeVisible();
+  await expect(page.locator("[data-run-card]")).toHaveCount(14);
   await context.close();
 });

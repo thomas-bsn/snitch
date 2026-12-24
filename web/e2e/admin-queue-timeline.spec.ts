@@ -14,7 +14,7 @@ import {
   setAccountLanguage,
 } from "./shell-fixture";
 
-// The event timeline of the Clip History and the automatic mode of the Schedule form, on the real
+// The event timeline of the history and the planning form, on the real
 // API. Every journey owns its clips (unique names, no fixed account, no count shared with another
 // test) and leaves nothing active behind.
 
@@ -91,20 +91,20 @@ async function failOnce(a: Admin, clip: number, workerName: string) {
   );
 }
 
-async function open(browser: Browser, language: "fr" | "en") {
+async function open(browser: Browser, language: "fr" | "en", tab: string) {
   // The account's language wins over the browser's: set it, whatever a journey before left.
   await setAccountLanguage(ADMIN, language);
   const context = await browser.newContext({
     storageState: await sessionFor(ADMIN),
   });
   const page = await context.newPage();
-  await page.goto("/queue");
+  await page.goto(`/queue?tab=${tab}`);
   return { context, page };
 }
 
 const words = {
   en: {
-    history: "Clip history",
+    details: "Steps and events",
     search: "Search a clip",
     attempt: "Attempt 1",
     worker: "Worker",
@@ -114,7 +114,7 @@ const words = {
     action: "Advised action",
   },
   fr: {
-    history: "Historique des clips",
+    details: "Étapes et événements",
     search: "Rechercher un clip",
     attempt: "Tentative 1",
     worker: "Worker",
@@ -145,13 +145,15 @@ for (const language of ["en", "fr"] as const) {
       (await post(a, `/api/admin/clips/${clip}/analysis/cancel`)).ok(),
     ).toBe(true);
 
-    const { context, page } = await open(browser, language);
-    await page.getByRole("button", { name: w.history }).click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByLabel(w.search).fill(name);
-    await dialog.getByRole("button", { name: /^(Search|Rechercher)$/ }).click();
-    const run = dialog.locator("[data-history-run]").filter({ hasText: name });
+    const { context, page } = await open(browser, language, "history");
+    const history = page.locator("[data-history]");
+    await history.getByLabel(w.search).fill(name);
+    await history
+      .getByRole("button", { name: /^(Search|Rechercher)$/ })
+      .click();
+    const run = history.locator("[data-history-run]").filter({ hasText: name });
     await expect(run).toHaveCount(1);
+    await run.getByRole("button", { name: w.details }).click();
 
     const step = run.locator('[data-history-step="transcription"]');
     const events = step.locator("[data-timeline] [data-timeline-event]");
@@ -174,8 +176,8 @@ for (const language of ["en", "fr"] as const) {
       /\d{4}-\d{2}-\d{2}T/,
     );
     // Never a raw error text nor a path.
-    await expect(dialog).not.toContainText("last_error");
-    await expect(dialog).not.toContainText("/tmp");
+    await expect(history).not.toContainText("last_error");
+    await expect(history).not.toContainText("/tmp");
 
     const violations = (await new AxeBuilder({ page }).analyze()).violations;
     expect(violations).toEqual([]);
@@ -186,20 +188,24 @@ for (const language of ["en", "fr"] as const) {
 const automatic = {
   en: {
     clip: "Clip number",
-    start: "Start analysis",
-    everything: /Everything again/,
-    chosen: /Only the steps I choose/,
-    missing: /Only the missing steps/,
+    open: "Schedule a task",
+    start: "Schedule",
+    full: "Full analysis",
+    everything: /Redo everything/,
+    chosen: "Run chosen steps again",
+    replaced: /you confirm first/,
     needStep: "Choose at least one step to run again.",
     unknown: /does not exist or is not visible/,
     started: "Analysis started.",
   },
   fr: {
     clip: "Numéro du clip",
-    start: "Lancer l’analyse",
-    everything: /Tout de nouveau/,
-    chosen: /Seulement les étapes que je choisis/,
-    missing: /Seulement les étapes manquantes/,
+    open: "Planifier une tâche",
+    start: "Planifier",
+    full: "Analyse complète",
+    everything: /Tout refaire/,
+    chosen: "Relancer des étapes",
+    replaced: /une confirmation est demandée/,
     needStep: "Choisissez au moins une étape à relancer.",
     unknown: /n’existe pas ou ne vous est pas visible/,
     started: "Analyse lancée.",
@@ -208,33 +214,30 @@ const automatic = {
 
 for (const language of ["en", "fr"] as const) {
   const w = automatic[language];
-  test(`le mode automatique planifie une analyse complète, l'étape isolée reste repliée (${language})`, async ({
+  test(`le formulaire planifie une analyse complète ou des étapes choisies, et en dit les conséquences (${language})`, async ({
     browser,
   }) => {
     const a = await admin();
     const clip = await uploadClip(`${unique("auto")}.mp4`, "shared");
     const other = await uploadClip(`${unique("auto-other")}.mp4`, "shared");
-    const { context, page } = await open(browser, language);
+    const { context, page } = await open(browser, language, "waiting");
 
-    // The automatic mode is the default; the single task is an advanced option, folded.
-    const form = page.locator("[data-automatic-schedule]");
-    await expect(form).toBeVisible();
-    await expect(page.locator("[data-advanced-schedule]")).not.toHaveAttribute(
-      "open",
-      "",
-    );
-    await expect(form.getByRole("radio", { name: w.missing })).toBeChecked();
-    const board = page.locator("[data-board]");
-    const formBox = await form.boundingBox();
-    const boardBox = await board.boundingBox();
-    expect(formBox!.y).toBeLessThan(boardBox!.y);
+    // The full analysis is the default choice.
+    await page.getByRole("button", { name: w.open }).click();
+    const form = page.locator("[data-plan]");
+    await expect(form.getByRole("radio", { name: w.full })).toBeChecked();
+    await expect(
+      form.getByRole("checkbox", { name: w.everything }),
+    ).not.toBeChecked();
 
     // An invalid combination is refused with a useful message before anything is sent.
     await form.getByLabel(w.clip, { exact: true }).fill(String(clip));
     await form.getByRole("radio", { name: w.chosen }).check();
     await expect(form.getByText(w.needStep)).toBeVisible();
     await expect(form.getByRole("button", { name: w.start })).toBeDisabled();
-    await form.getByRole("radio", { name: w.everything }).check();
+    await form.getByRole("radio", { name: w.full }).check();
+    await form.getByRole("checkbox", { name: w.everything }).check();
+    await expect(form.getByText(w.replaced)).toBeVisible();
     await expect(form.getByText(w.needStep)).toHaveCount(0);
 
     // A clip that does not exist is refused by the server, in the reader's language.
@@ -242,19 +245,18 @@ for (const language of ["en", "fr"] as const) {
     await form.getByRole("button", { name: w.start }).click();
     await expect(form.getByRole("alert")).toContainText(w.unknown);
 
-    // A full analysis starts and its card shows up at once in the first column, no reload.
+    // A full analysis starts and its row shows up at once, no reload.
     await form.getByLabel(w.clip, { exact: true }).fill(String(clip));
     await form.getByRole("button", { name: w.start }).click();
     await expect(form.getByText(w.started)).toBeVisible();
-    await board.scrollIntoViewIfNeeded();
-    const card = page.locator(`[data-run-card="${clip}"]`);
-    await expect(
-      page.locator('[data-column="transcription"]').locator(card),
-    ).toBeVisible({ timeout: 5000 });
+    await expect(page.locator(`[data-run-card="${clip}"]`)).toBeVisible({
+      timeout: 5000,
+    });
     const run = await (
       await a.api.get(`/api/admin/clips/${clip}/analysis`)
     ).json();
     expect(run.run.scope).toBe("full");
+    expect(run.run.mode).toBe("full");
     // The single task stays refused while an analysis is active on the clip.
     const refused = await post(a, `/api/admin/clips/${clip}/transcription`, {});
     expect(refused.status()).toBe(409);
