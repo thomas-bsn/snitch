@@ -28,13 +28,47 @@ Direction retenue : variante A, « Cinq onglets » (prototype jetable de la bran
 | Cibles | 44 px au moins. |
 | Texte agrandi à 200 % | Pas de défilement horizontal de la page ; les libellés reviennent à la ligne. |
 | Mouvement | Rien ne bouge avec `prefers-reduced-motion: reduce`. |
-| Tableaux | Une liste sur téléphone ; jamais un tableau à faire glisser. |
+| Tableaux | Une liste sur téléphone. Exception : les mesures comparées colonne à colonne, dans une zone qui défile seule. |
 
 ## Matrice d'audit
 
-Mesures faites sur une instance synthétique, à 320, 375, 390, 430 et 768 px et en paysage (844 × 390), thèmes clair et sombre. « Partout » : toutes les largeurs de téléphone.
+Relevés sur des instances synthétiques. Débordement mesuré à 320, 375, 390, 430 px et en paysage (844 × 390) sur chaque adresse ; captures relues à 375 px, et à 320, 768 px et en paysage pour les écrans principaux. « Partout » : toutes les largeurs de téléphone.
 
-@@TABLE@@
+| Écran | Adresse | Largeurs | Problème | Correction | État |
+| --- | --- | --- | --- | --- | --- |
+| Coque et navigation | toutes | Partout, paysage | Barre du bas à quatre entrées sans Recherche ni compte, repère sur le libellé, position perdue au retour ; couché, la barre latérale écrasait le contenu | Cinq onglets qui gardent leur place, en-tête compact avec retour, zones sûres ; un téléphone couché garde cette coque | Corrigé |
+| Bannière « Finir la configuration » | écrans racines | 320 à 430 | Texte comprimé à côté du bouton | Bouton sous le texte, sur toute la largeur ; masquée sur les écrans intérieurs | Corrigé |
+| Bibliothèque, liste | `/library` | Partout | Tableau de 640 à 832 px à faire glisser, arborescence au-dessus | Liste : miniature, nom, durée, date, état, menu de 44 px ; ni tableau ni arborescence | Corrigé |
+| Bibliothèque, dossier et icônes | `/library?folder=…`, `?view=icons` | Partout | Fil d'Ariane et bouton parent en double avec le retour | Nom du dossier et retour dans l'en-tête | Corrigé |
+| Bibliothèque, filtres et menus | `/library` | Partout | Champs de 14 px, agrandis par iOS | Champs de 16 px, deux colonnes | Corrigé |
+| Recherche | `/search` | Partout | Pas d'écran propre, historique caché tant que le champ n'a pas le focus | Écran à part, historique dès l'ouverture, filtres repliés avant les résultats | Corrigé |
+| Résultats de recherche | `/search?q=…` | Partout | Liens du titre et du moment trop petits | Cibles de 44 px, passage à 16 px | Corrigé |
+| Clip, lecteur | `/clips/:id` | Partout | La vidéo sortait de l'écran pendant la lecture du texte ; plein écran forcé sur iPhone | Vidéo collée en haut, `playsinline`, volume laissé au téléphone | Corrigé |
+| Clip, transcription et corrections | `/clips/:id` | Partout | Zone de 70vh qui défile dans la page, moments de 48 × 32, texte de 14 px | Défilement de la page, suivi de la lecture (5 s de pause après un geste), 44 px, 16 px | Corrigé |
+| Clip couché | `/clips/:id` | Paysage | Titre réduit à une lettre par ligne | Vidéo à gauche, texte à droite | Corrigé |
+| Clip, titre | `/clips/:id` | 768 | Titre réduit à une lettre par ligne à côté des boutons | Les boutons passent dessous | Corrigé |
+| Clip, voix | `/clips/:id` | Partout | Pistes de 24 px | Pistes de 44 px | Corrigé |
+| Clip, analyse, relance, métadonnées | fenêtres de `/clips/:id` | Partout | Fenêtre sous l'encoche, lien de 32 px | Zones sûres, défilement interne, 44 px | Corrigé |
+| Clip, choix de la piste audio | panneau d'analyse de `/clips/:id` | Partout | Case de 13 px devant le nom de la piste | Le nom est une cible de 44 px | Corrigé |
+| Personnes, annuaire | `/people` | Partout | Une carte haute par Personne | Une ligne par Personne | Corrigé |
+| Personne, fiche | `/people/:id` | Partout | Liens et badges de 20 px, retour en double | Cibles de 44 px, retour dans l'en-tête | Corrigé |
+| À traiter | `/people/verification` | Partout | Aucun défaut bloquant | Titre en double retiré | Corrigé |
+| Traiter un clip | `/people/verification?clip=…` | Partout, 768 | En-tête où les textes se chevauchaient, pistes de 24 px, indices de clavier | Titre sur sa ligne, pistes de 44 px, indices masqués, réponses sous le nom proposé | Corrigé |
+| Voix inconnues, doublons | `/people/groups` | Partout | Aucun défaut bloquant | Titre en double retiré | Corrigé |
+| Notifications | `/notifications`, cloche | Partout | Boutons de 36 px | 44 px | Corrigé |
+| Importer | `/import` | Partout | « Depuis mon ordinateur » et « Glissez » sans objet, cases de 20 px | « Depuis ce téléphone », « Choisir des vidéos », cases dans une cible de 44 px | Corrigé |
+| File de tâches | `/queue` | Partout | Cause et dernière activité cachées : il fallait ouvrir chaque clip | Les deux sur la ligne ; les sections défilent dans leur barre | Corrigé |
+| Administration, menu | `/admin` | Partout | Sélecteur replié au-dessus de chaque écran | Liste des écrans, puis un écran avec retour | Corrigé |
+| Workers, mises à jour | `/admin/workers…`, `/admin/worker-updates` | Partout | Titre en double, listes déroulantes de 14 px | Titre dans l'en-tête, 16 px | Corrigé |
+| Analyse : Transcription, Vocabulaire, Voix, Benchmark, Résultats, Recherche sémantique | `/admin/transcription…`, `/admin/voice`, `/admin/benchmark…`, `/admin/semantic` | Partout | Listes déroulantes de 14 px, champ « Dépôt » écrasé par son bouton, faits qui débordaient à 200 % | 16 px, bouton sous le champ, valeur sous son nom quand la place manque | Corrigé |
+| Benchmark avec mesures, calibration | `/admin/benchmark/results`, `/admin/voice` | Partout | Tableaux de mesures plus larges que l'écran | Défilent seuls (voir [refonte-admin](refonte-admin.md)), la page ne bouge pas | Accepté |
+| Dossiers, dates, exports, Discord | `/admin/folders`, `/admin/metadata`, `/admin/exports`, `/admin/notifications` | Partout | Chemin et cases trop petits, champ qui débordait à 200 % | 44 px, champs à la largeur de l'écran | Corrigé |
+| Membres, inscriptions, liens | `/admin/users…` | Partout | Aucun défaut bloquant | Titre en double retiré | Corrigé |
+| Compte et ma voix | `/account`, `/account/voice` | Partout | L'onglet courant n'était pas marqué (à toutes les tailles), photo qui débordait à 200 % | Onglet marqué, retour à la ligne | Corrigé |
+| Connexion, inscription | `/login`, `/register` | Partout | Langue de 36 px, rien sous l'encoche | 44 px, zones sûres | Corrigé |
+| Assistant de configuration | `/setup` | Partout, paysage | Zones sûres absentes, listes déroulantes de 14 px | Zones sûres, 16 px | Corrigé |
+| Chargement, vide, erreur, reconnexion | tous | Partout | Message d'adresse : fermeture de 24 px | 44 px ; connexion perdue dans les zones sûres | Corrigé |
+| Tablette | tous | 768 | Volume sur deux lignes, titres écrasés (clip, traitement) | Corrigés ; le reste est celui de l'ordinateur | Corrigé |
 
 ## Performance
 
@@ -46,5 +80,6 @@ Mesures faites sur une instance synthétique, à 320, 375, 390, 430 et 768 px et
 
 - `web/e2e/mobile-navigation.spec.ts` : onglets, places gardées, retour, recherche, Administrateur et membre.
 - `web/e2e/mobile-screens.spec.ts` : chaque adresse à 320, 375, 390, 430 px et en paysage, texte à 200 %, cibles, champs, axe clair et sombre, fiche de clip.
+- Une fois adoptée, la CI doit installer WebKit (`npx playwright install --with-deps chromium webkit` dans `.github/workflows/verify.yml`) ; sans lui, les parcours iPhone sont sautés avec un avertissement.
 - Les deux tournent dans Chromium (émulation Android) puis dans WebKit (émulation iPhone) quand il est installé.
 - Reste à faire par une personne : iPhone et téléphone Android réels (clavier virtuel, encoche, zoom de texte du système, lecteur d'écran).
