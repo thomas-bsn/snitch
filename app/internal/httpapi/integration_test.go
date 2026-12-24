@@ -1133,6 +1133,15 @@ func TestFoundation(t *testing.T) {
 		// Account language (behavior in the account preferences suite).
 		call(client, "GET", "/api/account/preferences", nil, "", 200)
 		call(client, "PUT", "/api/account/preferences", map[string]any{"language": "fr"}, me.CSRF, 200)
+		// Search history (behavior in the search history suite).
+		call(anon, "GET", "/api/account/searches", nil, "", 401)
+		call(client, "GET", "/api/account/searches", nil, "", 200)
+		call(client, "POST", "/api/account/searches", map[string]any{"query": "grenade"}, "", 403)
+		call(client, "POST", "/api/account/searches", map[string]any{"query": "grenade"}, me.CSRF, 200)
+		call(client, "DELETE", "/api/account/searches/999999", nil, "", 403)
+		call(client, "DELETE", "/api/account/searches/999999", nil, me.CSRF, 200)
+		call(client, "DELETE", "/api/account/searches", nil, "", 403)
+		call(client, "DELETE", "/api/account/searches", nil, me.CSRF, 200)
 		call(client, "GET", "/api/admin/job-controls", nil, "", 200)
 		call(client, "PUT", "/api/admin/job-controls", map[string]any{"paused": false, "max_concurrency": 2}, me.CSRF, 200)
 		call(client, "GET", "/api/admin/embeddings", nil, "", 200)
