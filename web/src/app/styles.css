@@ -116,6 +116,10 @@
 }
 
 @layer base {
+  /* A fieldset grows with its content by default, past the edge of a narrow window. */
+  fieldset {
+    min-width: 0;
+  }
   html {
     background: var(--canvas);
     color: var(--ink);

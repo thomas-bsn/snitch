@@ -472,6 +472,12 @@ test("préparation : choisir les pistes quand l'analyse l'attend, en français",
   expect(violations).toEqual([]);
   // The same choice on a phone: nothing past the edge, tracks a finger reaches.
   await page.setViewportSize({ width: 320, height: 700 });
+  // The fonts of another system can make a field wider by default: its fieldset must not follow.
+  await choice
+    .locator("input[type=text]")
+    .evaluate((field: HTMLElement) =>
+      field.style.setProperty("font-size", "24px", "important"),
+    );
   for (const box of await choice.locator("input:visible, button").all()) {
     const target = await box.evaluate((element) =>
       ((element as HTMLInputElement).labels?.[0] ?? element)

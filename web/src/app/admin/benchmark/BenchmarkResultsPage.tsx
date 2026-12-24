@@ -451,9 +451,9 @@ function RunDetail({ id }: { id: number }) {
               {data.results.map((x, i) => (
                 <li
                   key={x.model_id}
-                  className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(7rem,14rem)_1fr_4rem]"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(7rem,14rem)_1fr_4rem]"
                 >
-                  <span>{label(x)}</span>
+                  <span className="[overflow-wrap:anywhere]">{label(x)}</span>
                   <span
                     aria-hidden="true"
                     className="order-last col-span-2 h-4 overflow-hidden rounded border border-line bg-side sm:order-none sm:col-span-1"
