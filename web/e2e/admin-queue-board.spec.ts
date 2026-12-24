@@ -458,6 +458,9 @@ for (const width of [320, 390]) {
       "En attente",
     );
     await expect(card(page, clip).getByText("· Transcription")).toBeVisible();
+    // Why it waits, and since when, without opening it.
+    await expect(card(page, clip).locator("[title]").first()).toBeVisible();
+    await expect(card(page, clip).getByRole("time")).toBeVisible();
     const fits = async () => {
       expect(
         await page.evaluate(
