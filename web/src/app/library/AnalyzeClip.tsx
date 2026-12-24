@@ -44,6 +44,8 @@ export function runSignature(run: Run | null): string {
   return `${run.status}|${run.steps.map((step) => `${step.step}:${step.status}:${step.reason}:${"job_id" in step ? step.job_id : ""}`).join(",")}`;
 }
 
+const pillLine = "flex max-w-full max-md:min-h-11 max-md:basis-full";
+
 /**
  * The analysis of a clip: a live pill in the header opens the analysis panel. The state of
  * each step, and why it waits, comes from the server, so it stays the same after the page is
@@ -153,7 +155,11 @@ export function AnalyzeClip({
     onStarted: refresh,
   });
 
-  if (!user || !loaded) return null;
+  if (!user) return null;
+  // On a phone the pill has its own line, kept while the analysis is read: the transcript below
+  // would otherwise move under a finger about to tap it.
+  if (!loaded)
+    return admin || hasTranscription ? <div className={pillLine} /> : null;
   // A reader without a run has nothing to follow; the controls are administrators'.
   if (!admin && !run) return null;
 
@@ -216,7 +222,9 @@ export function AnalyzeClip({
   const selection = needsTrack && !flow.available;
   return (
     <>
-      <AnalysisPill run={run} legacy={legacy} onOpen={() => setOpen(true)} />
+      <div className={pillLine}>
+        <AnalysisPill run={run} legacy={legacy} onOpen={() => setOpen(true)} />
+      </div>
       <Modal
         variant="side"
         open={open}
