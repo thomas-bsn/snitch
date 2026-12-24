@@ -116,9 +116,11 @@ test.describe.serial("navigation sur téléphone", () => {
       name: "dossier-040",
       exact: true,
     });
-    await target.scrollIntoViewIfNeeded();
+    await expect(target).toBeAttached();
+    // Scrolled as a whole, like a finger does: WebKit does not lay out the lines out of sight.
+    await page.evaluate(() => window.scrollTo(0, 40 * 65 - 300));
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(500);
     const before = await scrollY(page);
-    expect(before).toBeGreaterThan(500);
     await target.click();
     await expect(page).toHaveURL(/dossier-040/);
     await expect.poll(() => scrollY(page)).toBe(0);

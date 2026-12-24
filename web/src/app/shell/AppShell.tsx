@@ -59,7 +59,7 @@ export function AppShell() {
         >
           {toProcess}
         </b>
-        <span id={id} className="sr-only">
+        <span id={id} hidden>
           {t("nav.peopleToProcess", { count: toProcess })}
         </span>
       </>
