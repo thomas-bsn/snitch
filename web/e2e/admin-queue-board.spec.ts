@@ -716,7 +716,8 @@ test("avec les animations réduites, rien ne bouge", async ({ browser }) => {
     .evaluateAll((all) =>
       all.flatMap((el) => {
         const { animationName } = getComputedStyle(el);
-        return animationName === "none"
+        // A thumbnail replaced since the query is detached: it has no computed style.
+        return !el.isConnected || animationName === "none"
           ? []
           : [`${animationName}: ${el.outerHTML.slice(0, 200)}`];
       }),
