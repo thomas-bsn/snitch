@@ -55,7 +55,7 @@ test("l'onglet Engines expose le matériel déclaré par le Worker", async ({
     await page.reload();
     await page.getByRole("searchbox", { name: "Search a Worker" }).fill(name);
     await page.getByRole("button", { name }).click();
-    const machine = page.getByLabel("Machine");
+    const machine = page.getByLabel("Machine", { exact: true });
     await expect(machine).toContainText("Python 3.12");
     await expect(machine).toContainText("no CUDA");
     await expect(machine).toContainText("RAM 16.0 GiB");

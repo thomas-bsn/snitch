@@ -101,7 +101,7 @@ test("un administrateur crée un corpus de clips annotés", async ({ page }) => 
     page.getByRole("navigation", { name: "Administration sections" }),
   ).toContainText("Benchmark");
   await expect(
-    page.getByRole("link", { name: "Benchmarks", exact: true }),
+    page.getByRole("link", { name: "Benchmark", exact: true }),
   ).toBeVisible();
   // The seeded corpus is offered; nothing else is, and a stage that does not run yet is not a button to press.
   await expect(
@@ -484,9 +484,7 @@ test("l'administrateur lit les résultats d'un benchmark", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText(
     "No result was produced.",
   );
-  await expect(
-    page.getByRole("link", { name: "Open Voice processing" }),
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Voices" })).toBeVisible();
 
   // The diarization run: DER and its three parts, the matching note, and the bias warning.
   await page.getByRole("link", { name: "Back to history" }).click();

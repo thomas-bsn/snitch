@@ -17,8 +17,7 @@ import {
   useLocation,
 } from "react-router";
 import { MetadataSettings } from "./admin/metadata/MetadataSettings";
-import { AdminLayout, AdminPlaceholder } from "./admin/AdminLayout";
-import { ADMIN_TABS } from "./admin/tabs";
+import { AdminLayout } from "./admin/AdminLayout";
 import { FoldersTab } from "./admin/folders/FoldersTab";
 import { QueuePage } from "./admin/queue/QueuePage";
 import { SemanticTab } from "./admin/semantic/SemanticTab";
@@ -138,28 +137,6 @@ function Routing() {
                 path="transcription/vocabulary"
                 element={<VocabularyTab />}
               />
-              {ADMIN_TABS.filter(
-                (tab) =>
-                  ![
-                    "workers",
-                    "worker-updates",
-                    "queue",
-                    "folders",
-                    "metadata",
-                    "semantic",
-                    "voice",
-                    "benchmark",
-                    "transcription",
-                    "users",
-                    "exports",
-                  ].includes(tab.path),
-              ).map((tab) => (
-                <Route
-                  key={tab.path}
-                  path={`${tab.path}/*`}
-                  element={<AdminPlaceholder />}
-                />
-              ))}
               <Route path="*" element={<NotFound />} />
             </Route>
           </Route>

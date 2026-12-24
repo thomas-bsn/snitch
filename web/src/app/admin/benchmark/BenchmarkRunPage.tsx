@@ -42,7 +42,7 @@ export function BenchmarkRunPage() {
   const { t, error } = useI18n();
   const { session } = useSession();
   const navigate = useNavigate();
-  useDocumentTitle(t("admin.tabs.benchmark"));
+  useDocumentTitle(t("admin.screens.benchmark"));
   const datasets = useLoaded(loadDatasets);
   const [stage, setStage] = useState<Stage>("fingerprint");
   // The end-to-end stage composes diarization models with transcription models.
@@ -382,7 +382,7 @@ export function BenchmarkRunPage() {
           <div
             role="radiogroup"
             aria-label={t("benchmark.run.corpusLabel")}
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
           >
             {list.map((d) => (
               <label
@@ -502,7 +502,7 @@ export function BenchmarkRunPage() {
           <div
             role="group"
             aria-label={t("benchmark.run.modelsLabel")}
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
           >
             {modelList.map((m) => {
               const nowhere = m.ready_workers === 0;

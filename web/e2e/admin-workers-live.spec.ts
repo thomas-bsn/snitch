@@ -25,7 +25,7 @@ test.describe.serial("Workers en direct", () => {
     await list.evaluate(() => {
       (window as unknown as Record<string, unknown>).marker = "kept";
     });
-    const row = list.locator("tr").filter({ hasText: NAME });
+    const row = list.getByRole("listitem").filter({ hasText: NAME });
 
     // Created elsewhere: the list shows it at once.
     const me = await (await list.request.get("/api/auth/me")).json();
@@ -80,6 +80,18 @@ test.describe.serial("Workers en direct", () => {
     await expect(detail.getByText("Offline", { exact: true })).toBeVisible({
       timeout: 10_000,
     });
+
+    // The list says why the machine is to be looked at, and leads to an open diagnosis.
+    await expect(
+      list.getByRole("status").filter({ hasText: NAME }),
+    ).toContainText("the machine has not answered since");
+    const other = await context.newPage();
+    await other.goto("/admin/workers");
+    await other.getByRole("link", { name: `Diagnose ${NAME}` }).click();
+    await expect(
+      other.getByRole("button", { name: "Diagnose / Reconnect" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    await other.close();
 
     // Installed once, offline now: both are said, apart, and the recovery leads are offered (#263).
     await expect(

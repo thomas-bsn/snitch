@@ -40,7 +40,7 @@ Les noms sont uniques sans distinction de casse. Les inscriptions utilisent les 
 
 ## Webhook Discord des notifications
 
-Administration › Notifications relaie un **résumé expurgé** de certaines notifications dans un salon Discord ([ADR 0067](adr/0067-webhook-discord-des-notifications.md)). Discord n'est qu'un relais : y lire un message ne donne aucun accès à Snitch, et chaque lien mène à une page qui demande une session.
+Administration › Notifications Discord relaie un **résumé expurgé** de certaines notifications dans un salon Discord ([ADR 0067](adr/0067-webhook-discord-des-notifications.md)). Discord n'est qu'un relais : y lire un message ne donne aucun accès à Snitch, et chaque lien mène à une page qui demande une session.
 
 **Mise en place (Super-administrateur).** Dans Discord, Paramètres du salon › Intégrations › Webhooks › Nouveau webhook, copier l'URL ; la coller dans « Adresse du webhook », cocher « Envoyer les notifications sur Discord », choisir les catégories, enregistrer, puis « Envoyer un message de test ». Seule une adresse `https://discord.com/api/webhooks/<id>/<jeton>` (ou `discordapp.com`, `canary.`, `ptb.`) est acceptée : pas d'autre hôte, de port, d'identifiants ni de paramètres (`400 invalid_discord_webhook`). L'adresse est chiffrée avec la clé maître, jamais réaffichée (seuls les quatre derniers chiffres de l'identifiant), jamais journalisée. Coller une nouvelle adresse la remplace (rotation) ; « Supprimer le webhook » l'oublie. Les Administrateurs voient l'écran en lecture ; seul le Super-administrateur le modifie, le teste ou le supprime.
 

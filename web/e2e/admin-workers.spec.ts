@@ -137,7 +137,7 @@ test.describe.serial("administration et Workers", () => {
     await context.close();
   });
 
-  test("la barre d'onglets, le premier Worker et son jeton Hugging Face", async ({
+  test("l'entrée du menu, le premier Worker et son jeton Hugging Face", async ({
     browser,
   }) => {
     const context = await browser.newContext({
@@ -158,19 +158,6 @@ test.describe.serial("administration et Workers", () => {
     const tabs = page.getByRole("navigation", {
       name: "Administration sections",
     });
-    await expect(tabs.getByRole("link")).toHaveText([
-      "Workers",
-      "Updates",
-      "Folders",
-      "Location and metadata",
-      "Transcription",
-      "Voice processing",
-      "Benchmark",
-      "Semantic index",
-      "Users and access",
-      "Notifications",
-      "Exports",
-    ]);
     await expect(tabs.getByRole("link", { name: "Workers" })).toHaveAttribute(
       "aria-current",
       "page",
@@ -418,12 +405,12 @@ test.describe.serial("administration et Workers", () => {
     });
     const page = await context.newPage();
     await page.goto("/admin/workers");
-    await expect(page.getByRole("row", { name: /gaming-pc/ })).toContainText(
-      "Online",
-    );
-    await expect(page.getByRole("row", { name: /gaming-pc/ })).toContainText(
-      "whisper-large-v3",
-    );
+    await expect(
+      page.getByRole("listitem").filter({ hasText: "gaming-pc" }),
+    ).toContainText("Online");
+    await expect(
+      page.getByRole("listitem").filter({ hasText: "gaming-pc" }),
+    ).toContainText("whisper-large-v3");
     await page.getByRole("link", { name: "Open gaming-pc" }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/workers/${firstId}$`));
 
@@ -533,7 +520,7 @@ test.describe.serial("administration et Workers", () => {
     await context.close();
   });
 
-  test.describe("onglet Mises à jour", () => {
+  test.describe("écran Mises à jour", () => {
     const listing = {
       mode: "pinned",
       target_version: "v1.0.0",
@@ -582,8 +569,12 @@ test.describe.serial("administration et Workers", () => {
       await expect(
         page.getByRole("button", { name: "Save target version" }),
       ).toBeVisible();
-      await expect(page.getByRole("table")).toBeVisible();
-      await expect(page.getByRole("cell", { name: "gaming-pc" })).toBeVisible();
+      await expect(
+        page
+          .getByRole("list", { name: "Last report of each Worker" })
+          .getByRole("listitem")
+          .filter({ hasText: "gaming-pc" }),
+      ).toContainText("Updated");
       await context.close();
     });
 
@@ -641,6 +632,12 @@ test.describe.serial("administration et Workers", () => {
         500,
       );
       await expect(page.getByRole("alert")).toBeVisible();
+      // Trying again is enough once the server answers.
+      await page.unroute("**/api/admin/worker-updates");
+      await page.getByRole("button", { name: "Try again" }).click();
+      await expect(
+        page.getByRole("button", { name: "Save target version" }),
+      ).toBeVisible();
       await context.close();
     });
 

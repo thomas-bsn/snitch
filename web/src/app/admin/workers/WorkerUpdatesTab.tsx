@@ -1,10 +1,24 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ErrorAlert, StatusNotice } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
-import { useDocumentTitle } from "../../components/useDocumentTitle";
+import { StatusPill, type PillTone } from "../../components/StatusPill";
 import { useLoaded } from "../../api/loaded";
 import { useI18n } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
+import {
+  AdminPage,
+  AdminSection,
+  AdvancedSettings,
+  DiagnosticNotice,
+  EmptyState,
+  Fact,
+  Facts,
+  ItemList,
+  ItemRow,
+  Loaded,
+  SettingRow,
+  controlClass,
+} from "../AdminPage";
 import { useFormatDate } from "../format";
 import { fetchWorkerUpdates, useWorkerUpdateActions } from "./workerUpdatesApi";
 
@@ -30,6 +44,15 @@ function stateKey(state: string): MessageKey {
   }
 }
 
+const STATE_TONES: Record<string, PillTone> = {
+  idle: "ok",
+  updated: "ok",
+  pulling: "busy",
+  restarting: "busy",
+  rolled_back: "bad",
+  failed: "bad",
+};
+
 /** Text key of a stable cause code, when the screen knows it. */
 function causeKey(cause: string): MessageKey | undefined {
   switch (cause) {
@@ -50,16 +73,14 @@ function causeKey(cause: string): MessageKey | undefined {
   }
 }
 
-/** The Updates tab: choose the version every Worker runs, and see what each one reported. */
+/** The Updates screen: choose the version every Worker runs, and see what each one reported. */
 export function WorkerUpdatesTab() {
   const { t, error } = useI18n();
   const formatDate = useFormatDate();
   const { state, reload } = useLoaded(fetchWorkerUpdates);
   const actions = useWorkerUpdateActions();
-  useDocumentTitle(t("workerUpdates.title"));
 
   const catalog = state.status === "ready" ? (state.value.catalog ?? []) : [];
-  const workers = state.status === "ready" ? (state.value.workers ?? []) : [];
 
   const [mode, setMode] = useState<"disabled" | "pinned" | "latest">(
     "disabled",
@@ -105,199 +126,194 @@ export function WorkerUpdatesTab() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="max-w-xl text-mute">{t("workerUpdates.lead")}</p>
-      {state.status === "loading" && (
-        <p role="status">{t("workers.loading")}</p>
-      )}
-      {state.status === "failed" && (
-        <ErrorAlert>{error(state.code)}</ErrorAlert>
-      )}
-      {state.status === "ready" && (
-        <>
-          <form
-            onSubmit={save}
-            className="flex max-w-xl flex-col gap-3 rounded-xl border border-line p-4"
-          >
-            <label className="flex flex-col gap-1.5">
-              <span className="font-medium">
-                {t("workerUpdates.strategyLegend")}
-              </span>
-              <select
-                value={mode}
-                onChange={(e) =>
-                  setMode(e.target.value as "disabled" | "pinned" | "latest")
-                }
-                className="h-11 rounded-lg border border-line-strong bg-surface px-3 text-ink md:h-10"
-              >
-                <option value="pinned">
-                  {t("workerUpdates.strategy.pinned")}
-                </option>
-                <option value="latest">
-                  {t("workerUpdates.strategy.latest")}
-                </option>
-                <option value="disabled">{t("workerUpdates.none")}</option>
-              </select>
-            </label>
-            {mode === "disabled" && (
-              <p className="text-xs text-mute">
-                {t("workerUpdates.disabledHelp")}
-              </p>
-            )}
-            {mode === "latest" && (
-              <div
-                className="flex flex-col gap-1 text-xs text-mute"
-                role="status"
-              >
-                <p>{t("workerUpdates.latestHelp")}</p>
-                <p>
-                  {t("workerUpdates.latestDetected")} :{" "}
-                  <code>{state.value.latest_version ?? "—"}</code>
-                </p>
-                <p>
-                  {t("workerUpdates.lastCheck")} :{" "}
-                  {state.value.checked_at
-                    ? formatDate(state.value.checked_at)
-                    : t("workerUpdates.neverChecked")}
-                </p>
-                {state.value.check_failed && (
-                  <p role="alert" className="text-bad-fg">
-                    {t("workerUpdates.checkFailed")}
-                  </p>
-                )}
-              </div>
-            )}
-            {mode !== "disabled" && (
-              <label className="flex flex-col gap-1.5">
-                <span className="font-medium">
-                  {mode === "latest"
-                    ? t("workerUpdates.effectiveVersion")
-                    : t("workerUpdates.targetLabel")}
-                </span>
-                {mode === "latest" ? (
-                  <input
-                    value={state.value.target_version ?? ""}
-                    placeholder="—"
-                    disabled
-                    readOnly
-                    aria-label={t("workerUpdates.effectiveVersion")}
-                    className="h-11 cursor-not-allowed rounded-lg border border-line bg-side px-3 text-mute opacity-60 md:h-10"
-                  />
-                ) : state.value.catalog_available && catalog.length > 0 ? (
-                  <select
-                    value={choice}
-                    onChange={(e) => setChoice(e.target.value)}
-                    className="h-11 rounded-lg border border-line-strong bg-surface px-3 text-ink md:h-10"
-                  >
-                    <option value="" disabled>
-                      —
-                    </option>
-                    {catalog.map((version) => (
-                      <option key={version} value={version}>
-                        {version}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    value={manual}
-                    onChange={(e) => setManual(e.target.value)}
-                    placeholder="v1.2.3"
-                    aria-label={t("workerUpdates.manualLabel")}
-                    className="h-11 rounded-lg border border-line-strong bg-surface px-3 text-ink md:h-10"
-                  />
-                )}
-              </label>
-            )}
-            {mode === "pinned" && !state.value.catalog_available && (
-              <p className="text-xs text-mute">
-                {t("workerUpdates.catalogUnavailable")}
-              </p>
-            )}
-            {mode === "pinned" &&
-              state.value.catalog_available &&
-              catalog.length === 0 && (
-                <p className="text-xs text-mute">
-                  {t("workerUpdates.noVersions")}
-                </p>
+    <AdminPage
+      title={t("admin.screens.workerUpdates")}
+      lead={t("workerUpdates.lead")}
+    >
+      <Loaded state={state} loading={t("workers.loading")} onRetry={reload}>
+        {(updates) => {
+          const listed = updates.catalog_available && catalog.length > 0;
+          const workers = updates.workers ?? [];
+          return (
+            <>
+              {mode === "latest" && updates.check_failed && (
+                <DiagnosticNotice tone="warn" role="alert">
+                  <p>{t("workerUpdates.checkFailed")}</p>
+                </DiagnosticNotice>
               )}
-            <p className="text-xs text-mute">
-              {t("workerUpdates.compatibility")}
-            </p>
-            <p className="text-xs text-mute">
-              {t("workerUpdates.imageLabel")} :{" "}
-              <code>{state.value.target_image ?? "—"}</code>
-            </p>
-            <div>
-              <button
-                type="submit"
-                disabled={busy}
-                className={buttonClass("primary")}
-              >
-                {t("workerUpdates.save")}
-              </button>
-            </div>
-            {saved && <StatusNotice>{t("workerUpdates.saved")}</StatusNotice>}
-            {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
-          </form>
-
-          {workers.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-line-strong p-6 text-mute">
-              {t("workerUpdates.empty")}
-            </p>
-          ) : (
-            <div
-              role="region"
-              tabIndex={0}
-              aria-label={t("workerUpdates.title")}
-              className="overflow-x-auto rounded-xl border border-line"
-            >
-              <table className="w-full min-w-[34rem] border-collapse text-left">
-                <thead className="bg-side text-xs text-mute">
-                  <tr>
-                    <th scope="col" className="px-3 py-2 font-medium">
-                      {t("workerUpdates.columns.name")}
-                    </th>
-                    <th scope="col" className="px-3 py-2 font-medium">
-                      {t("workerUpdates.columns.state")}
-                    </th>
-                    <th scope="col" className="px-3 py-2 font-medium">
-                      {t("workerUpdates.columns.version")}
-                    </th>
-                    <th scope="col" className="px-3 py-2 font-medium">
-                      {t("workerUpdates.columns.reported")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {workers.map((worker) => {
-                    const cause = causeKey(worker.cause_code);
-                    return (
-                      <tr key={worker.id} className="border-t border-line">
-                        <td className="px-3 py-2">{worker.name}</td>
-                        <td className="px-3 py-2">
-                          {t(stateKey(worker.state))}
-                          {cause && (
-                            <span className="block text-xs text-mute">
-                              {t(cause)}
-                            </span>
+              <form onSubmit={save} className="flex flex-col gap-4">
+                <div>
+                  <SettingRow
+                    label={t("workerUpdates.strategyLegend")}
+                    help={
+                      mode === "latest"
+                        ? t("workerUpdates.latestHelp")
+                        : mode === "disabled"
+                          ? t("workerUpdates.disabledHelp")
+                          : undefined
+                    }
+                  >
+                    {(field) => (
+                      <select
+                        {...field}
+                        value={mode}
+                        onChange={(event) =>
+                          setMode(
+                            event.target.value as
+                              | "disabled"
+                              | "pinned"
+                              | "latest",
+                          )
+                        }
+                        className="snitch-select"
+                      >
+                        <option value="pinned">
+                          {t("workerUpdates.strategy.pinned")}
+                        </option>
+                        <option value="latest">
+                          {t("workerUpdates.strategy.latest")}
+                        </option>
+                        <option value="disabled">
+                          {t("workerUpdates.none")}
+                        </option>
+                      </select>
+                    )}
+                  </SettingRow>
+                  {mode === "latest" && (
+                    <SettingRow label={t("workerUpdates.effectiveVersion")}>
+                      {(field) => (
+                        <input
+                          {...field}
+                          value={updates.target_version ?? ""}
+                          placeholder="—"
+                          disabled
+                          className={controlClass}
+                        />
+                      )}
+                    </SettingRow>
+                  )}
+                  {mode === "pinned" && (
+                    <SettingRow
+                      label={t("workerUpdates.targetLabel")}
+                      help={
+                        <>
+                          {!listed && (
+                            <p>
+                              {updates.catalog_available
+                                ? t("workerUpdates.noVersions")
+                                : t("workerUpdates.catalogUnavailable")}
+                            </p>
                           )}
-                        </td>
-                        <td className="px-3 py-2">{worker.version || "—"}</td>
-                        <td className="px-3 py-2 text-mute">
-                          {worker.reported_at
-                            ? formatDate(worker.reported_at)
-                            : "—"}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
-      )}
-    </div>
+                          <p>{t("workerUpdates.compatibility")}</p>
+                        </>
+                      }
+                    >
+                      {(field) =>
+                        listed ? (
+                          <select
+                            {...field}
+                            value={choice}
+                            onChange={(event) => setChoice(event.target.value)}
+                            className="snitch-select"
+                          >
+                            <option value="" disabled>
+                              —
+                            </option>
+                            {catalog.map((version) => (
+                              <option key={version} value={version}>
+                                {version}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            {...field}
+                            value={manual}
+                            onChange={(event) => setManual(event.target.value)}
+                            placeholder="v1.2.3"
+                            className={controlClass}
+                          />
+                        )
+                      }
+                    </SettingRow>
+                  )}
+                </div>
+                {mode === "latest" && (
+                  <Facts>
+                    <Fact label={t("workerUpdates.latestDetected")}>
+                      {updates.latest_version ?? "—"}
+                    </Fact>
+                    <Fact label={t("workerUpdates.lastCheck")}>
+                      {updates.checked_at
+                        ? formatDate(updates.checked_at)
+                        : t("workerUpdates.neverChecked")}
+                    </Fact>
+                  </Facts>
+                )}
+                {saved && (
+                  <StatusNotice>{t("workerUpdates.saved")}</StatusNotice>
+                )}
+                {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
+                <div>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className={buttonClass("primary")}
+                  >
+                    {t("workerUpdates.save")}
+                  </button>
+                </div>
+              </form>
+
+              <AdminSection title={t("workerUpdates.reports")}>
+                {workers.length === 0 ? (
+                  <EmptyState>{t("workerUpdates.empty")}</EmptyState>
+                ) : (
+                  <ItemList label={t("workerUpdates.reports")}>
+                    {workers.map((worker) => {
+                      const cause = causeKey(worker.cause_code);
+                      return (
+                        <ItemRow
+                          key={worker.id}
+                          name={worker.name}
+                          meta={
+                            <>
+                              <p>
+                                {t("admin.fact", {
+                                  label: t("workerUpdates.version"),
+                                  value: worker.version || "—",
+                                })}
+                                {worker.reported_at &&
+                                  ` · ${formatDate(worker.reported_at)}`}
+                              </p>
+                              {cause && <p>{t(cause)}</p>}
+                            </>
+                          }
+                          status={
+                            <StatusPill
+                              tone={STATE_TONES[worker.state] ?? "idle"}
+                            >
+                              {t(stateKey(worker.state))}
+                            </StatusPill>
+                          }
+                        />
+                      );
+                    })}
+                  </ItemList>
+                )}
+              </AdminSection>
+
+              <AdvancedSettings>
+                <Facts>
+                  <Fact label={t("workerUpdates.imageLabel")}>
+                    <code>{updates.target_image ?? "—"}</code>
+                  </Fact>
+                </Facts>
+              </AdvancedSettings>
+            </>
+          );
+        }}
+      </Loaded>
+    </AdminPage>
   );
 }

@@ -1,11 +1,17 @@
-import { TriangleAlert } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useLoaded } from "../../api/loaded";
 import { ErrorAlert, StatusNotice } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
-import { Field } from "../../components/Field";
 import { useI18n } from "../../i18n";
+import {
+  AdvancedSettings,
+  DiagnosticNotice,
+  Loaded,
+  SettingRow,
+  ToggleRow,
+  controlClass,
+} from "../AdminPage";
 import { whisperLanguageLabel } from "../transcription/whisperLanguages";
 import { DeploymentFiles } from "./DeploymentFiles";
 import { InstallGuide } from "./InstallGuide";
@@ -27,7 +33,7 @@ export function WorkerCreateForm({
 }: WorkerCreateFormProps) {
   const { t, error, language } = useI18n();
   const actions = useWorkerActions();
-  const { state } = useLoaded(fetchWorkers);
+  const { state, reload } = useLoaded(fetchWorkers);
   const [name, setName] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
@@ -36,10 +42,12 @@ export function WorkerCreateForm({
   const [allowInsecure, setAllowInsecure] = useState(false);
   const [managedRestart, setManagedRestart] = useState(false);
 
-  if (state.status === "loading")
-    return <p role="status">{t("workers.loading")}</p>;
-  if (state.status === "failed")
-    return <ErrorAlert>{error(state.code)}</ErrorAlert>;
+  if (state.status !== "ready")
+    return (
+      <Loaded state={state} loading={t("workers.loading")} onRetry={reload}>
+        {() => null}
+      </Loaded>
+    );
 
   const page = state.value;
   const profile = page.transcription;
@@ -62,7 +70,7 @@ export function WorkerCreateForm({
 
   if (created) {
     return (
-      <div className="flex max-w-xl flex-col gap-4">
+      <div className="flex max-w-2xl flex-col gap-4">
         <StatusNotice>{t("workers.create.shownOnce")}</StatusNotice>
         {!created.install_command && (
           <ErrorAlert>{t("workers.create.insecureUnavailable")}</ErrorAlert>
@@ -105,13 +113,12 @@ export function WorkerCreateForm({
           </button>
         </div>
         {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
-        <details>
-          <summary>{t("workers.create.advancedFiles")}</summary>
+        <AdvancedSettings label={t("workers.create.advancedFiles")}>
           <DeploymentFiles
             env={created.bundle.env}
             compose={created.bundle.compose}
           />
-        </details>
+        </AdvancedSettings>
       </div>
     );
   }
@@ -119,96 +126,122 @@ export function WorkerCreateForm({
   return (
     <form
       onSubmit={(event) => void submit(event)}
-      className="flex max-w-xl flex-col gap-4"
+      className="flex flex-col gap-4"
     >
       {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
-      <Field
-        label={t("workers.create.name")}
-        hint={t("workers.create.nameHint")}
-        value={name ?? `worker-${page.items.length + 1}`}
-        onChange={(event) => setName(event.target.value)}
-        required
-        maxLength={64}
-        autoComplete="off"
-      />
-      <label className="flex items-start gap-2 rounded-lg border border-line p-3">
-        <input
-          type="checkbox"
-          className="mt-1"
-          checked={managedRestart}
-          onChange={(event) => setManagedRestart(event.target.checked)}
-        />
-        <span>
-          <span className="block font-medium">
-            {t("workers.create.managedRestart")}
-          </span>
-          <span className="block text-sm text-mute">
-            {t("workers.create.managedRestartHint")}
-          </span>
-        </span>
-      </label>
-      <Field
-        label={t("workers.create.snitch")}
-        hint={t("workers.create.snitchHint")}
-        value={page.snitch_url}
-        readOnly
-      />
-      <a
-        className="text-sm text-accent underline"
-        href="https://github.com/thomas-bsn/snitch/blob/main/docs/access.md#adresse-publique"
-        target="_blank"
-        rel="noreferrer"
-      >
-        {t("workers.create.publicAddressLink")}
-      </a>
       {insecure && (
-        <p
-          role="note"
-          className="flex items-start gap-2 rounded-lg bg-warn-bg px-3 py-2.5 text-warn-fg"
-        >
-          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-          {t("workers.create.insecure")}
-        </p>
-      )}
-      {insecure && (
-        <label className="flex items-start gap-2">
-          <input
-            type="checkbox"
-            className="mt-1"
-            checked={allowInsecure}
-            onChange={(event) => setAllowInsecure(event.target.checked)}
-          />
-          <span>{t("workers.create.allowInsecure")}</span>
-        </label>
+        <DiagnosticNotice tone="warn" role="note">
+          <p>{t("workers.create.insecure")}</p>
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              className="shrink-0"
+              checked={allowInsecure}
+              onChange={(event) => setAllowInsecure(event.target.checked)}
+            />
+            <span>{t("workers.create.allowInsecure")}</span>
+          </label>
+        </DiagnosticNotice>
       )}
       {insecure && allowInsecure && (
-        <p
-          role="alert"
-          className="flex items-start gap-2 rounded-lg bg-bad-bg px-3 py-2.5 text-bad-fg"
-        >
-          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-          {t("workers.create.allowInsecureWarning")}
-        </p>
+        <DiagnosticNotice tone="bad" role="alert">
+          <p>{t("workers.create.allowInsecureWarning")}</p>
+        </DiagnosticNotice>
       )}
-      <Field
-        label={t("workers.create.whisper")}
-        hint={t("workers.create.whisperHint")}
-        value={enabled ? profile.endpoint : ""}
-        readOnly
-      />
-      <Field
-        label={t("workers.create.libraryModel")}
-        hint={t("workers.create.libraryModelHint")}
-        value={enabled ? profile.model : ""}
-        readOnly
-      />
-      <Field
-        label={t("workers.create.language")}
-        hint={t("workers.create.languageHint")}
-        value={enabled ? whisperLanguageLabel(profile.language, language) : ""}
-        readOnly
-      />
-      <Link className="text-sm text-accent underline" to="/admin/transcription">
+      <div>
+        <SettingRow
+          label={t("workers.create.name")}
+          help={t("workers.create.nameHint")}
+        >
+          {(field) => (
+            <input
+              {...field}
+              className={controlClass}
+              value={name ?? `worker-${page.items.length + 1}`}
+              onChange={(event) => setName(event.target.value)}
+              required
+              maxLength={64}
+              autoComplete="off"
+            />
+          )}
+        </SettingRow>
+        <ToggleRow
+          label={t("workers.create.managedRestart")}
+          help={t("workers.create.managedRestartHint")}
+          checked={managedRestart}
+          onChange={setManagedRestart}
+        />
+        <SettingRow
+          label={t("workers.create.snitch")}
+          help={
+            <>
+              {t("workers.create.snitchHint")}{" "}
+              <a
+                className="inline-flex min-h-11 items-center text-accent-ink underline md:min-h-0"
+                href="https://github.com/thomas-bsn/snitch/blob/main/docs/access.md#adresse-publique"
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t("workers.create.publicAddressLink")}
+              </a>
+            </>
+          }
+        >
+          {(field) => (
+            <input
+              {...field}
+              className={controlClass}
+              value={page.snitch_url}
+              readOnly
+            />
+          )}
+        </SettingRow>
+        <SettingRow
+          label={t("workers.create.whisper")}
+          help={t("workers.create.whisperHint")}
+        >
+          {(field) => (
+            <input
+              {...field}
+              className={controlClass}
+              value={enabled ? profile.endpoint : ""}
+              readOnly
+            />
+          )}
+        </SettingRow>
+        <SettingRow
+          label={t("workers.create.libraryModel")}
+          help={t("workers.create.libraryModelHint")}
+        >
+          {(field) => (
+            <input
+              {...field}
+              className={controlClass}
+              value={enabled ? profile.model : ""}
+              readOnly
+            />
+          )}
+        </SettingRow>
+        <SettingRow
+          label={t("workers.create.language")}
+          help={t("workers.create.languageHint")}
+        >
+          {(field) => (
+            <input
+              {...field}
+              className={controlClass}
+              value={
+                enabled ? whisperLanguageLabel(profile.language, language) : ""
+              }
+              readOnly
+            />
+          )}
+        </SettingRow>
+      </div>
+      <Link
+        className="inline-flex min-h-11 items-center self-start text-accent-ink underline md:min-h-0"
+        to="/admin/transcription"
+      >
         {t("workers.create.editTranscription")}
       </Link>
       {!enabled && (
@@ -218,7 +251,7 @@ export function WorkerCreateForm({
             : t("workers.create.transcriptionUnconfigured")}
         </StatusNotice>
       )}
-      <p className="text-sm text-mute">{t("workers.create.hfTerminalHint")}</p>
+      <p className="text-mute">{t("workers.create.hfTerminalHint")}</p>
       <div className="flex flex-wrap gap-2">
         <button
           type="submit"

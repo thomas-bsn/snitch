@@ -16,7 +16,7 @@ type StepProps = {
 /**
  * Step 7 (optional): the central Hugging Face token, needed only to download voice models. It is
  * entered once, kept encrypted and sent to the Workers that are authorised; the same form lives in
- * Administration, Voice processing. Only the Super-administrator can save it.
+ * Administration, Voices. Only the Super-administrator can save it.
  */
 export function HuggingFaceStep({ onDone, skip }: StepProps) {
   const { t, error } = useI18n();

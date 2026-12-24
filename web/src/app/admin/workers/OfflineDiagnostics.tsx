@@ -1,8 +1,10 @@
 import { Check, Copy } from "lucide-react";
 import { useEffect, useId, useState } from "react";
+import { useLocation } from "react-router";
 import { buttonClass } from "../../components/buttons";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useI18n } from "../../i18n";
+import { AdminSection, Fact, Facts } from "../AdminPage";
 import { useFormatDate } from "../format";
 import {
   fetchWorkerRestartHistory,
@@ -22,10 +24,11 @@ export function OfflineDiagnostics({ worker }: { worker: WorkerDetail }) {
   const formatDate = useFormatDate();
   const actions = useWorkerActions();
   const panelId = useId();
-  const titleId = useId();
-  const [open, setOpen] = useState(false);
+  // "Diagnose" in the list opens the panel straight away.
+  const asked = useLocation().state?.diagnose === true;
+  const [open, setOpen] = useState(asked);
   // The pulse seen when the panel opened: a return needs a newer one.
-  const [baseline, setBaseline] = useState<string | null>(null);
+  const [baseline, setBaseline] = useState(asked ? worker.last_seen_at : null);
   const [restartHistory, setRestartHistory] = useState<WorkerRestartHistory>();
   const [restartConfirm, setRestartConfirm] = useState(false);
   const [restartReason, setRestartReason] = useState("");
@@ -63,14 +66,9 @@ export function OfflineDiagnostics({ worker }: { worker: WorkerDetail }) {
   }
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="flex flex-col gap-3 rounded-xl border border-line p-4"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id={titleId} className="text-base font-semibold">
-          {t("workers.diagnostics.title")}
-        </h3>
+    <AdminSection
+      title={t("workers.diagnostics.title")}
+      action={
         <button
           type="button"
           className={buttonClass("secondary")}
@@ -80,7 +78,8 @@ export function OfflineDiagnostics({ worker }: { worker: WorkerDetail }) {
         >
           {t("workers.diagnostics.open")}
         </button>
-      </div>
+      }
+    >
       {!open && (
         <p className="text-mute">
           {t(
@@ -93,27 +92,21 @@ export function OfflineDiagnostics({ worker }: { worker: WorkerDetail }) {
       <div id={panelId} hidden={!open} className="flex flex-col gap-3">
         {open && (
           <>
-            <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5">
-              <dt className="text-mute">
-                {t("workers.diagnostics.lastPulse")}
-              </dt>
-              <dd className="m-0">
+            <Facts>
+              <Fact label={t("workers.diagnostics.lastPulse")}>
                 {worker.last_seen_at
                   ? formatDate(worker.last_seen_at)
                   : t("workers.never")}
-              </dd>
-              <dt className="text-mute">
-                {t("workers.diagnostics.installation")}
-              </dt>
-              <dd className="m-0">
+              </Fact>
+              <Fact label={t("workers.diagnostics.installation")}>
                 {worker.install
                   ? t(`workers.install.state.${worker.install.state}`)
                   : t("workers.notDeclared")}
-              </dd>
-            </dl>
+              </Fact>
+            </Facts>
             <p className="text-mute">{t("workers.diagnostics.noRemote")}</p>
             {worker.managed_restart && (
-              <section className="flex flex-col gap-2 rounded-lg border border-line p-3">
+              <section className="flex flex-col items-start gap-2 rounded-lg bg-side p-3">
                 <h4 className="font-medium">
                   {t("workers.diagnostics.managedTitle")}
                 </h4>
@@ -240,7 +233,7 @@ export function OfflineDiagnostics({ worker }: { worker: WorkerDetail }) {
           />
         </label>
       </ConfirmDialog>
-    </section>
+    </AdminSection>
   );
 }
 

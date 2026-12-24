@@ -89,7 +89,7 @@ export function BenchmarkResultsPage() {
 
 function Overview() {
   const { t, error, language } = useI18n();
-  useDocumentTitle(t("admin.tabs.benchmark"));
+  useDocumentTitle(t("admin.screens.benchmarkResults"));
   const runs = useLoaded(loadRuns);
   const fingerprintModels = useLoaded(loadFingerprintModels);
   const transcriptionModels = useLoaded(loadTranscriptionModels);
@@ -234,7 +234,7 @@ function Overview() {
 
 function RunDetail({ id }: { id: number }) {
   const { t, error, language } = useI18n();
-  useDocumentTitle(t("admin.tabs.benchmark"));
+  useDocumentTitle(t("admin.screens.benchmarkResults"));
   const [activating, setActivating] = useState<{
     model: string;
     label: string;

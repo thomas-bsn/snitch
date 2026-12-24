@@ -19,7 +19,7 @@ Sur Forgeyard, ajoutez le volume dans la configuration du service avant de redé
 
 ## Configurer la racine
 
-Dans **Administration › Dossiers** (ou dans l'étape « Import » de l'installation guidée), saisissez le chemin du conteneur, par exemple `/videos`, puis **Enregistrer le dossier**.
+Dans **Administration › Dossiers et Racine** (ou dans l'étape « Import » de l'installation guidée), saisissez le chemin du conteneur, par exemple `/videos`, puis **Enregistrer le dossier**.
 
 - Enregistrer un chemin **ne lance aucun scan**.
 - La santé de la racine et la date du dernier scan sont affichées.
@@ -37,7 +37,7 @@ Après le changement :
 
 ## Demander un scan
 
-Dans **Administration › Dossiers**, ouvrez **Scanner des vidéos et gérer les dossiers**, naviguez dans la racine et :
+Dans **Administration › Dossiers et Racine**, ouvrez **Scanner des vidéos et gérer les dossiers**, naviguez dans la racine et :
 
 1. cochez un ou plusieurs fichiers ou sous-dossiers, puis **Préparer le scan de la sélection** ;
 2. prévisualisez la liste des fichiers vidéo trouvés ;
