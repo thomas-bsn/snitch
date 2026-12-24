@@ -29,7 +29,10 @@ export function VolumeBar() {
         aria-label={t("volume.label")}
         className="h-11 w-32 accent-[var(--color-accent,currentColor)] md:h-8"
       />
-      <span aria-hidden="true" className="w-9 text-xs tabular-nums">
+      <span
+        aria-hidden="true"
+        className="w-9 text-xs whitespace-nowrap tabular-nums"
+      >
         {Math.round(volume * 100)} %
       </span>
     </div>

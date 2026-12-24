@@ -31,7 +31,7 @@ export function SearchForm({
   const [open, setOpen] = useState(false);
 
   return (
-    <aside className="min-w-0 max-md:order-first rounded-xl border border-line bg-surface lg:sticky lg:top-4">
+    <aside className="min-w-0 rounded-xl border border-line bg-surface lg:sticky lg:top-4">
       <button
         type="button"
         aria-expanded={open}

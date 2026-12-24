@@ -54,7 +54,7 @@ export function AdminLayout() {
 
   return (
     <div className="lg:grid lg:min-h-[calc(100dvh-61px)] lg:grid-cols-[230px_minmax(0,1fr)]">
-      <div className="border-line px-4 pt-6 max-md:pt-3 md:px-7 lg:border-r lg:px-3 lg:pt-0">
+      <div className="border-line px-4 pt-6 max-md:pt-0 md:px-7 lg:border-r lg:px-3 lg:pt-0">
         <div className="lg:sticky lg:top-0 lg:max-h-dvh lg:overflow-y-auto lg:py-5">
           <h1 className="pb-3 text-base font-semibold max-md:sr-only lg:px-3">
             {t("admin.title")}

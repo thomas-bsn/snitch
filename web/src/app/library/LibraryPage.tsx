@@ -623,7 +623,7 @@ export function LibraryPage() {
         )}
 
         <div className="flex min-w-0 flex-col gap-3 p-4 max-md:gap-2 max-md:pt-1 md:px-6">
-          <div className="flex items-center justify-between gap-3 md:contents">
+          <div className="flex flex-wrap items-center justify-between gap-3 md:contents">
             {listing.state.status === "ready" && (
               <p className="m-0 text-sm text-mute" aria-live="polite">
                 {t("library.explorer.counts", {
@@ -1167,55 +1167,9 @@ function PhoneRow({
             new Date(entry.added_at),
           ),
       ];
-  const body = (
-    <>
-      {entry.directory ? (
-        <span className="grid w-8 shrink-0 place-items-center *:!size-6">
-          <FolderGlyph
-            name={entry.name}
-            path={entry.path}
-            version={entry.logo_version}
-            locked={entry.locked}
-            size={16}
-          />
-        </span>
-      ) : (
-        <span className="relative grid h-12 w-20 shrink-0 place-items-center overflow-hidden rounded-md bg-side text-mute">
-          <Film size={18} aria-hidden="true" />
-          {entry.clip_id ? <ExplorerThumbnail clipId={entry.clip_id} /> : null}
-        </span>
-      )}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="line-clamp-2 text-base leading-snug font-medium [overflow-wrap:anywhere]">
-          {entry.name}
-        </span>
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-mute">
-          {facts.some(Boolean) && (
-            <span className="tabular-nums">
-              {facts.filter(Boolean).join(" · ")}
-            </span>
-          )}
-          {!entry.directory && (
-            <ExplorerStatePill state={busy ? "in_progress" : entry.state} />
-          )}
-          {entry.match_count !== undefined && (
-            <span className="rounded-full bg-accent-soft px-1.5 text-xs text-accent-ink">
-              {t("library.explorer.matchCount", { count: entry.match_count })}
-            </span>
-          )}
-          {entry.voices_pending > 0 && (
-            <span className="rounded-full bg-warn-bg px-1.5 text-xs text-warn-fg">
-              {t("library.explorer.voicesToProcess", {
-                count: entry.voices_pending,
-              })}
-            </span>
-          )}
-        </span>
-      </span>
-    </>
-  );
+  // The name is the link; its area is the whole line, under the menu.
   const line =
-    "flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 text-left disabled:opacity-60";
+    "line-clamp-2 text-left text-base leading-snug font-medium outline-none [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent disabled:opacity-60";
   return (
     <ExplorerEntryContextMenu
       entry={entry}
@@ -1224,36 +1178,89 @@ function PhoneRow({
       trigger={
         <li
           ref={row}
-          className="flex items-center border-b border-line [contain-intrinsic-size:auto_4rem] [content-visibility:auto]"
+          className="relative flex min-h-16 items-center gap-3 border-b border-line py-2 [contain-intrinsic-size:auto_4rem] [content-visibility:auto]"
         >
-          {entry.clip_id ? (
-            <Link
-              to={`/clips/${entry.clip_id}`}
-              state={clipOrigin.state}
-              onClick={clipOrigin.remember}
-              data-clip-id={entry.clip_id}
-              aria-label={t("library.card.open", { name: entry.name })}
-              className={line}
-            >
-              {body}
-            </Link>
+          {entry.directory ? (
+            <span className="grid w-8 shrink-0 place-items-center *:!size-6">
+              <FolderGlyph
+                name={entry.name}
+                path={entry.path}
+                version={entry.logo_version}
+                locked={entry.locked}
+                size={16}
+              />
+            </span>
           ) : (
-            <button
-              type="button"
-              aria-label={entry.name}
-              className={line}
-              disabled={entry.locked || busy}
-              title={
-                entry.locked ? t("library.privateFolder.lockedHint") : undefined
-              }
-              onClick={() =>
-                entry.directory ? onOpenFolder(entry.path) : onOpenVideo(entry)
-              }
-            >
-              {body}
-            </button>
+            <span className="relative grid h-12 w-20 shrink-0 place-items-center overflow-hidden rounded-md bg-side text-mute">
+              <Film size={18} aria-hidden="true" />
+              {entry.clip_id ? (
+                <ExplorerThumbnail clipId={entry.clip_id} />
+              ) : null}
+            </span>
           )}
-          <ExplorerEntryMenu entry={entry} rights={rights} handlers={actions} />
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+            {entry.clip_id ? (
+              <Link
+                to={`/clips/${entry.clip_id}`}
+                state={clipOrigin.state}
+                onClick={clipOrigin.remember}
+                data-clip-id={entry.clip_id}
+                aria-label={t("library.card.open", { name: entry.name })}
+                className={line}
+              >
+                {entry.name}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className={line}
+                disabled={entry.locked || busy}
+                title={
+                  entry.locked
+                    ? t("library.privateFolder.lockedHint")
+                    : undefined
+                }
+                onClick={() =>
+                  entry.directory
+                    ? onOpenFolder(entry.path)
+                    : onOpenVideo(entry)
+                }
+              >
+                {entry.name}
+              </button>
+            )}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-mute">
+              {facts.some(Boolean) && (
+                <span className="tabular-nums">
+                  {facts.filter(Boolean).join(" · ")}
+                </span>
+              )}
+              {!entry.directory && (
+                <ExplorerStatePill state={busy ? "in_progress" : entry.state} />
+              )}
+              {entry.match_count !== undefined && (
+                <span className="rounded-full bg-accent-soft px-1.5 text-xs text-accent-ink">
+                  {t("library.explorer.matchCount", {
+                    count: entry.match_count,
+                  })}
+                </span>
+              )}
+              {entry.voices_pending > 0 && (
+                <span className="rounded-full bg-warn-bg px-1.5 text-xs text-warn-fg">
+                  {t("library.explorer.voicesToProcess", {
+                    count: entry.voices_pending,
+                  })}
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="relative shrink-0">
+            <ExplorerEntryMenu
+              entry={entry}
+              rights={rights}
+              handlers={actions}
+            />
+          </div>
         </li>
       }
     />

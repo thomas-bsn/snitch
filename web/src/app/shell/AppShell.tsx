@@ -55,7 +55,7 @@ export function AppShell() {
       <>
         <b
           aria-hidden="true"
-          className="ml-auto rounded-full bg-accent-soft px-2 text-xs text-accent-ink max-md:absolute max-md:top-1 max-md:left-1/2 max-md:ml-2 max-md:px-1.5 max-md:text-[0.625rem] max-md:leading-4"
+          className="ml-auto rounded-full bg-accent-soft px-2 text-xs text-accent-ink max-md:absolute max-md:top-1 max-md:left-1/2 max-md:ml-2 max-md:px-1.5 max-md:text-[0.625rem] max-md:leading-4 max-md:landscape:static max-md:landscape:ml-0"
         >
           {toProcess}
         </b>

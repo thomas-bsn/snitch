@@ -230,7 +230,7 @@ function ClipView({
                   : t("clip.meta.file", { name: clip.original_name })}
               </p>
             </header>
-            <div className="flex flex-wrap items-start gap-3">
+            <div className="flex min-w-0 max-w-full flex-wrap items-start gap-3">
               <EditMetadata clip={clip} onChanged={onChanged} />
               <AnalyzeClip
                 clipId={clip.id}
@@ -347,7 +347,7 @@ function ClipView({
             <Tabs.List
               aria-label={t("clip.tabs.label")}
               tabIndex={0}
-              className="flex gap-1 overflow-x-auto border-b border-line px-3"
+              className="relative flex gap-1 overflow-x-auto border-b border-line px-3"
             >
               <Tabs.Tab value="transcript" className={tabClass}>
                 {t("clip.tabs.transcript")}

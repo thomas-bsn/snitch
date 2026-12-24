@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { ErrorAlert } from "../components/Alert";
 import { buttonClass } from "../components/buttons";
 import { useDocumentTitle } from "../components/useDocumentTitle";
+import { usePhone } from "../shell/usePhone";
 import { useI18n } from "../i18n";
 import { FolderPicker } from "../library/FolderPicker";
 import { DropZone, looksLikeVideo } from "./DropZone";
@@ -35,6 +36,7 @@ export function ImportPage() {
   useDocumentTitle(t("pages.import.title"));
   const { transfers, add, resume, retry, cancel, dismiss } = useTransfers();
   const [visibility, setVisibility] = useState<Visibility>("shared");
+  const phone = usePhone();
   const [mode, setMode] = useState<null | "server" | "computer">(null);
   // Transfers restored after a reload bring the person back to the upload view, once.
   const restored = useRef(false);
@@ -84,8 +86,8 @@ export function ImportPage() {
   const done = transfers.filter((x) => x.status === "done");
 
   return (
-    <section className="flex max-w-3xl flex-col gap-5 px-4 py-6 md:px-7">
-      <h1 className="m-0 text-[22px] font-semibold">
+    <section className="flex max-w-3xl flex-col gap-5 px-4 py-6 max-md:py-4 md:px-7">
+      <h1 className="m-0 text-[22px] font-semibold max-md:sr-only">
         {t("pages.import.title")}
       </h1>
 
@@ -99,7 +101,9 @@ export function ImportPage() {
           />
           <Choice
             icon={<Upload className="size-6" aria-hidden="true" />}
-            title={t("import.sections.computer")}
+            title={t(
+              phone ? "import.sections.device" : "import.sections.computer",
+            )}
             body={t("import.choice.computerBody")}
             onClick={() => setMode("computer")}
           />

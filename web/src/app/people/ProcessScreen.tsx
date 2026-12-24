@@ -266,7 +266,7 @@ export function ProcessScreen({
           {t("people.process.backToList")}
         </Link>
         <span aria-hidden="true" className="hidden h-4 w-px bg-line md:block" />
-        <div className="min-w-0 flex-1 max-md:basis-full">
+        <div className="min-w-0 flex-1 basis-60 max-md:basis-full">
           <h1 className="m-0 text-lg break-words md:truncate font-semibold">
             {t("people.process.title", { clip: name })}
           </h1>
@@ -309,7 +309,7 @@ export function ProcessScreen({
         activeId={current?.id}
       />
 
-      <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
         <ul
           aria-label={t("people.process.queueLabel")}
           className="m-0 flex list-none flex-col gap-1 p-0"

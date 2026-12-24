@@ -172,12 +172,16 @@
   @variant md {
     min-height: 40px;
   }
+  @variant max-md {
+    font-size: 1rem;
+  }
 }
 /* Below 16px, iOS zooms the page when a field takes the focus. Unlayered: it wins over the size utilities. */
 input,
 select,
 textarea {
   @variant max-md {
+    max-width: 100%;
     font-size: 1rem;
   }
 }

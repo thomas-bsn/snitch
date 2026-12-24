@@ -77,7 +77,7 @@ function ReferencePanel({
       <p className="m-0 text-sm text-mute">
         {t(`people.reference.basis.${reference.basis}`)}
       </p>
-      <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+      <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-mute">{label}</dt>
@@ -242,7 +242,10 @@ export function PersonRecord({
         />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 id={headingId} className="m-0 text-lg font-semibold">
+            <h2
+              id={headingId}
+              className="m-0 text-lg font-semibold [overflow-wrap:anywhere]"
+            >
               {person.display_name}
             </h2>
             {person.voice_profile_deleted_at !== null && (

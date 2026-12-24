@@ -68,7 +68,7 @@ export function PeopleLayout() {
   return (
     <section className="flex flex-col gap-4 px-4 py-6 max-md:py-4 md:px-7">
       {!processing && (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 max-md:not-has-[button]:contents">
           <h1 className="m-0 flex-1 text-[22px] font-semibold max-md:sr-only">
             {t("pages.people.title")}
           </h1>
@@ -79,7 +79,7 @@ export function PeopleLayout() {
         <nav
           aria-label={t("people.tabsLabel")}
           tabIndex={0}
-          className="-mx-4 overflow-x-auto border-b border-line px-4 md:mx-0 md:px-0"
+          className="relative -mx-4 overflow-x-auto border-b border-line px-4 md:mx-0 md:px-0"
         >
           <ul className="m-0 flex list-none gap-1 p-0">
             {PEOPLE_TABS.map((tab) => (

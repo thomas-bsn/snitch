@@ -133,7 +133,7 @@ export function AvatarEditor() {
   return (
     <div className="flex flex-col gap-3">
       <h3 className="font-medium">{t("account.profile.avatar.title")}</h3>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="flex size-20 shrink-0 items-center justify-center rounded-full bg-avatar-bg text-accent-ink">
           <Avatar
             initials={

@@ -90,7 +90,7 @@ export function SearchClipGroup({
             <Link
               to={`/clips/${group.clipId}`}
               state={{ from }}
-              className="hover:text-accent-ink"
+              className="hover:text-accent-ink max-md:-my-3.5 max-md:inline-block max-md:py-3.5"
             >
               {group.clipName}
             </Link>

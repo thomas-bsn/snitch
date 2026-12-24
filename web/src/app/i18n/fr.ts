@@ -3058,6 +3058,7 @@ export const fr: Messages = {
     sections: {
       server: "Déjà sur le serveur",
       computer: "Depuis mon ordinateur",
+      device: "Depuis ce téléphone",
     },
     server: {
       title: "Choisir dans la bibliothèque",
@@ -3107,6 +3108,7 @@ export const fr: Messages = {
     },
     drop: {
       browse: "Parcourir mon ordinateur",
+      pick: "Choisir des vidéos",
       title: "Glissez des vidéos ici",
       or: "ou",
       choose: "choisissez des fichiers",

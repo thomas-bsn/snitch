@@ -115,7 +115,10 @@ export function VoiceModelAdd({
         title={t("voiceModels.add.title")}
         closeLabel={t("voiceModels.add.close")}
       >
-        <form onSubmit={inspect} className="flex items-end gap-2">
+        <form
+          onSubmit={inspect}
+          className="flex items-end gap-2 max-md:flex-col max-md:items-stretch"
+        >
           <div className="min-w-0 flex-1">
             <Field
               label={t("voiceModels.add.source")}

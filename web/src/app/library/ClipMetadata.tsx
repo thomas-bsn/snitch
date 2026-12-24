@@ -256,7 +256,8 @@ function EditMetadataDialog({
 
   const field =
     "h-11 w-full rounded-lg border border-line-strong bg-canvas px-3 text-ink md:h-10";
-  const link = "min-h-8 text-accent-ink underline underline-offset-2";
+  const link =
+    "min-h-11 md:min-h-8 text-accent-ink underline underline-offset-2";
   return (
     <>
       <button

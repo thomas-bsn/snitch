@@ -175,9 +175,12 @@ test.describe.serial("accessibilité de la nouvelle interface", () => {
       "/people/verification",
       "/people/groups",
       "/import",
+      "/notifications",
+      "/more",
       "/account",
       "/account/profile",
       "/account/voice",
+      "/admin",
       "/admin/workers",
       "/admin/workers/999999",
       "/admin/workers/new",
@@ -212,15 +215,20 @@ test.describe.serial("accessibilité de la nouvelle interface", () => {
     await page.goto("/library");
     const tabs = page.getByRole("navigation", { name: "Main navigation" });
     await expect(tabs).toBeVisible();
-    await expect(tabs.getByRole("link")).toHaveCount(4);
+    await expect(tabs.getByRole("link")).toHaveCount(5);
     for (const link of await tabs.getByRole("link").all()) {
       const box = await link.boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(44);
     }
-    const avatar = await page
-      .getByRole("button", { name: "Account menu" })
+    // The account is behind the last tab, not in the header.
+    await expect(
+      page.getByRole("button", { name: "Account menu" }),
+    ).toBeHidden();
+    await tabs.getByRole("link", { name: "More" }).click();
+    const account = await page
+      .getByRole("link", { name: "Account settings" })
       .boundingBox();
-    expect(avatar!.width).toBeGreaterThanOrEqual(44);
+    expect(account!.height).toBeGreaterThanOrEqual(44);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,

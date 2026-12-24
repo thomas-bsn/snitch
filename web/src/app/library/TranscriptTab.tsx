@@ -106,7 +106,7 @@ function SpeakerChip({
   return (
     <div className="mb-1 flex flex-wrap items-center gap-2 max-md:mb-0">
       <span
-        className={`inline-flex w-fit rounded-full px-2 py-0.5 text-xs font-medium ${
+        className={`inline-flex w-fit [overflow-wrap:anywhere] rounded-full px-2 py-0.5 text-xs font-medium ${
           state === "suggestion"
             ? "border border-dashed border-accent text-accent-ink"
             : speaker.local_speaker_person_name

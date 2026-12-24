@@ -8,7 +8,7 @@ export function ConnectionLost({ onRetry }: { onRetry: () => void }) {
   const { t } = useI18n();
   useDocumentTitle(t("connection.title"));
   return (
-    <main className="flex min-h-dvh items-center justify-center p-6">
+    <main className="flex min-h-dvh items-center justify-center p-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <div role="alert" className="flex w-full max-w-md flex-col gap-5">
         <Brand />
         <div>

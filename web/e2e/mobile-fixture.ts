@@ -1,4 +1,4 @@
-import { request, type Page } from "@playwright/test";
+import { request, type Browser, type Page } from "@playwright/test";
 import {
   adminApi,
   nameVoice,
@@ -9,6 +9,7 @@ import {
   ADMIN,
   createApprovedMember,
   installAdministrator,
+  sessionFor,
 } from "./shell-fixture";
 
 // Synthetic instance of the phone journeys, over the explorer's tree of the Go harness. The two
@@ -53,7 +54,14 @@ export async function prepareMobileInstance(): Promise<{
   };
 }
 
-export { ADMIN };
+export async function phone(browser: Browser, user = ADMIN) {
+  const context = await browser.newContext({
+    storageState: await sessionFor(user),
+    reducedMotion: "reduce",
+  });
+  const page = await context.newPage();
+  return { context, page };
+}
 
 export const tabs = (page: Page) =>
   page.getByRole("navigation", { name: "Main navigation" });
@@ -62,5 +70,10 @@ export const tab = (page: Page, name: string) =>
 export const back = (page: Page) =>
   page.getByRole("banner").getByRole("button", { name: "Back", exact: true });
 export const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
+// Never against innerWidth: Chrome on a phone widens it with the page that overflows.
 export const overflow = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  );

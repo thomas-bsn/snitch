@@ -237,7 +237,7 @@ test.describe.serial("racine vidéo et photo de profil", () => {
     });
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto("/import");
-    await page.getByRole("button", { name: "From my computer" }).click();
+    await page.getByRole("button", { name: "From this phone" }).click();
     const trigger = page.getByRole("button", { name: "Choose a folder…" });
     await trigger.focus();
     await page.keyboard.press("Enter");

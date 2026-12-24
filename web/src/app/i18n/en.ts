@@ -3006,6 +3006,7 @@ export const en = {
     sections: {
       server: "Already on the server",
       computer: "From my computer",
+      device: "From this phone",
     },
     server: {
       title: "Pick from the library",
@@ -3055,6 +3056,7 @@ export const en = {
     },
     drop: {
       browse: "Browse my computer",
+      pick: "Choose videos",
       title: "Drop videos here",
       or: "or",
       choose: "choose files",

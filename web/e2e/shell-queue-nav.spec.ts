@@ -77,7 +77,7 @@ test.describe.serial("file de tâches dans la barre latérale", () => {
     const page = await context.newPage();
     await page.goto("/library");
     const tabs = page.getByRole("navigation", { name: "Main navigation" });
-    await expect(tabs.getByRole("link")).toHaveCount(4);
+    await expect(tabs.getByRole("link")).toHaveCount(5);
     for (const link of await tabs.getByRole("link").all()) {
       const box = await link.boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(44);

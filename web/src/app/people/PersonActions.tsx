@@ -184,7 +184,7 @@ export function PersonActions({
       <div
         role="group"
         aria-label={t("people.actions.label", { name })}
-        className="flex gap-2"
+        className="flex flex-wrap gap-2"
       >
         <ActionButton
           label={t("people.persons.merge", { name })}

@@ -10,7 +10,7 @@ export function LanguageSelect() {
   const { chooseLanguage } = useSession();
   const id = useId();
   return (
-    <div className="flex items-center gap-2 text-sm text-mute">
+    <div className="flex flex-wrap items-center gap-2 text-sm text-mute">
       <label htmlFor={id}>{t("auth.languageChoice")}</label>
       <select
         id={id}

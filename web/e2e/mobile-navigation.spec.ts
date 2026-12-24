@@ -1,26 +1,18 @@
-import { expect, test, type Browser } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import {
   CLIP,
   PERSON,
   back,
+  phone,
   prepareMobileInstance,
   scrollY,
   tab,
   tabs,
 } from "./mobile-fixture";
-import { ADMIN, MEMBER, sessionFor } from "./shell-fixture";
+import { MEMBER } from "./shell-fixture";
 
 // Navigation on a phone (docs/specs/version-mobile.md): five tabs, each keeping its place, a back
 // button on the inner screens, and a search of its own.
-
-async function phone(browser: Browser, user = ADMIN) {
-  const context = await browser.newContext({
-    storageState: await sessionFor(user),
-    reducedMotion: "reduce",
-  });
-  const page = await context.newPage();
-  return { context, page };
-}
 
 test.describe.serial("navigation sur téléphone", () => {
   let clipId: number;

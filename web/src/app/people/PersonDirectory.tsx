@@ -128,14 +128,18 @@ export function PersonDirectory() {
                 >
                   <Link
                     to={`/people/${person.id}`}
-                    className="flex h-full min-h-11 w-full flex-col items-center gap-2 rounded-xl border border-line p-4 text-center hover:border-accent max-md:flex-row max-md:flex-wrap max-md:gap-3 max-md:rounded-none max-md:border-0 max-md:border-b max-md:px-0 max-md:py-2.5 max-md:text-left"
+                    className="flex h-full min-h-11 w-full flex-col items-center gap-2 rounded-xl border border-line p-4 text-center hover:border-accent max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:rounded-none max-md:border-0 max-md:border-b max-md:px-0 max-md:py-2.5 max-md:text-left"
                   >
-                    <Avatar
-                      personId={person.user_id !== null ? person.id : undefined}
-                      name={person.display_name}
-                      size="lg"
-                    />
-                    <span className="font-semibold break-words max-md:min-w-0 max-md:flex-1 max-md:text-base">
+                    <span className="contents max-md:row-span-2 max-md:block">
+                      <Avatar
+                        personId={
+                          person.user_id !== null ? person.id : undefined
+                        }
+                        name={person.display_name}
+                        size="lg"
+                      />
+                    </span>
+                    <span className="font-semibold break-words max-md:only-of-type:col-span-2 max-md:text-base">
                       {person.display_name}
                     </span>
                     {person.user_id !== null && (
@@ -144,7 +148,7 @@ export function PersonDirectory() {
                       </StatusPill>
                     )}
                     {/* The figures sit at the bottom: every card of the grid has the same height. */}
-                    <span className="mt-auto flex flex-col items-center gap-1.5 pt-1 max-md:my-auto max-md:items-end max-md:pt-0">
+                    <span className="mt-auto flex flex-col items-center gap-1.5 pt-1 max-md:col-span-2 max-md:col-start-2 max-md:row-start-2 max-md:mt-0 max-md:flex-row max-md:flex-wrap max-md:pt-0">
                       <VideoCount count={person.clip_count} />
                       {person.reference && (
                         <ReferenceBadge reference={person.reference} />

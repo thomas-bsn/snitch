@@ -50,7 +50,7 @@ export function Modal({
               </Dialog.Title>
               <Dialog.Close
                 aria-label={closeLabel}
-                className="flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-side md:size-8"
+                className="-my-2 flex size-11 shrink-0 items-center justify-center md:my-0 rounded-md hover:bg-side md:size-8"
               >
                 <X className="size-4" aria-hidden="true" />
               </Dialog.Close>
