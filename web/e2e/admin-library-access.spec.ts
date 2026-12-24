@@ -120,6 +120,66 @@ test.describe.serial("écrans Bibliothèque et Accès et sorties", () => {
     expect(runs).toBe(2);
   });
 
+  test("pendant le retraitement des dates, le fuseau ne change pas", async ({
+    page,
+  }) => {
+    await page.goto("/admin/metadata");
+    await page.getByLabel("Country").selectOption("FR");
+    const save = page.getByRole("button", { name: "Save", exact: true });
+    await save.click();
+    await expect(page.getByRole("status")).toHaveText("Location saved.");
+    let finish = () => {};
+    const held = new Promise<void>((resolve) => (finish = resolve));
+    await page.route("**/api/admin/clip-metadata/reprocess*", async (route) => {
+      await held;
+      await route.fulfill({
+        json: { updated: 3, unavailable: 0, next: 4, done: true },
+      });
+    });
+    await page.getByRole("button", { name: "Reprocess metadata" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Reprocess" })
+      .click();
+    await expect(save).toBeDisabled();
+    await expect(page.getByLabel("Country")).toBeDisabled();
+    await expect(page.getByLabel("Time zone")).toBeDisabled();
+    finish();
+    await expect(page.getByRole("status")).toContainText("3 clips processed");
+    await expect(save).toBeEnabled();
+  });
+
+  test("l'indexation de la Racine est une section de l'écran Dossiers", async ({
+    page,
+  }) => {
+    await page.route("**/api/admin/sources", async (route) => {
+      const real = await route.fetch();
+      const body = await real.json();
+      await route.fulfill({
+        json: {
+          ...body,
+          items: [
+            {
+              id: 1,
+              name: "Root",
+              path: "/videos",
+              managed_root: true,
+              health: "ready",
+            },
+          ],
+        },
+      });
+    });
+    await page.goto("/admin/folders");
+    await expect(
+      page.getByRole("heading", {
+        level: 3,
+        name: "Index the whole video root",
+      }),
+    ).toBeVisible();
+    await expectNoViolations(page);
+  });
+
   test("à 320 px, une inscription au nom long se décide sans déborder", async ({
     page,
   }) => {

@@ -107,6 +107,7 @@ function LocationForm({
               <select
                 {...field}
                 value={country}
+                disabled={busy}
                 onChange={(e) => {
                   const value = e.target.value;
                   setCountry(value);
@@ -130,7 +131,7 @@ function LocationForm({
                 value={zone}
                 onChange={(e) => setZone(e.target.value)}
                 className="snitch-select"
-                disabled={!country}
+                disabled={busy || !country}
               >
                 {!zone && <option value="">—</option>}
                 {Array.from(
@@ -157,11 +158,10 @@ function LocationForm({
       </form>
       {reprocess && (
         <Reprocess
+          busy={busy}
+          setBusy={setBusy}
           disabled={
-            busy ||
-            !zone ||
-            country !== saved.country ||
-            zone !== saved.timezone
+            !zone || country !== saved.country || zone !== saved.timezone
           }
           onStart={() => setNotice(undefined)}
         />
@@ -172,9 +172,14 @@ function LocationForm({
 
 /** Dates the clips already there with the saved zone, page after page. */
 function Reprocess({
+  busy,
+  setBusy,
   disabled,
   onStart,
 }: {
+  /** Shared with the form: the server reads the saved zone again for each clip. */
+  busy: boolean;
+  setBusy: (busy: boolean) => void;
   disabled: boolean;
   onStart: () => void;
 }) {
@@ -183,7 +188,6 @@ function Reprocess({
   const [confirm, setConfirm] = useState(false);
   const [progress, setProgress] = useState<string>();
   const [failure, setFailure] = useState<string>();
-  const [busy, setBusy] = useState(false);
   async function run() {
     setConfirm(false);
     onStart();
