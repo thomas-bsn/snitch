@@ -2541,12 +2541,11 @@ export const en = {
       "This screen could not be displayed. Reload the page; if it persists, report the message below.",
   },
   workerUpdates: {
-    title: "Worker updates",
     lead: "Choose the version every Worker must run. Each Worker checks about every 10 minutes and updates itself. Choosing no version turns automatic updates off; going back to an older version is a rollback.",
     strategyLegend: "Update strategy",
     strategy: {
       pinned: "Pinned version",
-      latest: "Latest — automatic updates",
+      latest: "Latest version",
     },
     latestHelp:
       "Snitch follows the newest stable Worker release and applies it by itself as soon as a new one appears. No automatic downgrade; a busy Worker waits for its jobs to finish, and a version that fails is rolled back then skipped for 24 h.",
@@ -2558,24 +2557,19 @@ export const en = {
       "The last registry check failed; the last valid version is kept.",
     disabledHelp: "No automatic update.",
     targetLabel: "Target version",
-    none: "No version (automatic updates off)",
+    none: "No version",
     save: "Save target version",
     saved: "Target version saved.",
     imageLabel: "Image handed to Workers",
     catalogUnavailable:
       "The list of published versions is unavailable. Enter the version by hand, for example v1.2.3.",
-    manualLabel: "Version (vX.Y.Z)",
     noVersions:
       "No version is published yet. Enter a version by hand once one exists.",
     compatibility:
       "Check that this version works with the Snitch version you run. Snitch does not block a version.",
     empty: "No Worker yet.",
-    columns: {
-      name: "Worker",
-      state: "Last report",
-      version: "Version",
-      reported: "Reported",
-    },
+    reports: "Last report of each Worker",
+    version: "Version",
     states: {
       none: "No report yet",
       idle: "Up to date",
@@ -2669,11 +2663,19 @@ export const en = {
     loading: "Loading the Workers…",
     empty: "No Worker yet. Add your first Worker to start transcribing.",
     open: "Open {name}",
+    openShort: "Open",
+    diagnose: "Diagnose {name}",
+    diagnoseShort: "Diagnose",
+    revokedOn: "Revoked on {date}",
+    attention: {
+      installFailed:
+        "{name}: the installation failed. Open the machine to see the step and the recovery action.",
+      claimStalled: "{name}: online, but no longer asks for tasks.",
+      offline:
+        "{name}: the installation is complete, but the machine has not answered since {date}.",
+    },
     columns: {
-      name: "Name",
-      status: "Connection",
       lastPulse: "Last pulse",
-      models: "Models",
     },
     connection: {
       hint: "Connection: whether the Worker sent a pulse in the last 30 seconds. It is independent of the installation, which stays complete once the first pulse was received.",
@@ -2918,12 +2920,7 @@ export const en = {
       created: "Created",
       recentTasks: "Recent tasks",
       noTasks: "This Worker has not done any task yet.",
-      taskColumns: {
-        kind: "Task",
-        clip: "Clip",
-        outcome: "Result",
-        when: "When",
-      },
+      clip: "Clip",
       taskKinds: {
         transcription: "Transcription",
         diarization: "Diarization",

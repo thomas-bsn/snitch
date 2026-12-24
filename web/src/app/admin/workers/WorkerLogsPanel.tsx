@@ -196,7 +196,10 @@ export function WorkerLogsPanel({ id }: { id: string }) {
     <div className="flex flex-col gap-3">
       <p className="text-sm text-mute">{t("workers.logs.lead")}</p>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <label htmlFor={liveId} className="flex items-center gap-2">
+        <label
+          htmlFor={liveId}
+          className="flex min-h-11 items-center gap-2 md:min-h-0"
+        >
           <input
             id={liveId}
             type="checkbox"

@@ -1,6 +1,7 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 import { StatusPill } from "../../components/StatusPill";
 import { useI18n } from "../../i18n";
+import { DiagnosticNotice, Fact, Facts } from "../AdminPage";
 import { useFormatDate } from "../format";
 import type { WorkerDetail } from "./workersApi";
 import { installCause, installStatus, transcriptionState } from "./workerView";
@@ -58,10 +59,7 @@ export function InstallProgress({
       </div>
 
       {install.state === "failed" && (
-        <div
-          role="alert"
-          className="rounded-lg bg-bad-bg px-3 py-2.5 text-bad-fg"
-        >
+        <DiagnosticNotice tone="bad" role="alert">
           <p className="font-medium">
             {t("workers.install.failedAt", {
               phase: phaseName(install.failed_phase),
@@ -72,11 +70,11 @@ export function InstallProgress({
             <strong>{t("workers.install.recovery_label")}.</strong>{" "}
             {t(`workers.install.recovery.${cause}`)}
           </p>
-        </div>
+        </DiagnosticNotice>
       )}
 
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5">
-        <Row label={t("workers.install.lastEvent")}>
+      <Facts>
+        <Fact label={t("workers.install.lastEvent")}>
           {last ? (
             <>
               {t("workers.install.lastEventValue", {
@@ -102,8 +100,8 @@ export function InstallProgress({
           ) : (
             <span className="text-mute">{t("workers.install.noEvent")}</span>
           )}
-        </Row>
-        <Row label={t("workers.install.news")}>
+        </Fact>
+        <Fact label={t("workers.install.news")}>
           {install.no_news
             ? t(
                 install.last_activity_at
@@ -114,8 +112,8 @@ export function InstallProgress({
                 },
               )
             : t("workers.install.newsOk")}
-        </Row>
-        <Row label={t("workers.install.transcription")}>
+        </Fact>
+        <Fact label={t("workers.install.transcription")}>
           {t(`workers.install.transcriptionState.${transcription}`)}
           {transcriptionConfig?.error_code && (
             <span className="ml-1.5 text-mute">
@@ -124,19 +122,19 @@ export function InstallProgress({
               )}
             </span>
           )}
-        </Row>
-        <Row label={t("workers.install.voice")}>
+        </Fact>
+        <Fact label={t("workers.install.voice")}>
           {install.voice.state === "unavailable"
             ? t("workers.install.voiceState.unavailable", {
                 cause: causeName(install.voice.cause_code),
               })
             : t(`workers.install.voiceState.${install.voice.state}`)}
-        </Row>
-      </dl>
+        </Fact>
+      </Facts>
 
       {newestFirst.length > 0 && (
         <details>
-          <summary className="cursor-pointer text-accent-ink">
+          <summary className="min-h-11 cursor-pointer py-3 font-medium md:min-h-9 md:py-2">
             {t("workers.install.history")}
           </summary>
           <ul className="mt-2 flex flex-col gap-1">
@@ -156,14 +154,5 @@ export function InstallProgress({
         </details>
       )}
     </div>
-  );
-}
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className="text-mute">{label}</dt>
-      <dd className="m-0 break-words">{children}</dd>
-    </>
   );
 }

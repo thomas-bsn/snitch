@@ -2,18 +2,29 @@ import { Plus } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useLoaded } from "../../api/loaded";
 import { useEventStream } from "../../api/useEventStream";
-import { ErrorAlert } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
 import { StatusPill } from "../../components/StatusPill";
-import { useDocumentTitle } from "../../components/useDocumentTitle";
 import { useI18n } from "../../i18n";
+import {
+  AdminPage,
+  DiagnosticNotice,
+  EmptyState,
+  ItemList,
+  ItemRow,
+  Loaded,
+} from "../AdminPage";
 import { useFormatDate } from "../format";
 import { WorkerCreateForm } from "./WorkerCreateForm";
 import { WorkerDetailPage } from "./WorkerDetailPage";
 import { fetchWorkers, type Worker, type WorkerPage } from "./workersApi";
-import { installStatus, workerModelSummary, workerStatus } from "./workerView";
+import {
+  installStatus,
+  workerAttention,
+  workerModelSummary,
+  workerStatus,
+} from "./workerView";
 
-/** The Workers tab of the administration: the list, the creation form and a Worker's page. */
+/** The Workers screen of the administration: the list, the creation form and a Worker's page. */
 export function WorkersTab() {
   const { id } = useParams();
   if (id === "new") return <CreateWorker />;
@@ -24,11 +35,12 @@ export function WorkersTab() {
 function CreateWorker() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  useDocumentTitle(t("workers.create.title"));
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">{t("workers.create.title")}</h2>
-      <p className="max-w-xl text-mute">{t("workers.create.lead")}</p>
+    <AdminPage
+      title={t("workers.create.title")}
+      lead={t("workers.create.lead")}
+      back={{ to: "/admin/workers", label: t("workers.detail.back") }}
+    >
       <WorkerCreateForm
         onDone={(worker) => navigate(`/admin/workers/${worker.id}`)}
         secondaryAction={
@@ -37,122 +49,120 @@ function CreateWorker() {
           </Link>
         }
       />
-    </div>
+    </AdminPage>
   );
 }
 
 function WorkersList() {
-  const { t, error } = useI18n();
-  const formatDate = useFormatDate();
+  const { t } = useI18n();
   const { state, set, reload } = useLoaded(fetchWorkers);
   // Live: the list is redrawn from each change of the stream; the reload is the fallback.
   useEventStream<WorkerPage>("/api/admin/workers/events", set, reload);
-  useDocumentTitle(t("workers.title"));
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-mute">{t("workers.lead")}</p>
+    <AdminPage
+      title={t("workers.title")}
+      lead={t("workers.lead")}
+      action={
         <Link to="/admin/workers/new" className={buttonClass("primary")}>
-          <Plus className="size-4" />
+          <Plus aria-hidden="true" className="size-4" />
           {t("workers.add")}
         </Link>
-      </div>
-      {state.status === "loading" && (
-        <p role="status">{t("workers.loading")}</p>
-      )}
-      {state.status === "failed" && (
-        <ErrorAlert>{error(state.code)}</ErrorAlert>
-      )}
-      {state.status === "ready" && state.value.items.length === 0 && (
-        <p className="rounded-lg border border-dashed border-line-strong p-6 text-mute">
-          {t("workers.empty")}
-        </p>
-      )}
-      {state.status === "ready" && state.value.items.length > 0 && (
-        <div
-          role="region"
-          tabIndex={0}
-          aria-label={t("workers.title")}
-          className="overflow-x-auto rounded-xl border border-line"
-        >
-          <table className="w-full min-w-[34rem] border-collapse text-left">
-            <thead className="bg-side text-xs text-mute">
-              <tr>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  {t("workers.columns.name")}
-                </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  {t("workers.columns.status")}
-                </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  {t("workers.install.column")}
-                </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  {t("workers.columns.lastPulse")}
-                </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  {t("workers.columns.models")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {state.value.items.map((worker) => (
-                <WorkerRow
-                  key={worker.id}
-                  worker={worker}
-                  lastPulse={
-                    worker.last_seen_at
-                      ? formatDate(worker.last_seen_at)
-                      : t("workers.never")
-                  }
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
+      }
+    >
+      <Loaded state={state} loading={t("workers.loading")} onRetry={reload}>
+        {({ items }) =>
+          items.length === 0 ? (
+            <EmptyState>{t("workers.empty")}</EmptyState>
+          ) : (
+            <>
+              <WorkersDiagnosis workers={items} />
+              <ItemList label={t("workers.title")}>
+                {items.map((worker) => (
+                  <WorkerRow key={worker.id} worker={worker} />
+                ))}
+              </ItemList>
+            </>
+          )
+        }
+      </Loaded>
+    </AdminPage>
   );
 }
 
-function WorkerRow({
-  worker,
-  lastPulse,
-}: {
-  worker: Worker;
-  lastPulse: string;
-}) {
+/** The machines to look at, each with its reason. */
+function WorkersDiagnosis({ workers }: { workers: Worker[] }) {
   const { t } = useI18n();
-  const { tone, label } = workerStatus(worker);
-  const summary = workerModelSummary(worker.models);
+  const formatDate = useFormatDate();
+  const found = workers.flatMap((worker) => {
+    const reason = workerAttention(worker);
+    return reason ? [{ worker, reason }] : [];
+  });
+  if (found.length === 0) return null;
   return (
-    <tr className="border-t border-line">
-      <th scope="row" className="px-3 py-2.5 font-semibold">
+    <DiagnosticNotice
+      tone={found.every(({ reason }) => reason === "offline") ? "warn" : "bad"}
+    >
+      {found.map(({ worker, reason }) => (
+        <p key={worker.id}>
+          {t(`workers.attention.${reason}`, {
+            name: worker.name,
+            date: worker.last_seen_at ? formatDate(worker.last_seen_at) : "",
+          })}
+        </p>
+      ))}
+    </DiagnosticNotice>
+  );
+}
+
+function WorkerRow({ worker }: { worker: Worker }) {
+  const { t } = useI18n();
+  const formatDate = useFormatDate();
+  const { tone, label } = workerStatus(worker);
+  const reason = workerAttention(worker);
+  const diagnose = reason === "offline" || reason === "claimStalled";
+  // Installed and reachable are two different things: both are said (#263).
+  const facts = [
+    worker.revoked_at
+      ? t("workers.revokedOn", { date: formatDate(worker.revoked_at) })
+      : t("admin.fact", {
+          label: t("workers.install.column"),
+          value: t(
+            worker.install
+              ? installStatus(worker.install).label
+              : "workers.notDeclared",
+          ),
+        }),
+    t("admin.fact", {
+      label: t("workers.columns.lastPulse"),
+      value: worker.last_seen_at
+        ? formatDate(worker.last_seen_at)
+        : t("workers.never"),
+    }),
+  ];
+  const models = workerModelSummary(worker.models);
+  return (
+    <ItemRow
+      name={worker.name}
+      meta={
+        <>
+          <p>{facts.join(" · ")}</p>
+          {models.length > 0 && <p>{models.join(" · ")}</p>}
+        </>
+      }
+      status={<StatusPill tone={tone}>{t(label)}</StatusPill>}
+      action={
         <Link
           to={`/admin/workers/${worker.id}`}
-          aria-label={t("workers.open", { name: worker.name })}
-          className="inline-flex min-h-11 items-center text-accent-ink underline-offset-2 hover:underline md:min-h-0"
+          state={{ diagnose }}
+          aria-label={t(diagnose ? "workers.diagnose" : "workers.open", {
+            name: worker.name,
+          })}
+          className={buttonClass("secondary")}
         >
-          {worker.name}
+          {t(diagnose ? "workers.diagnoseShort" : "workers.openShort")}
         </Link>
-      </th>
-      <td className="px-3 py-2.5">
-        <StatusPill tone={tone}>{t(label)}</StatusPill>
-      </td>
-      <td className="px-3 py-2.5">
-        {worker.install && !worker.revoked_at ? (
-          <StatusPill {...installStatus(worker.install)}>
-            {t(installStatus(worker.install).label)}
-          </StatusPill>
-        ) : (
-          <span className="text-mute">{t("workers.notDeclared")}</span>
-        )}
-      </td>
-      <td className="px-3 py-2.5 text-mute">{lastPulse}</td>
-      <td className="px-3 py-2.5 text-mute">
-        {summary.length > 0 ? summary.join(" · ") : t("workers.notDeclared")}
-      </td>
-    </tr>
+      }
+    />
   );
 }

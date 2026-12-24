@@ -23,6 +23,24 @@ export function workerStatus(worker: {
     : { tone: "idle", label: "workers.status.offline" };
 }
 
+/** Why an administrator should look at a Worker, from what the list already says; nothing otherwise. */
+export function workerAttention(worker: {
+  connected: boolean;
+  revoked_at: string | null;
+  claim_stalled?: boolean;
+  install?: Pick<Install, "state">;
+}): "installFailed" | "claimStalled" | "offline" | undefined {
+  if (worker.revoked_at) return undefined;
+  const install = worker.install?.state;
+  if (install === "failed") return "installFailed";
+  if (worker.connected)
+    return worker.claim_stalled ? "claimStalled" : undefined;
+  // Offline is a problem only for a machine whose installation was finished.
+  return install === "connected" || install === "voice_ready"
+    ? "offline"
+    : undefined;
+}
+
 /** "name version" of a declared model, or nothing when the role is not declared. */
 export function declaredModelText(models: Models | undefined, role: Role) {
   const model = models?.[role];
