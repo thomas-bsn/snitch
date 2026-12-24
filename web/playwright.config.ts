@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { defineConfig, devices, webkit } from "@playwright/test";
 
-const MOBILE = /mobile-.*\.spec\.ts/;
+const MOBILE = /\/mobile-[^/]*\.spec\.ts$/;
 // The phone journeys also run on Safari's engine, once it is installed: npx playwright install webkit.
 const safari = existsSync(webkit.executablePath());
 if (!safari) console.warn("WebKit is not installed: iPhone journeys skipped");

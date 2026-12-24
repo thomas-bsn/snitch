@@ -331,6 +331,38 @@ test.describe.serial("navigation sur téléphone", () => {
     await context.close();
   });
 
+  test("la transcription ne bouge pas quand l'état de l'analyse arrive", async ({
+    browser,
+  }) => {
+    const { context, page } = await phone(browser);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\/api\/admin\/clips\/\d+\/analysis/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto("/search?q=joué");
+    await page
+      .getByRole("link", { name: /^Open synthetic-mobile.*:01$/ })
+      .click();
+    const tabs = page.getByRole("tab", { name: /^Transcript/ });
+    await expect(tabs).toBeVisible();
+    // The synthetic file has no picture: its message takes a line of its own.
+    await expect(
+      page.getByText("The video cannot be played here."),
+    ).toBeVisible();
+    // Measured in the page: a tap aimed at a line must land on it, whatever comes meanwhile.
+    const top = () =>
+      tabs.evaluate((e) => e.getBoundingClientRect().top + window.scrollY);
+    const before = await top();
+    release();
+    await expect(
+      page.getByRole("button", { name: /^Clip analysis/ }),
+    ).toBeVisible();
+    expect(await top()).toBe(before);
+    await context.close();
+  });
+
   test("une coupure ne perd ni la correction en cours ni la place d'un onglet", async ({
     browser,
     browserName,
@@ -352,6 +384,10 @@ test.describe.serial("navigation sur téléphone", () => {
       .getByRole("list", { name: "Transcript segments" })
       .getByRole("listitem")
       .first();
+    // The synthetic file has no picture: its message moves the lines when it comes.
+    await expect(
+      page.getByText("The video cannot be played here."),
+    ).toBeVisible();
     await segment.getByRole("button", { name: "Edit text" }).click();
     const draft = segment.getByLabel("Segment text");
     await draft.fill(text);
