@@ -168,7 +168,7 @@ jobs:
       - run: |
           npm --prefix web ci --ignore-scripts --no-audit --no-fund
           npm --prefix web run build
-          cd web && npx playwright install --with-deps chromium
+          cd web && npx playwright install --with-deps chromium webkit
       - env:
           SNITCH_E2E: '1'
           SNITCH_E2E_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
