@@ -27,7 +27,16 @@ test("le profil de bibliothèque et le nom propre du Worker", async ({
     storageState: await sessionFor(ADMIN),
   });
   const page = await context.newPage();
+  // A screen that could not load says so and can be tried again.
+  const pipeline = "**/api/admin/transcription-pipeline";
+  await page.route(pipeline, (route) => route.abort());
   await page.goto("/admin/transcription");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.unroute(pipeline);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Transcription" }),
+  ).toBeVisible();
   await expect(
     page.getByText("Transcription needs configuration."),
   ).toBeVisible();
@@ -52,11 +61,15 @@ test("le profil de bibliothèque et le nom propre du Worker", async ({
   await page.getByRole("button", { name: "Done" }).click();
   await page.goto("/admin/transcription");
   await expect(page.getByLabel("Library model")).toHaveValue("library-model");
-  await page.getByRole("button", { name: "fixture-worker" }).click();
+  await page
+    .getByRole("button", { name: "Worker model fixture-worker" })
+    .click();
   await page.getByLabel("Worker model name").fill("server-model");
   await page.getByRole("button", { name: "Save" }).click();
-  // The table does not list the model any more: reopen the Worker to see what was kept.
-  await page.getByRole("button", { name: "fixture-worker" }).click();
+  // Reopen the Worker to see what was kept.
+  await page
+    .getByRole("button", { name: "Worker model fixture-worker" })
+    .click();
   await expect(page.getByLabel("Worker model name")).toHaveValue(
     "server-model",
   );
@@ -70,6 +83,11 @@ test("le profil de bibliothèque et le nom propre du Worker", async ({
     (await new AxeBuilder({ page }).withTags(tags).analyze()).violations,
   ).toEqual([]);
   await page.getByRole("link", { name: "Vocabulary" }).click();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Vocabulary" }),
+  ).toBeVisible();
+  // One form, opened from the list, for an addition and for a change.
+  await page.getByRole("button", { name: "Add term" }).click();
   await page.getByLabel("Term", { exact: true }).fill("Final Fantasy");
   await page.getByLabel("Variants").fill("FF, Final");
   await page.getByLabel("Preferred spelling").fill("Final Fantasy");
@@ -82,13 +100,25 @@ test("le profil de bibliothèque et le nom propre du Worker", async ({
   await term.getByRole("button", { name: "Edit" }).click();
   await page.getByLabel("Preferred spelling").fill("FFXIV");
   await page.getByRole("button", { name: "Save term" }).click();
-  await expect(page.getByText("FFXIV", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "FFXIV" }),
+  ).toBeVisible();
   await page
     .getByRole("listitem")
     .filter({ hasText: "FFXIV" })
     .getByRole("button", { name: "Delete" })
     .click();
-  await expect(page.getByText("FFXIV", { exact: true })).toHaveCount(0);
+  // Nothing is deleted before the confirmation.
+  const removal = page.getByRole("alertdialog", { name: "Delete FFXIV?" });
+  await removal.getByRole("button", { name: "Cancel" }).click();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "FFXIV" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Delete FFXIV" }).click();
+  await removal.getByRole("button", { name: "Delete" }).click();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "FFXIV" }),
+  ).toHaveCount(0);
   await page.goto("/admin/voice");
   // Identification lives in a side panel now; the voice screen itself stays a matrix.
   await page
@@ -163,11 +193,13 @@ test("bouton Test indisponible pour un Worker hors ligne", async ({
   await page.getByRole("button", { name: "Create the Worker" }).click();
   await page.getByRole("button", { name: "Done" }).click();
 
-  // Go back to transcription admin - Worker should appear in the table
+  // Go back to transcription admin - Worker should appear in the list
   await page.goto("/admin/transcription");
 
-  // Check that the Worker row has the Test button
-  const workerRow = page.getByRole("row", { name: /test-worker-1/ });
+  const workers = page.getByRole("region", { name: "Workers" });
+  const workerRow = workers
+    .getByRole("listitem")
+    .filter({ hasText: "test-worker-1" });
   await expect(workerRow).toBeVisible();
 
   // A newly created Worker is offline and cannot be asked to test yet.
@@ -214,7 +246,10 @@ test("Workers synthétiques hors ligne", async ({ browser }) => {
 
   // Neither synthetic Worker has connected, so neither can run a test.
   for (const name of ["missing-model-worker", "unreachable-worker"]) {
-    const row = page.getByRole("row", { name: new RegExp(name) });
+    const row = page
+      .getByRole("region", { name: "Workers" })
+      .getByRole("listitem")
+      .filter({ hasText: name });
     await expect(row.getByText("Configuration received")).toBeVisible();
     await expect(
       row.getByRole("button", { name: "Test from Worker" }),

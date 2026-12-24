@@ -767,7 +767,7 @@ export const fr: Messages = {
       localhost:
         "localhost désigne le conteneur lui-même : depuis Snitch ou un Worker dans Docker, ce n’est pas l’hôte. Utilisez l’adresse locale de l’hôte, par exemple http://192.168.1.20:8000.",
       workers:
-        "Snitch teste depuis le serveur qui l’héberge ; chaque Worker reteste la même adresse (tableau des Workers). Un Worker peut y recevoir sa propre adresse.",
+        "Snitch teste depuis le serveur qui l’héberge ; chaque Worker reteste la même adresse (liste des Workers).",
       nas: "Lancez le serveur de transcription sur le PC équipé de la carte graphique plutôt que sur le NAS. Le NAS doit seulement le joindre sur le réseau local.",
       remote:
         "Hors de votre réseau local, utilisez HTTPS et une clé. N’exposez jamais le port 8000 sur Internet sans authentification.",
@@ -819,6 +819,11 @@ export const fr: Messages = {
     },
   },
   transAdmin: {
+    lead: "Le serveur Whisper, le modèle et la langue que chaque Worker utilise pour écrire ce qui est dit.",
+    server: "Serveur",
+    modelAndLanguage: "Modèle et langue",
+    workerModel: "Modèle du Worker",
+    versions: "Reçue : {received} · Testée : {tested} · Active : {active}",
     configureBeforeWorker:
       "Réglez la transcription ici avant d'ajouter votre premier Worker.",
     transcriptionMode: "Transcription",
@@ -832,7 +837,6 @@ export const fr: Messages = {
     },
     empty: "Créez un Worker pour définir le profil de transcription.",
     create: "Créer un Worker",
-    title: "Profil de transcription de la bibliothèque",
     version:
       "Version {version}. Les résultats existants restent inchangés ; le retraitement se fait à la demande.",
     model: "Modèle de la bibliothèque",
@@ -851,45 +855,22 @@ export const fr: Messages = {
     save: "Enregistrer et versionner",
     saved: "Réglages enregistrés pour les prochaines transcriptions.",
     workers: "Workers",
-    sync: {
-      notReceived: "Configuration non reçue",
-      pending: "En attente d'un test réussi",
-      connectionFailed: "Serveur Whisper inaccessible depuis ce Worker",
-      modelMissing: "Modèle de bibliothèque absent du serveur Whisper",
-      active: "Configuration active",
-      versions: "Reçue : {received} · Testée : {tested} · Active : {active}",
-      test: "Tester depuis le Worker",
-    },
     columns: {
-      name: "Worker",
       server: "Serveur Whisper",
-      sent: "Modèle envoyé",
-      language: "Langue",
-      status: "État",
-      receivedVersion: "Reçue",
-      testedVersion: "Testée",
-      activeVersion: "Active",
-      error: "Erreur",
       reachability: "Joignabilité",
     },
     undeclared: "Non déclaré",
-    online: "Connecté",
-    offline: "Déconnecté",
     close: "Fermer",
     overrideHint:
       "Laissez vide pour utiliser le modèle de la bibliothèque. Ce nom est envoyé uniquement au serveur de ce Worker.",
     override: "Nom du modèle du Worker",
     saveSimple: "Enregistrer",
-    endpointOverride: "Adresse Whisper du Worker",
-    endpointOverrideHint:
-      "Laissez vide pour utiliser l'adresse commune. Une adresse propre s'applique seulement à ce Worker et n'est pas modifiée quand l'adresse commune change.",
-    endpointOverridePlaceholder: "ex. http://192.168.1.50:8000",
     testFromWorker: "Tester depuis le Worker",
     testing: "Test en cours…",
     statusReceived: "Configuration reçue",
     statusAwaitingTest: "En attente d'un test réussi",
     statusActive: "Active",
-    statusError: "Test échoué : {error}",
+    statusError: "Test échoué",
     errorConnectionFailed:
       "Connexion échouée — vérifiez l'adresse et le réseau",
     errorModelMissing: "Modèle indisponible sur le serveur",
@@ -914,13 +895,11 @@ export const fr: Messages = {
         invalid_body: "réponse inattendue",
       },
     },
-    noOverride: "Adresse commune utilisée",
     removeOverride: "Retirer l'adresse propre",
   },
   vocabAdmin: {
-    title: "Vocabulaire de transcription",
-    version:
-      "Version {version}. Les termes sont envoyés lors des prochaines transcriptions.",
+    lead: "Les noms et termes envoyés lors des prochaines transcriptions, pour qu’ils soient bien écrits.",
+    version: "Version {version} du vocabulaire",
     term: "Terme",
     variants: "Variantes",
     variantsHint: "Séparez les variantes par des virgules.",
@@ -928,11 +907,15 @@ export const fr: Messages = {
     active: "Actif",
     inactive: "Inactif",
     save: "Enregistrer le terme",
-    add: "Ajouter le terme",
+    add: "Ajouter un terme",
     cancel: "Annuler",
     edit: "Modifier",
     remove: "Supprimer",
-    empty: "Aucun terme enregistré.",
+    removeTitle: "Supprimer {term} ?",
+    removeBody:
+      "Les prochaines transcriptions ne recevront plus ce terme. Les transcriptions existantes ne changent pas.",
+    empty:
+      "Aucun terme enregistré. Ajoutez les noms et expressions que vos transcriptions écrivent mal.",
   },
   voiceInventory: {
     title: "Modèles vocaux des Workers",

@@ -1,7 +1,8 @@
 import { Combobox } from "@base-ui/react/combobox";
 import { Check, ChevronDown } from "lucide-react";
-import { useId, useMemo } from "react";
+import { useMemo } from "react";
 import { useI18n } from "../../i18n";
+import { SettingRow, controlClass } from "../AdminPage";
 import {
   whisperLanguageOptions,
   type WhisperLanguageOption,
@@ -27,7 +28,6 @@ export function WhisperLanguageField({
   required,
 }: WhisperLanguageFieldProps) {
   const { t, language } = useI18n();
-  const id = useId();
   const options = useMemo(
     () => whisperLanguageOptions(language, value),
     [language, value],
@@ -46,24 +46,23 @@ export function WhisperLanguageField({
       locale={language}
       autoHighlight
     >
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={id} className="font-medium">
-          {label}
-        </label>
-        <Combobox.InputGroup className="relative">
-          <Combobox.Input
-            id={id}
-            placeholder={t("transAdmin.languageSearch")}
-            className="h-11 w-full rounded-lg border border-line-strong bg-surface pl-3 pr-11 text-ink placeholder:text-mute md:h-10"
-          />
-          <Combobox.Trigger
-            aria-label={t("transAdmin.languageShowAll")}
-            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-mute"
-          >
-            <ChevronDown aria-hidden className="size-4" />
-          </Combobox.Trigger>
-        </Combobox.InputGroup>
-      </div>
+      <SettingRow label={label}>
+        {(field) => (
+          <Combobox.InputGroup className="relative">
+            <Combobox.Input
+              {...field}
+              placeholder={t("transAdmin.languageSearch")}
+              className={`${controlClass} pr-11 placeholder:text-mute`}
+            />
+            <Combobox.Trigger
+              aria-label={t("transAdmin.languageShowAll")}
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-mute"
+            >
+              <ChevronDown aria-hidden className="size-4" />
+            </Combobox.Trigger>
+          </Combobox.InputGroup>
+        )}
+      </SettingRow>
       <Combobox.Portal>
         <Combobox.Positioner sideOffset={4} className="z-50 outline-none">
           <Combobox.Popup className="w-[var(--anchor-width)] max-w-[var(--available-width)] rounded-xl border border-line bg-surface p-1.5 text-ink shadow-pop">

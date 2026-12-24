@@ -1,44 +1,51 @@
+import { Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { components } from "../../../api.gen";
 import { api, errorCode, mutation } from "../../api/client";
-import { useLoaded } from "../../api/loaded";
+import { failure as refused, guard, useLoaded } from "../../api/loaded";
 import { ErrorAlert } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Field } from "../../components/Field";
+import { Modal } from "../../components/Modal";
+import { StatusPill } from "../../components/StatusPill";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session";
+import { AdminPage, EmptyState, ItemList, ItemRow, Loaded } from "../AdminPage";
 
 type Term = components["schemas"]["VocabularyTerm"];
-async function load() {
-  try {
+const load = () =>
+  guard(async () => {
     const { data, error } = await api.GET("/api/admin/vocabulary");
-    return data
-      ? ({ ok: true, value: data } as const)
-      : ({ ok: false, code: errorCode(error) ?? "unknown" } as const);
-  } catch {
-    return { ok: false, code: "unavailable" } as const;
-  }
-}
+    return data ? { ok: true, value: data } : refused(error);
+  });
+
+/** The Vocabulary screen: the terms first, one form in a window to add or change one. */
 export function VocabularyTab() {
   const { t, error } = useI18n();
   const { session } = useSession();
   const { state, reload } = useLoaded(load);
-  const [editing, setEditing] = useState<Term>();
+  // The term in the form, "new" for an addition; the term about to be deleted.
+  const [editing, setEditing] = useState<Term | "new">();
+  const [removing, setRemoving] = useState<Term>();
   const [term, setTerm] = useState("");
   const [variants, setVariants] = useState("");
   const [preferred, setPreferred] = useState("");
   const [active, setActive] = useState(true);
   const [failure, setFailure] = useState<string>();
   const [busy, setBusy] = useState(false);
-  function reset() {
-    setEditing(undefined);
-    setTerm("");
-    setVariants("");
-    setPreferred("");
-    setActive(true);
+  function edit(item: Term | "new") {
+    const known = item === "new" ? undefined : item;
+    setFailure(undefined);
+    setTerm(known?.term ?? "");
+    setVariants(known?.variants.join(", ") ?? "");
+    setPreferred(known?.preferred_spelling ?? "");
+    setActive(known?.active ?? true);
+    setEditing(item);
   }
   async function save(event: FormEvent) {
     event.preventDefault();
+    if (!editing) return;
     setFailure(undefined);
     setBusy(true);
     try {
@@ -51,23 +58,24 @@ export function VocabularyTab() {
         preferred_spelling: preferred.trim(),
         active,
       };
-      const result = editing
-        ? await api.PUT("/api/admin/vocabulary/{id}", {
-            params: {
-              path: { id: editing.id },
-              header: mutation(session?.csrf_token),
-            },
-            body,
-          })
-        : await api.POST("/api/admin/vocabulary", {
-            params: { header: mutation(session?.csrf_token) },
-            body,
-          });
+      const result =
+        editing !== "new"
+          ? await api.PUT("/api/admin/vocabulary/{id}", {
+              params: {
+                path: { id: editing.id },
+                header: mutation(session?.csrf_token),
+              },
+              body,
+            })
+          : await api.POST("/api/admin/vocabulary", {
+              params: { header: mutation(session?.csrf_token) },
+              body,
+            });
       if (result.error) {
         setFailure(errorCode(result.error) ?? "unknown");
         return;
       }
-      reset();
+      setEditing(undefined);
       reload();
     } catch {
       setFailure("unavailable");
@@ -86,7 +94,7 @@ export function VocabularyTab() {
         setFailure(errorCode(result.error) ?? "unknown");
         return;
       }
-      reset();
+      setRemoving(undefined);
       reload();
     } catch {
       setFailure("unavailable");
@@ -94,97 +102,160 @@ export function VocabularyTab() {
       setBusy(false);
     }
   }
-  if (state.status === "loading")
-    return <p role="status">{t("app.loading")}</p>;
-  if (state.status === "failed")
-    return <ErrorAlert>{error(state.code)}</ErrorAlert>;
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">{t("vocabAdmin.title")}</h2>
-      <p className="text-mute">
-        {t("vocabAdmin.version", { version: state.value.version })}
-      </p>
-      <form
-        onSubmit={(event) => void save(event)}
-        className="flex max-w-xl flex-col gap-3"
-      >
-        <Field
-          label={t("vocabAdmin.term")}
-          required
-          maxLength={160}
-          value={term}
-          onChange={(event) => setTerm(event.target.value)}
-        />
-        <Field
-          label={t("vocabAdmin.variants")}
-          hint={t("vocabAdmin.variantsHint")}
-          maxLength={4000}
-          value={variants}
-          onChange={(event) => setVariants(event.target.value)}
-        />
-        <Field
-          label={t("vocabAdmin.preferred")}
-          required
-          maxLength={160}
-          value={preferred}
-          onChange={(event) => setPreferred(event.target.value)}
-        />
-        <label className="flex min-h-11 items-center gap-2">
-          <input
-            type="checkbox"
-            checked={active}
-            onChange={(event) => setActive(event.target.checked)}
-          />
-          {t("vocabAdmin.active")}
-        </label>
-        {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
-        <div className="flex gap-2">
-          <button disabled={busy} className={buttonClass("primary")}>
-            {editing ? t("vocabAdmin.save") : t("vocabAdmin.add")}
-          </button>
-          {editing && (
-            <button type="button" className={buttonClass()} onClick={reset}>
-              {t("vocabAdmin.cancel")}
-            </button>
-          )}
-        </div>
-      </form>
-      <ul className="flex flex-col gap-2">
-        {state.value.items.map((item) => (
-          <li key={item.id} className="rounded-lg border border-line p-3">
-            <p className="font-medium">{item.preferred_spelling}</p>
-            <p>{item.term}</p>
-            <p>{item.variants.join(" · ")}</p>
-            <p>
-              {item.active ? t("vocabAdmin.active") : t("vocabAdmin.inactive")}
+    <AdminPage
+      title={t("admin.screens.vocabulary")}
+      lead={t("vocabAdmin.lead")}
+      action={
+        <button
+          type="button"
+          className={buttonClass("primary")}
+          onClick={() => edit("new")}
+        >
+          <Plus aria-hidden="true" className="size-4" />
+          {t("vocabAdmin.add")}
+        </button>
+      }
+    >
+      <Loaded state={state} onRetry={reload}>
+        {({ items, version }) => (
+          <>
+            {items.length === 0 ? (
+              <EmptyState>{t("vocabAdmin.empty")}</EmptyState>
+            ) : (
+              <ItemList label={t("admin.screens.vocabulary")}>
+                {items.map((item) => (
+                  <ItemRow
+                    key={item.id}
+                    name={item.preferred_spelling}
+                    meta={
+                      <>
+                        <p>
+                          {t("admin.fact", {
+                            label: t("vocabAdmin.term"),
+                            value: item.term,
+                          })}
+                        </p>
+                        {item.variants.length > 0 && (
+                          <p>
+                            {t("admin.fact", {
+                              label: t("vocabAdmin.variants"),
+                              value: item.variants.join(" · "),
+                            })}
+                          </p>
+                        )}
+                      </>
+                    }
+                    status={
+                      <StatusPill tone={item.active ? "ok" : "idle"}>
+                        {t(
+                          item.active
+                            ? "vocabAdmin.active"
+                            : "vocabAdmin.inactive",
+                        )}
+                      </StatusPill>
+                    }
+                    action={
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          className={buttonClass()}
+                          onClick={() => edit(item)}
+                        >
+                          {t("vocabAdmin.edit")}
+                          <span className="sr-only">
+                            {" "}
+                            {item.preferred_spelling}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className={buttonClass("danger")}
+                          onClick={() => {
+                            setFailure(undefined);
+                            setRemoving(item);
+                          }}
+                        >
+                          {t("vocabAdmin.remove")}
+                          <span className="sr-only">
+                            {" "}
+                            {item.preferred_spelling}
+                          </span>
+                        </button>
+                      </div>
+                    }
+                  />
+                ))}
+              </ItemList>
+            )}
+            <p className="text-xs text-mute">
+              {t("vocabAdmin.version", { version })}
             </p>
-            <div className="mt-2 flex gap-2">
-              <button
-                type="button"
-                disabled={busy}
-                className={buttonClass()}
-                onClick={() => {
-                  setEditing(item);
-                  setTerm(item.term);
-                  setVariants(item.variants.join(", "));
-                  setPreferred(item.preferred_spelling);
-                  setActive(item.active);
-                }}
-              >
-                {t("vocabAdmin.edit")}
-              </button>
-              <button
-                type="button"
-                className={buttonClass("danger")}
-                onClick={() => void remove(item.id)}
-              >
-                {t("vocabAdmin.remove")}
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
-      {state.value.items.length === 0 && <p>{t("vocabAdmin.empty")}</p>}
-    </section>
+          </>
+        )}
+      </Loaded>
+      <Modal
+        open={editing !== undefined}
+        onOpenChange={(open) => !open && setEditing(undefined)}
+        title={t(editing === "new" ? "vocabAdmin.add" : "vocabAdmin.edit")}
+        closeLabel={t("vocabAdmin.cancel")}
+      >
+        <form
+          onSubmit={(event) => void save(event)}
+          className="flex flex-col gap-3"
+        >
+          <Field
+            label={t("vocabAdmin.term")}
+            required
+            maxLength={160}
+            value={term}
+            onChange={(event) => setTerm(event.target.value)}
+          />
+          <Field
+            label={t("vocabAdmin.variants")}
+            hint={t("vocabAdmin.variantsHint")}
+            maxLength={4000}
+            value={variants}
+            onChange={(event) => setVariants(event.target.value)}
+          />
+          <Field
+            label={t("vocabAdmin.preferred")}
+            required
+            maxLength={160}
+            value={preferred}
+            onChange={(event) => setPreferred(event.target.value)}
+          />
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              checked={active}
+              onChange={(event) => setActive(event.target.checked)}
+            />
+            {t("vocabAdmin.active")}
+          </label>
+          {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
+          <div>
+            <button disabled={busy} className={buttonClass("primary")}>
+              {t(editing === "new" ? "vocabAdmin.add" : "vocabAdmin.save")}
+            </button>
+          </div>
+        </form>
+      </Modal>
+      <ConfirmDialog
+        open={removing !== undefined}
+        onOpenChange={(open) => !open && setRemoving(undefined)}
+        title={t("vocabAdmin.removeTitle", {
+          term: removing?.preferred_spelling ?? "",
+        })}
+        cancelLabel={t("vocabAdmin.cancel")}
+        confirmLabel={t("vocabAdmin.remove")}
+        danger
+        busy={busy}
+        onConfirm={() => removing && void remove(removing.id)}
+      >
+        <p>{t("vocabAdmin.removeBody")}</p>
+        {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
+      </ConfirmDialog>
+    </AdminPage>
   );
 }

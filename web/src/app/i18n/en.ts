@@ -754,7 +754,7 @@ export const en = {
       localhost:
         "localhost means the container itself: from Snitch or a Worker in Docker, it is not the host. Use the host's local address, for example http://192.168.1.20:8000.",
       workers:
-        "Snitch tests from the server that runs it; each Worker tests the same address again (Workers table). A Worker can get its own address there.",
+        "Snitch tests from the server that runs it; each Worker tests the same address again (Workers list).",
       nas: "Run the transcription server on the PC with the graphics card rather than on the NAS. The NAS only needs to reach it on the local network.",
       remote:
         "Outside your local network, use HTTPS and a key. Never expose port 8000 to the Internet without authentication.",
@@ -805,6 +805,11 @@ export const en = {
     },
   },
   transAdmin: {
+    lead: "The Whisper server, model and language every Worker uses to write what is said.",
+    server: "Server",
+    modelAndLanguage: "Model and language",
+    workerModel: "Worker model",
+    versions: "Received: {received} · Tested: {tested} · Active: {active}",
     configureBeforeWorker:
       "Set transcription here before adding your first Worker.",
     transcriptionMode: "Transcription",
@@ -818,7 +823,6 @@ export const en = {
     },
     empty: "Create a Worker to set the transcription profile.",
     create: "Create a Worker",
-    title: "Library transcription profile",
     version:
       "Version {version}. Existing results remain unchanged; reprocessing is on demand.",
     model: "Library model",
@@ -837,45 +841,22 @@ export const en = {
     save: "Save and version",
     saved: "Settings saved for future transcriptions.",
     workers: "Workers",
-    sync: {
-      notReceived: "Configuration not received",
-      pending: "Awaiting a successful test",
-      connectionFailed: "Whisper server unreachable from this Worker",
-      modelMissing: "Library model missing on the Whisper server",
-      active: "Configuration active",
-      versions: "Received: {received} · Tested: {tested} · Active: {active}",
-      test: "Test from Worker",
-    },
     columns: {
-      name: "Worker",
       server: "Whisper server",
-      sent: "Model sent",
-      language: "Language",
-      status: "Status",
-      receivedVersion: "Received",
-      testedVersion: "Tested",
-      activeVersion: "Active",
-      error: "Error",
       reachability: "Reachability",
     },
     undeclared: "Not declared",
-    online: "Connected",
-    offline: "Disconnected",
     close: "Close",
     overrideHint:
       "Leave empty to use the library model. This name is only sent to this Worker's server.",
     override: "Worker model name",
     saveSimple: "Save",
-    endpointOverride: "Worker Whisper server address",
-    endpointOverrideHint:
-      "Leave empty to use the common address. A custom address applies only to this Worker and is not changed when the common address is updated.",
-    endpointOverridePlaceholder: "e.g. http://192.168.1.50:8000",
     testFromWorker: "Test from Worker",
     testing: "Testing…",
     statusReceived: "Configuration received",
     statusAwaitingTest: "Awaiting a successful test",
     statusActive: "Active",
-    statusError: "Test failed: {error}",
+    statusError: "Test failed",
     errorConnectionFailed: "Connection failed — check the address and network",
     errorModelMissing: "Model not available on the server",
     reach: {
@@ -899,12 +880,11 @@ export const en = {
         invalid_body: "unexpected response",
       },
     },
-    noOverride: "Using common address",
     removeOverride: "Remove custom address",
   },
   vocabAdmin: {
-    title: "Transcription vocabulary",
-    version: "Version {version}. Terms are sent with future transcriptions.",
+    lead: "Names and terms sent with future transcriptions, so they are written the right way.",
+    version: "Vocabulary version {version}",
     term: "Term",
     variants: "Variants",
     variantsHint: "Separate variants with commas.",
@@ -916,7 +896,11 @@ export const en = {
     cancel: "Cancel",
     edit: "Edit",
     remove: "Delete",
-    empty: "No vocabulary terms yet.",
+    removeTitle: "Delete {term}?",
+    removeBody:
+      "Future transcriptions will no longer receive this term. Existing transcripts do not change.",
+    empty:
+      "No vocabulary terms yet. Add the names and expressions your transcriptions get wrong.",
   },
   voiceInventory: {
     title: "Worker voice models",
