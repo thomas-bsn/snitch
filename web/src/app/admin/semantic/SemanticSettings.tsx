@@ -1,33 +1,23 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, errorCode, mutation } from "../../api/client";
-import { useLoaded } from "../../api/loaded";
+import { failure as refused, guard, useLoaded } from "../../api/loaded";
 import { ErrorAlert, StatusNotice } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
-import { Field } from "../../components/Field";
+import { StatusPill } from "../../components/StatusPill";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session";
+import { Loaded, SettingRow, controlClass } from "../AdminPage";
 
-async function load() {
-  const [settings, status] = await Promise.all([
-    api.GET("/api/admin/embeddings/settings"),
-    api.GET("/api/admin/embeddings"),
-  ]);
-  if (settings.data && status.data)
-    return {
-      ok: true as const,
-      value: { settings: settings.data, status: status.data },
-    };
-  return {
-    ok: false as const,
-    code: errorCode(settings.error ?? status.error) ?? "unknown",
-  };
-}
+const load = () =>
+  guard(async () => {
+    const [settings, status] = await Promise.all([
+      api.GET("/api/admin/embeddings/settings"),
+      api.GET("/api/admin/embeddings"),
+    ]);
+    return settings.data && status.data
+      ? { ok: true, value: { settings: settings.data, status: status.data } }
+      : refused(settings.error ?? status.error);
+  });
 
 type Proof = {
   url: string;
@@ -46,7 +36,7 @@ export function SemanticSettings({
 }) {
   const { t, error } = useI18n();
   const { session } = useSession();
-  const { state, reload } = useLoaded(useCallback(load, []));
+  const { state, reload } = useLoaded(load);
   const [url, setURL] = useState<string>();
   const [model, setModel] = useState<string>();
   const [failure, setFailure] = useState<string>();
@@ -70,13 +60,13 @@ export function SemanticSettings({
     );
     return () => clearTimeout(timer);
   }, [proofExpiresAt]);
-  if (state.status === "loading")
-    return <p role="status">{t("app.loading")}</p>;
-  if (state.status === "failed")
+  if (state.status !== "ready")
     return (
-      <div className="flex flex-col gap-4">
-        <ErrorAlert>{error(state.code)}</ErrorAlert>
-        {secondaryAction}
+      <div className="flex flex-col items-start gap-4">
+        <Loaded state={state} onRetry={reload}>
+          {() => null}
+        </Loaded>
+        {state.status === "failed" && secondaryAction}
       </div>
     );
   const { settings, status } = state.value;
@@ -154,55 +144,75 @@ export function SemanticSettings({
     }
   }
   return (
-    <div className="flex max-w-xl flex-col gap-4">
-      <p>
-        {status.model
-          ? t("setup.semantic.active", { model: status.model })
-          : t("setup.semantic.inactive")}
-      </p>
-      <p>
-        {t("setup.semantic.counts", {
-          done: status.indexed_segments,
-          pending: status.pending,
-          reindex: status.reindex_pending,
-        })}
-      </p>
-      {status.candidate_model && (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
         <p>
-          {t("setup.semantic.candidate", {
-            model: status.candidate_model,
-            pending: status.candidate_pending ?? 0,
+          <StatusPill tone={status.model ? "ok" : "idle"}>
+            {status.model
+              ? t("setup.semantic.active", { model: status.model })
+              : t("setup.semantic.inactive")}
+          </StatusPill>
+        </p>
+        <p className="text-mute">
+          {t("setup.semantic.counts", {
+            done: status.indexed_segments,
+            pending: status.pending,
+            reindex: status.reindex_pending,
           })}
         </p>
-      )}
+        {status.candidate_model && (
+          <p>
+            {t("setup.semantic.candidate", {
+              model: status.candidate_model,
+              pending: status.candidate_pending ?? 0,
+            })}
+          </p>
+        )}
+      </div>
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
-        <Field
-          label={t("setup.semantic.url")}
-          type="url"
-          placeholder="http://embed:11434/v1/embeddings"
-          required
-          value={url ?? settings.url}
-          onChange={(e) => edit(() => setURL(e.target.value))}
-          disabled={settings.url_from_environment}
-          hint={
-            settings.url_from_environment
-              ? t("setup.semantic.environment")
-              : undefined
-          }
-        />
-        <Field
-          label={t("setup.semantic.model")}
-          required
-          maxLength={128}
-          value={model ?? settings.model}
-          onChange={(e) => edit(() => setModel(e.target.value))}
-          disabled={settings.model_from_environment}
-          hint={
-            settings.model_from_environment
-              ? t("setup.semantic.environment")
-              : undefined
-          }
-        />
+        <div>
+          <SettingRow
+            label={t("setup.semantic.url")}
+            help={
+              settings.url_from_environment
+                ? t("setup.semantic.environment")
+                : undefined
+            }
+          >
+            {(field) => (
+              <input
+                {...field}
+                type="url"
+                placeholder="http://embed:11434/v1/embeddings"
+                required
+                value={url ?? settings.url}
+                onChange={(e) => edit(() => setURL(e.target.value))}
+                disabled={settings.url_from_environment}
+                className={controlClass}
+              />
+            )}
+          </SettingRow>
+          <SettingRow
+            label={t("setup.semantic.model")}
+            help={
+              settings.model_from_environment
+                ? t("setup.semantic.environment")
+                : undefined
+            }
+          >
+            {(field) => (
+              <input
+                {...field}
+                maxLength={128}
+                required
+                value={model ?? settings.model}
+                onChange={(e) => edit(() => setModel(e.target.value))}
+                disabled={settings.model_from_environment}
+                className={controlClass}
+              />
+            )}
+          </SettingRow>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           {secondaryAction}
           <button
@@ -221,13 +231,12 @@ export function SemanticSettings({
           >
             {t("setup.semantic.save")}
           </button>
-          <span
-            id="semantic-state"
-            className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-ink"
-          >
-            {validated
-              ? t("setup.semantic.validated")
-              : t("setup.semantic.notValidated")}
+          <span id="semantic-state">
+            <StatusPill tone={validated ? "ok" : "idle"}>
+              {validated
+                ? t("setup.semantic.validated")
+                : t("setup.semantic.notValidated")}
+            </StatusPill>
           </span>
         </div>
         <div aria-live="polite" className="flex flex-col gap-2">

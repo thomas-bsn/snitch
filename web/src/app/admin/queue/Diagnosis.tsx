@@ -43,7 +43,7 @@ export function Diagnosis({
       className="mt-2 flex flex-col gap-1 rounded-lg bg-warn-bg p-2 text-xs text-warn-fg"
     >
       <p className="m-0">
-        <strong>{t("queue.failure.cause")}</strong> : {cause}
+        <strong>{t("queue.failure.cause")}</strong> {cause}
         {code && (
           <>
             {" "}
@@ -52,7 +52,7 @@ export function Diagnosis({
         )}
       </p>
       <p className="m-0" data-failure-action={action}>
-        <strong>{t("queue.failure.action")}</strong> :{" "}
+        <strong>{t("queue.failure.action")}</strong>{" "}
         {advice ?? t("queue.failure.noAction")}
       </p>
     </div>

@@ -4,8 +4,16 @@ import { useLoaded } from "../../api/loaded";
 import { ErrorAlert } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
 import { Modal } from "../../components/Modal";
+import { StatusPill } from "../../components/StatusPill";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session";
+import {
+  DiagnosticNotice,
+  EmptyState,
+  ItemList,
+  Loaded,
+  controlClass,
+} from "../AdminPage";
 import { loadClips, type Clip } from "./api";
 import { elapsed } from "./format";
 
@@ -217,148 +225,118 @@ export function CorpusBuilder({
       <div className="flex flex-col gap-4">
         <p className="text-mute">{t("benchmark.corpus.lead")}</p>
         <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium">
-            {t("benchmark.corpus.name")}
-          </span>
+          <span className="font-medium">{t("benchmark.corpus.name")}</span>
           <input
             value={name}
             maxLength={100}
             onChange={(event) => setName(event.target.value)}
-            className="h-11 rounded-lg border border-line-strong bg-surface px-3 md:h-9"
+            className={controlClass}
           />
         </label>
-        {state.status === "loading" && (
-          <p role="status">{t("benchmark.run.loading")}</p>
-        )}
-        {state.status === "failed" && (
-          <div className="flex flex-col gap-2">
-            <ErrorAlert>{error(state.code)}</ErrorAlert>
-            <button type="button" className={buttonClass()} onClick={reload}>
-              {t("benchmark.run.retry")}
-            </button>
-          </div>
-        )}
-        {state.status === "ready" && clips.length === 0 && (
-          <p className="rounded-lg bg-side px-3 py-6 text-center text-mute">
-            {t("benchmark.corpus.empty")}
-          </p>
-        )}
+        <Loaded
+          state={state}
+          loading={t("benchmark.run.loading")}
+          onRetry={reload}
+        >
+          {() =>
+            clips.length === 0 && (
+              <EmptyState>{t("benchmark.corpus.empty")}</EmptyState>
+            )
+          }
+        </Loaded>
         {clips.length > 0 && (
           <>
-            <p className="text-sm text-mute">
-              {t("benchmark.corpus.roleHelp")}
-            </p>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] border-collapse text-sm">
-                <thead>
-                  <tr className="text-left text-xs text-mute uppercase">
-                    <th className="px-2 py-2">{t("benchmark.corpus.clip")}</th>
-                    <th className="px-2 py-2">
-                      {t("benchmark.corpus.duration")}
-                    </th>
-                    <th className="px-2 py-2">
-                      {t("benchmark.corpus.segments")}
-                    </th>
-                    <th className="px-2 py-2">
-                      {t("benchmark.corpus.voices")}
-                    </th>
-                    <th className="px-2 py-2">{t("benchmark.corpus.role")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {clips.map((clip) => {
-                    const role = roles[clip.id] ?? "none";
-                    return (
-                      <tr
-                        key={clip.id}
-                        className="border-t border-line align-top"
-                      >
-                        <th
-                          scope="row"
-                          className="px-2 py-2.5 text-left font-semibold"
-                        >
-                          {clip.name}
-                        </th>
-                        <td className="px-2 py-2.5">
-                          {elapsed(clip.duration_seconds)}
-                        </td>
-                        <td className="px-2 py-2.5">
-                          {clip.segments_total > 0
-                            ? `${clip.segments_corrected} / ${clip.segments_total}`
-                            : "–"}
-                        </td>
-                        <td className="px-2 py-2.5">
-                          {clip.validated_persons.length > 0
-                            ? clip.validated_persons
+            <p className="text-mute">{t("benchmark.corpus.roleHelp")}</p>
+            <ItemList label={t("benchmark.corpus.clip")}>
+              {clips.map((clip) => {
+                const role = roles[clip.id] ?? "none";
+                return (
+                  <li
+                    key={clip.id}
+                    className="flex flex-col gap-2 border-b border-line py-3 last:border-0"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0 flex-1 basis-52">
+                        <p className="font-medium break-words">{clip.name}</p>
+                        <p className="text-mute break-words">
+                          {elapsed(clip.duration_seconds)} ·{" "}
+                          {t("admin.fact", {
+                            label: t("benchmark.corpus.segments"),
+                            value:
+                              clip.segments_total > 0
+                                ? `${clip.segments_corrected} / ${clip.segments_total}`
+                                : "–",
+                          })}{" "}
+                          ·{" "}
+                          {t("admin.fact", {
+                            label: t("benchmark.corpus.voices"),
+                            value:
+                              clip.validated_persons
                                 .map((p) => p.name)
-                                .join(", ")
-                            : t("benchmark.corpus.none")}
-                        </td>
-                        <td className="px-2 py-2.5">
-                          <div
-                            role="group"
-                            aria-label={`${t("benchmark.corpus.role")} · ${clip.name}`}
-                            className="inline-flex overflow-hidden rounded-lg border border-line-strong"
+                                .join(", ") || t("benchmark.corpus.none"),
+                          })}
+                        </p>
+                      </div>
+                      <div
+                        role="group"
+                        aria-label={`${t("benchmark.corpus.role")} · ${clip.name}`}
+                        className="inline-flex overflow-hidden rounded-lg border border-line-strong"
+                      >
+                        {ROLES.map((value) => (
+                          <button
+                            key={value}
+                            type="button"
+                            aria-pressed={role === value}
+                            onClick={() => setRole(clip.id, value)}
+                            className={`h-11 border-r border-line px-3 text-xs last:border-r-0 md:h-9 ${
+                              role === value
+                                ? "bg-accent-soft font-bold text-accent-ink"
+                                : "bg-surface"
+                            }`}
                           >
-                            {ROLES.map((value) => (
-                              <button
-                                key={value}
-                                type="button"
-                                aria-pressed={role === value}
-                                onClick={() => setRole(clip.id, value)}
-                                className={`h-11 border-r border-line px-3 text-xs last:border-r-0 md:h-9 ${
-                                  role === value
-                                    ? "bg-accent-soft font-bold text-accent-ink"
-                                    : "bg-surface"
-                                }`}
-                              >
-                                {t(roleKey[value])}
-                              </button>
-                            ))}
-                          </div>
-                          {role === "test" && !imports[clip.id] && (
-                            <label className="mt-2 flex items-start gap-2 text-xs">
-                              <input
-                                type="checkbox"
-                                checked={reviewed.has(clip.id)}
-                                onChange={(event) =>
-                                  setReviewed((current) => {
-                                    const next = new Set(current);
-                                    if (event.target.checked) next.add(clip.id);
-                                    else next.delete(clip.id);
-                                    return next;
-                                  })
-                                }
-                                className="mt-0.5 size-4"
-                              />
-                              <span>
-                                <strong>
-                                  {t("benchmark.corpus.reviewed")}
-                                </strong>
-                                <br />
-                                <span className="text-mute">
-                                  {t("benchmark.corpus.reviewedHelp")}
-                                </span>
-                              </span>
-                            </label>
-                          )}
-                          {role === "test" && (
-                            <ReferenceImport
-                              clipName={clip.name}
-                              value={imports[clip.id]}
-                              onPick={(kind, file) =>
-                                void importFile(clip.id, kind, file)
-                              }
-                              onRemove={(kind) => removeImport(clip.id, kind)}
-                            />
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                            {t(roleKey[value])}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    {role === "test" && !imports[clip.id] && (
+                      <label className="flex min-h-11 items-start gap-2">
+                        <input
+                          type="checkbox"
+                          checked={reviewed.has(clip.id)}
+                          onChange={(event) =>
+                            setReviewed((current) => {
+                              const next = new Set(current);
+                              if (event.target.checked) next.add(clip.id);
+                              else next.delete(clip.id);
+                              return next;
+                            })
+                          }
+                          className="mt-0.5 size-4"
+                        />
+                        <span>
+                          <strong>{t("benchmark.corpus.reviewed")}</strong>
+                          <br />
+                          <span className="text-mute">
+                            {t("benchmark.corpus.reviewedHelp")}
+                          </span>
+                        </span>
+                      </label>
+                    )}
+                    {role === "test" && (
+                      <ReferenceImport
+                        clipName={clip.name}
+                        value={imports[clip.id]}
+                        onPick={(kind, file) =>
+                          void importFile(clip.id, kind, file)
+                        }
+                        onRemove={(kind) => removeImport(clip.id, kind)}
+                      />
+                    )}
+                  </li>
+                );
+              })}
+            </ItemList>
             <section
               aria-labelledby="corpus-stages"
               className="flex flex-col gap-2"
@@ -370,7 +348,7 @@ export function CorpusBuilder({
                 {t("benchmark.corpus.stagesNote")}
               </p>
               <ul
-                className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm"
+                className="flex list-none flex-col gap-1.5"
                 aria-live="polite"
               >
                 {stageRows.map(([key, name, need]) => (
@@ -378,18 +356,13 @@ export function CorpusBuilder({
                     key={key}
                     className="flex flex-wrap items-baseline gap-x-2"
                   >
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
+                    <StatusPill tone={stages[key] ? "ok" : "idle"}>
+                      {t(
                         stages[key]
-                          ? "bg-ok-bg text-ok-fg"
-                          : "bg-side text-mute"
-                      }`}
-                    >
-                      <span aria-hidden="true">{stages[key] ? "✓" : "–"}</span>
-                      {stages[key]
-                        ? t("benchmark.corpus.stageOk")
-                        : t("benchmark.corpus.stageNo")}
-                    </span>
+                          ? "benchmark.corpus.stageOk"
+                          : "benchmark.corpus.stageNo",
+                      )}
+                    </StatusPill>
                     <strong>{t(name as never)}</strong>
                     <span className="text-mute">{t(need as never)}</span>
                   </li>
@@ -402,12 +375,9 @@ export function CorpusBuilder({
                 <ErrorAlert>{t(importFailure as never)}</ErrorAlert>
               )}
               {production && (stages.transcription || stages.diarization) && (
-                <p
-                  role="note"
-                  className="rounded-lg bg-warn-bg px-3 py-2 text-sm text-warn-fg"
-                >
-                  {t("benchmark.corpus.bias")}
-                </p>
+                <DiagnosticNotice tone="warn" role="note">
+                  <p>{t("benchmark.corpus.bias")}</p>
+                </DiagnosticNotice>
               )}
             </section>
           </>
@@ -472,7 +442,7 @@ function ReferenceImport({
                 </span>
                 <button
                   type="button"
-                  className="h-11 rounded-lg border border-line-strong px-2 md:h-8"
+                  className="h-11 rounded-lg border border-line-strong px-2 md:h-9"
                   onClick={() => onRemove(kind)}
                 >
                   {t("benchmark.corpus.importRemove", { file: file.name })}

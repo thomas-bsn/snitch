@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, errorCode, mutation } from "../../api/client";
 import { useLoaded, type Result } from "../../api/loaded";
+import { Clock3 } from "lucide-react";
 import { ErrorAlert } from "../../components/Alert";
+import { StatusPill } from "../../components/StatusPill";
+import { controlClass, EmptyState } from "../AdminPage";
 import { useI18n } from "../../i18n";
+import { buttonClass } from "../../components/buttons";
+import { useFormatDate } from "../format";
 import { useSession } from "../../session";
 import type { components } from "../../../api.gen";
 import type { Release } from "./engineOrders";
@@ -54,6 +59,7 @@ export function WorkerEngineModels({
   releases: Release[];
 }) {
   const { t, error } = useI18n();
+  const formatDate = useFormatDate();
   const { session } = useSession();
   const loaded = useLoaded(useCallback(fetchBindings, []));
   const [target, setTarget] = useState<Record<string, string>>({});
@@ -110,12 +116,19 @@ export function WorkerEngineModels({
 
   if (loaded.state.status !== "ready") return null;
   return (
-    <section className="engine-models" aria-labelledby="engine-models-title">
-      <h4 id="engine-models-title">{t("workerEngines.models.title")}</h4>
-      <p className="engine-note">{t("workerEngines.models.lead")}</p>
+    <section
+      aria-labelledby="engine-models-title"
+      className="flex flex-col gap-2"
+    >
+      <h4 id="engine-models-title" className="font-semibold">
+        {t("workerEngines.models.title")}
+      </h4>
+      <p className="block text-sm text-mute">
+        {t("workerEngines.models.lead")}
+      </p>
       {failure && <ErrorAlert>{failure}</ErrorAlert>}
       {bindings.length === 0 && (
-        <p className="engine-empty">{t("workerEngines.models.none")}</p>
+        <EmptyState>{t("workerEngines.models.none")}</EmptyState>
       )}
       {bindings.map((b) => {
         const family = b.family !== "";
@@ -127,33 +140,43 @@ export function WorkerEngineModels({
         const chosenVersion =
           family && typed && typed !== b.version ? typed : undefined;
         return (
-          <div key={key} className="engine-model">
-            <strong>{b.model_label || b.model_id}</strong>
-            <span className="engine-sub">
+          <div
+            key={key}
+            className="flex flex-col gap-1.5 border-b border-line py-3 last:border-0"
+          >
+            <p className="font-medium">{b.model_label || b.model_id}</p>
+            <span className="block text-sm text-mute">
               {b.version
                 ? t("workerEngines.models.bound", { version: b.version })
                 : t("workerEngines.models.unknown")}
             </span>
             {b.revoked && (
-              <span className="engine-warn">
+              <span className="block text-sm text-warn-fg">
                 {t("workerEngines.models.revoked")}
               </span>
             )}
             {b.pending && (
-              <span className="engine-badge run" aria-live="polite">
-                {t("workerEngines.models.pending", {
-                  intent: t(`workerEngines.models.intent.${b.pending.intent}`),
-                  version: b.pending.version,
-                  status: t(`workerEngines.models.status.${b.pending.status}`),
-                })}
-              </span>
+              <div aria-live="polite">
+                <StatusPill tone="busy" icon={Clock3}>
+                  {t("workerEngines.models.pending", {
+                    intent: t(
+                      `workerEngines.models.intent.${b.pending.intent}`,
+                    ),
+                    version: b.pending.version,
+                    status: t(
+                      `workerEngines.models.status.${b.pending.status}`,
+                    ),
+                  })}
+                </StatusPill>
+              </div>
             )}
             {!b.pending && (
-              <div className="engine-model-actions">
+              <div className="flex flex-wrap items-center gap-2">
                 {family ? (
                   <>
                     <input
                       type="text"
+                      className={`${controlClass} max-w-56`}
                       list={`versions-${key}`}
                       value={target[key] ?? ""}
                       maxLength={64}
@@ -178,6 +201,7 @@ export function WorkerEngineModels({
                   </>
                 ) : (
                   <select
+                    className="snitch-select max-w-56"
                     value={target[key] ?? ""}
                     aria-label={t("workerEngines.models.target", {
                       model: b.model_label || b.model_id,
@@ -197,7 +221,7 @@ export function WorkerEngineModels({
                 )}
                 <button
                   type="button"
-                  className="voice-btn"
+                  className={buttonClass()}
                   disabled={busy || !(chosen || chosenVersion)}
                   onClick={() => setConfirming(`update:${key}`)}
                 >
@@ -206,7 +230,7 @@ export function WorkerEngineModels({
                 {b.previous_digest && !b.previous_revoked && (
                   <button
                     type="button"
-                    className="voice-btn"
+                    className={buttonClass()}
                     disabled={busy}
                     onClick={() => setConfirming(`rollback:${key}`)}
                   >
@@ -218,19 +242,22 @@ export function WorkerEngineModels({
               </div>
             )}
             {!family && targets.length === 0 && !b.pending && (
-              <span className="engine-note">
+              <span className="block text-sm text-mute">
                 {t("workerEngines.models.noTarget")}
               </span>
             )}
             {b.previous_digest && b.previous_revoked && (
-              <span className="engine-warn">
+              <span className="block text-sm text-warn-fg">
                 {t("workerEngines.models.rollbackBlocked", {
                   version: b.previous_version,
                 })}
               </span>
             )}
             {confirming === `update:${key}` && (chosen || chosenVersion) && (
-              <div className="engine-plan" aria-live="polite">
+              <div
+                className="flex min-w-0 flex-1 basis-52 flex-col gap-1"
+                aria-live="polite"
+              >
                 <span>
                   {chosen
                     ? t("workerEngines.models.plan", {
@@ -243,7 +270,7 @@ export function WorkerEngineModels({
                 </span>
                 <button
                   type="button"
-                  className="voice-btn primary"
+                  className={buttonClass("primary")}
                   disabled={busy}
                   onClick={() =>
                     void order(
@@ -260,7 +287,10 @@ export function WorkerEngineModels({
               </div>
             )}
             {confirming === `rollback:${key}` && (
-              <div className="engine-plan" aria-live="polite">
+              <div
+                className="flex min-w-0 flex-1 basis-52 flex-col gap-1"
+                aria-live="polite"
+              >
                 <span>
                   {t("workerEngines.models.rollbackPlan", {
                     version: b.previous_version,
@@ -268,7 +298,7 @@ export function WorkerEngineModels({
                 </span>
                 <button
                   type="button"
-                  className="voice-btn primary"
+                  className={buttonClass("primary")}
                   disabled={busy}
                   onClick={() =>
                     void order(b, "rollback", { digest: b.previous_digest })
@@ -282,11 +312,16 @@ export function WorkerEngineModels({
             )}
             {b.history.length > 0 && (
               <details>
-                <summary>{t("workerEngines.models.history")}</summary>
-                <ol className="engine-history">
+                <summary className="cursor-pointer py-3 text-mute md:py-1">
+                  {t("workerEngines.models.history")}
+                </summary>
+                <ol className="flex flex-col gap-1 pb-2 text-sm text-mute">
                   {b.history.map((h, i) => (
-                    <li key={i} className={h.ignored ? "ignored" : ""}>
-                      {new Date(h.created_at).toLocaleString()} ·{" "}
+                    <li
+                      key={i}
+                      className={h.ignored ? "text-warn-fg" : undefined}
+                    >
+                      {formatDate(h.created_at)} ·{" "}
                       {t(`workerEngines.models.intent.${h.intent}`)} {h.version}{" "}
                       · {t(`workerEngines.models.state.${h.state}`)}
                       {h.cause_code &&

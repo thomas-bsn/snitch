@@ -37,7 +37,7 @@ async function load() {
 
 const HEALTH_TONES: Record<Source["health"], PillTone> = {
   ready: "ok",
-  warning: "bad",
+  warning: "warn",
   unavailable: "bad",
 };
 
@@ -59,10 +59,7 @@ export function FoldersTab() {
           <p>{t("folders.noRoot")}</p>
         </DiagnosticNotice>
       ) : (
-        // The panel is narrower in the setup wizard; here it takes the width of the screen.
-        <div className="[&>section]:max-w-none">
-          <RootIndexingPanel />
-        </div>
+        <RootIndexingPanel section />
       )}
       <VideoStorage onRootSaved={reload} />
       <AutomaticAnalysisSetting />

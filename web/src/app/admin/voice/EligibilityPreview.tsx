@@ -1,6 +1,7 @@
 import type { components } from "../../../api.gen";
 import { buttonClass } from "../../components/buttons";
 import { useI18n } from "../../i18n";
+import { useFormatDate } from "../format";
 import { useNumberFormats } from "../../useNumberFormats";
 
 type Preview = components["schemas"]["VoiceEligibilityPreview"];
@@ -137,7 +138,7 @@ function GroupPreview({
         role="region"
         tabIndex={0}
         aria-label={t("voiceAdmin.eligibility.scenarios")}
-        className="overflow-x-auto"
+        className="relative overflow-x-auto"
       >
         <table className="w-full min-w-[36rem] text-left">
           <caption className="text-left font-medium">
@@ -184,7 +185,7 @@ function GroupPreview({
           role="region"
           tabIndex={0}
           aria-label={t("voiceAdmin.eligibility.perPerson")}
-          className="overflow-x-auto"
+          className="relative overflow-x-auto"
         >
           <table className="w-full min-w-[36rem] text-left">
             <caption className="text-left font-medium">
@@ -250,6 +251,7 @@ function GroupPreview({
 /** The report of a requalification: who applied which rule, when, and what changed. */
 export function RequalificationReport({ report }: { report: Requalification }) {
   const { t } = useI18n();
+  const formatDate = useFormatDate();
   const outcome = (key: "before" | "after") => {
     const o = report[key];
     return t("voiceAdmin.eligibility.reportOutcome", {
@@ -268,7 +270,7 @@ export function RequalificationReport({ report }: { report: Requalification }) {
         {t("voiceAdmin.eligibility.reportTitle", {
           version: report.rule_version,
           author: report.author ?? t("voiceAdmin.eligibility.snitch"),
-          date: new Date(report.created_at).toLocaleString(),
+          date: formatDate(report.created_at),
           count: report.changed,
         })}
       </p>

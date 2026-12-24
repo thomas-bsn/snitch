@@ -80,15 +80,6 @@ export function OfflineDiagnostics({ worker }: { worker: WorkerDetail }) {
         </button>
       }
     >
-      {!open && (
-        <p className="text-mute">
-          {t(
-            stalled
-              ? "workers.diagnostics.claimStalledLead"
-              : "workers.diagnostics.offlineLead",
-          )}
-        </p>
-      )}
       <div id={panelId} hidden={!open} className="flex flex-col gap-3">
         {open && (
           <>
@@ -195,7 +186,11 @@ export function OfflineDiagnostics({ worker }: { worker: WorkerDetail }) {
           ? t("workers.diagnostics.returned", {
               date: formatDate(worker.last_seen_at),
             })
-          : t("workers.diagnostics.waiting")}
+          : t(
+              stalled
+                ? "workers.diagnostics.waitingClaims"
+                : "workers.diagnostics.waiting",
+            )}
       </p>
       <ConfirmDialog
         open={restartConfirm}

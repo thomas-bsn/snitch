@@ -43,10 +43,13 @@ const POLL_MS = 3000;
 export function RootIndexingPanel({
   defaultMode = "full",
   statusOnly = false,
+  section = false,
 }: {
   defaultMode?: IndexMode;
   /** The task queue shows a run in progress with its controls, and nothing otherwise. */
   statusOnly?: boolean;
+  /** A section of an administration screen (see AdminSection), instead of a card of its own. */
+  section?: boolean;
 }) {
   const { t, error } = useI18n();
   const { session } = useSession();
@@ -242,14 +245,18 @@ export function RootIndexingPanel({
     );
   }
 
+  const Heading = section ? "h3" : "h2";
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className="flex max-w-3xl flex-col gap-3 rounded-xl border border-line p-4"
+      className={`flex flex-col gap-3 ${section ? "border-t border-line pt-5" : "max-w-3xl rounded-xl border border-line p-4"}`}
     >
-      <h2 id={`${id}-title`} className="text-lg font-semibold">
+      <Heading
+        id={`${id}-title`}
+        className={`${section ? "text-base" : "text-lg"} font-semibold`}
+      >
         {t("libraryIndex.title")}
-      </h2>
+      </Heading>
       <p className="text-mute">{t("libraryIndex.lead")}</p>
       {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
 

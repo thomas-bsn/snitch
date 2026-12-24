@@ -1,13 +1,21 @@
-import { useState, type FormEvent } from "react";
+import { useState, type ComponentProps, type FormEvent } from "react";
 import type { components } from "../../../api.gen";
 import { api, errorCode, mutation } from "../../api/client";
 import { ErrorAlert, StatusNotice } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { Field } from "../../components/Field";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session";
 import { MatchingStatus } from "../../voices/MatchingStatus";
+import {
+  AdminSection,
+  AdvancedSettings,
+  controlClass,
+  ItemList,
+  ItemRow,
+  SettingRow,
+} from "../AdminPage";
+import { useFormatDate } from "../format";
 import {
   EligibilityPreview,
   RequalificationReport,
@@ -38,6 +46,21 @@ const DEFAULTS = {
 const pct = (x: number | null, none: string) =>
   x === null ? none : `${Math.round(x * 100)}%`;
 
+/** A number setting; the other attributes are the ones of the field. */
+function NumberRow({
+  label,
+  help,
+  ...input
+}: { label: string; help: string } & ComponentProps<"input">) {
+  return (
+    <SettingRow label={label} help={help}>
+      {(field) => (
+        <input {...input} {...field} type="number" className={controlClass} />
+      )}
+    </SettingRow>
+  );
+}
+
 /** The thresholds, folded away: nothing here is needed to use the screen. */
 export function VoiceAdvanced({
   eligibility,
@@ -53,6 +76,7 @@ export function VoiceAdvanced({
   onChanged: () => void;
 }) {
   const { t, error } = useI18n();
+  const formatDate = useFormatDate();
   const { session } = useSession();
   const headers = mutation(session?.csrf_token);
   const [rule, setRule] = useState<Partial<EligibilityInput>>();
@@ -251,21 +275,12 @@ export function VoiceAdvanced({
   }
   const num = (v: string) => Number(v);
   return (
-    <details className="group rounded-xl border border-line">
-      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl p-4 font-semibold">
-        {t("voiceScreen.advanced")}
-        <span className="text-sm font-normal text-mute">
-          {t("voiceScreen.advancedHint")}
-        </span>
-      </summary>
-      <div className="flex flex-col gap-6 p-4 pt-0">
+    <AdvancedSettings>
+      <div className="flex flex-col gap-6">
         {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
         {notice && <StatusNotice>{t("voiceAdmin.saved")}</StatusNotice>}
 
-        <section aria-labelledby="adv-matching" className="flex flex-col gap-3">
-          <h4 id="adv-matching" className="font-semibold">
-            {t("voiceAdmin.matching")}
-          </h4>
+        <AdminSection title={t("voiceAdmin.matching")}>
           <p className="text-mute">{t("voiceAdmin.matchingHint")}</p>
           <MatchingStatus />
           <p className="font-medium">
@@ -286,7 +301,7 @@ export function VoiceAdvanced({
                     source: sourceLabel(thresholds),
                     author:
                       thresholds.author ?? t("voiceAdmin.eligibility.snitch"),
-                    date: new Date(thresholds.created_at).toLocaleString(),
+                    date: formatDate(thresholds.created_at),
                   })
                 : t("voiceAdmin.thresholds.none")}
             </p>
@@ -294,14 +309,10 @@ export function VoiceAdvanced({
           <p className="text-sm text-mute">
             {t("voiceAdmin.thresholds.scoreNote")}
           </p>
-          <form
-            onSubmit={saveMatching}
-            className="flex max-w-xl flex-col gap-3"
-          >
-            <Field
+          <form onSubmit={saveMatching} className="flex flex-col">
+            <NumberRow
               label={t("voiceAdmin.autoThreshold")}
-              hint={t("voiceScreen.autoThresholdHint")}
-              type="number"
+              help={t("voiceScreen.autoThresholdHint")}
               min={0}
               max={1}
               step="any"
@@ -310,10 +321,9 @@ export function VoiceAdvanced({
                 setMatch({ ...match, automatic_threshold: num(e.target.value) })
               }
             />
-            <Field
+            <NumberRow
               label={t("voiceAdmin.suggestionThreshold")}
-              hint={t("voiceScreen.suggestionHint")}
-              type="number"
+              help={t("voiceScreen.suggestionHint")}
               min={0}
               max={1}
               step="any"
@@ -325,10 +335,9 @@ export function VoiceAdvanced({
                 })
               }
             />
-            <Field
+            <NumberRow
               label={t("voiceAdmin.margin")}
-              hint={t("voiceScreen.marginHint")}
-              type="number"
+              help={t("voiceScreen.marginHint")}
               min={0}
               max={1}
               step="any"
@@ -337,10 +346,9 @@ export function VoiceAdvanced({
                 setMatch({ ...match, ambiguity_margin: num(e.target.value) })
               }
             />
-            <Field
+            <NumberRow
               label={t("voiceAdmin.candidates")}
-              hint={t("voiceScreen.candidatesHint")}
-              type="number"
+              help={t("voiceScreen.candidatesHint")}
               min={2}
               max={20}
               value={m.max_candidates}
@@ -348,7 +356,7 @@ export function VoiceAdvanced({
                 setMatch({ ...match, max_candidates: num(e.target.value) })
               }
             />
-            <div className="flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               <button disabled={busy} className={buttonClass("primary")}>
                 {t("voiceAdmin.saveThresholds")}
               </button>
@@ -390,7 +398,7 @@ export function VoiceAdvanced({
                       margin: v.ambiguity_margin,
                       source: sourceLabel(v),
                       author: v.author ?? t("voiceAdmin.eligibility.snitch"),
-                      date: new Date(v.created_at).toLocaleString(),
+                      date: formatDate(v.created_at),
                     })}
                   </li>
                 ))}
@@ -408,12 +416,9 @@ export function VoiceAdvanced({
               })}
             </p>
           )}
-        </section>
+        </AdminSection>
 
-        <section aria-labelledby="adv-score" className="flex flex-col gap-3">
-          <h4 id="adv-score" className="font-semibold">
-            {t("voiceAdmin.score.title")}
-          </h4>
+        <AdminSection title={t("voiceAdmin.score.title")}>
           <p className="text-mute">{t("voiceAdmin.score.hint")}</p>
           <p>
             {scoreMode.author === null
@@ -423,13 +428,10 @@ export function VoiceAdvanced({
               : t("voiceAdmin.score.current", {
                   version: scoreMode.version,
                   author: scoreMode.author,
-                  date: new Date(scoreMode.created_at).toLocaleString(),
+                  date: formatDate(scoreMode.created_at),
                 })}
           </p>
-          <form
-            onSubmit={saveScoreMode}
-            className="flex max-w-xl flex-col gap-3"
-          >
+          <form onSubmit={saveScoreMode} className="flex flex-col gap-3">
             <fieldset className="flex flex-col gap-2">
               <legend className="font-medium">
                 {t("voiceAdmin.score.legend")}
@@ -443,7 +445,7 @@ export function VoiceAdvanced({
                     checked={(mode ?? scoreMode.mode) === value}
                     onChange={() => setMode(value)}
                     aria-describedby={`score-mode-${value}-hint`}
-                    className="mt-1"
+                    className="mt-1 size-4 shrink-0"
                   />
                   <span className="flex flex-col">
                     <span>{modeLabel(value)}</span>
@@ -483,22 +485,16 @@ export function VoiceAdvanced({
                       version: v.version,
                       mode: modeLabel(v.mode),
                       author: v.author ?? t("voiceAdmin.eligibility.snitch"),
-                      date: new Date(v.created_at).toLocaleString(),
+                      date: formatDate(v.created_at),
                     })}
                   </li>
                 ))}
               </ul>
             </div>
           )}
-        </section>
+        </AdminSection>
 
-        <section
-          aria-labelledby="adv-fingerprint"
-          className="flex flex-col gap-3"
-        >
-          <h4 id="adv-fingerprint" className="font-semibold">
-            {t("voiceScreen.fingerprintSettings")}
-          </h4>
+        <AdminSection title={t("voiceScreen.fingerprintSettings")}>
           <p className="text-mute">{t("voiceScreen.fingerprintHint")}</p>
           <p>
             {eligibility.rule.provisional
@@ -508,7 +504,7 @@ export function VoiceAdvanced({
               : t("voiceAdmin.eligibility.rule", {
                   version: eligibility.rule.version,
                   author: eligibility.rule.author ?? "",
-                  date: new Date(eligibility.rule.created_at).toLocaleString(),
+                  date: formatDate(eligibility.rule.created_at),
                 })}
           </p>
           <p>
@@ -528,11 +524,10 @@ export function VoiceAdvanced({
               })}
             </p>
           )}
-          <form onSubmit={saveRule} className="flex max-w-xl flex-col gap-3">
-            <Field
+          <form onSubmit={saveRule} className="flex flex-col">
+            <NumberRow
               label={t("voiceAdmin.eligibility.comparableMin")}
-              hint={t("voiceAdmin.eligibility.comparableHint")}
-              type="number"
+              help={t("voiceAdmin.eligibility.comparableHint")}
               min={0.5}
               max={60}
               step={0.1}
@@ -544,10 +539,9 @@ export function VoiceAdvanced({
                 })
               }
             />
-            <Field
+            <NumberRow
               label={t("voiceAdmin.eligibility.contributiveMin")}
-              hint={t("voiceAdmin.eligibility.contributiveHint")}
-              type="number"
+              help={t("voiceAdmin.eligibility.contributiveHint")}
               min={0.5}
               max={60}
               step={0.1}
@@ -559,10 +553,9 @@ export function VoiceAdvanced({
                 })
               }
             />
-            <Field
+            <NumberRow
               label={t("voiceAdmin.eligibility.maxClipped")}
-              hint={t("voiceAdmin.eligibility.maxClippedHint")}
-              type="number"
+              help={t("voiceAdmin.eligibility.maxClippedHint")}
               min={0}
               max={1}
               step="any"
@@ -571,7 +564,7 @@ export function VoiceAdvanced({
                 setRule({ ...rule, max_clipped_ratio: num(e.target.value) })
               }
             />
-            <div className="flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               <button disabled={busy} className={buttonClass("primary")}>
                 {t("voiceAdmin.eligibility.save")}
               </button>
@@ -624,22 +617,16 @@ export function VoiceAdvanced({
                       contributive: v.contributive_min_seconds,
                       clipped: v.max_clipped_ratio,
                       author: v.author ?? t("voiceAdmin.eligibility.snitch"),
-                      date: new Date(v.created_at).toLocaleString(),
+                      date: formatDate(v.created_at),
                     })}
                   </li>
                 ))}
               </ul>
             </div>
           )}
-        </section>
+        </AdminSection>
 
-        <section
-          aria-labelledby="adv-automation"
-          className="flex flex-col gap-3"
-        >
-          <h4 id="adv-automation" className="font-semibold">
-            {t("voiceScreen.automationSettings")}
-          </h4>
+        <AdminSection title={t("voiceScreen.automationSettings")}>
           <p className="text-mute">{t("voiceAdmin.measureHint")}</p>
           <ul className="list-disc pl-5">
             <li>
@@ -674,70 +661,51 @@ export function VoiceAdvanced({
             </li>
           </ul>
           {accuracy.persons.length > 0 && (
-            <div
-              role="region"
-              tabIndex={0}
-              aria-label={t("voiceAdmin.perPerson")}
-              className="overflow-x-auto"
-            >
-              <table className="w-full min-w-[36rem] text-left">
-                <caption className="text-left font-medium">
-                  {t("voiceAdmin.perPerson")}
-                </caption>
-                <thead>
-                  <tr>
-                    {(
+            <>
+              <p className="font-medium">{t("voiceAdmin.perPerson")}</p>
+              <ItemList label={t("voiceAdmin.perPerson")}>
+                {accuracy.persons.map((row) => (
+                  <ItemRow
+                    key={row.person.id}
+                    name={row.person.display_name}
+                    meta={(
                       [
-                        "person",
-                        "references",
-                        "testsColumn",
-                        "predictions",
-                        "precisionColumn",
+                        ["references", row.reference_samples],
+                        ["testsColumn", row.test_samples],
+                        ["predictions", row.automatic_predictions],
+                        ["precisionColumn", pct(row.precision, none)],
                       ] as const
-                    ).map((k) => (
-                      <th className="p-2" scope="col" key={k}>
-                        {t(`voiceAdmin.${k}`)}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {accuracy.persons.map((row) => (
-                    <tr key={row.person.id} className="border-t border-line">
-                      <td className="p-2">{row.person.display_name}</td>
-                      <td className="p-2">{row.reference_samples}</td>
-                      <td className="p-2">{row.test_samples}</td>
-                      <td className="p-2">{row.automatic_predictions}</td>
-                      <td className="p-2">{pct(row.precision, none)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                    )
+                      .map(([key, value]) =>
+                        t("admin.fact", {
+                          label: t(`voiceAdmin.${key}`),
+                          value,
+                        }),
+                      )
+                      .join(" · ")}
+                  />
+                ))}
+              </ItemList>
+            </>
           )}
-          <form
-            onSubmit={saveCriteria}
-            className="flex max-w-xl flex-col gap-3"
-          >
-            <Field
+          <form onSubmit={saveCriteria} className="flex flex-col">
+            <NumberRow
               label={t("voiceAdmin.minPrecision")}
-              hint={t("voiceScreen.precisionHint")}
-              type="number"
+              help={t("voiceScreen.precisionHint")}
               min={0}
               max={1}
               step="any"
               value={precision ?? String(accuracy.precision_threshold)}
               onChange={(e) => setPrecision(e.target.value)}
             />
-            <Field
+            <NumberRow
               label={t("voiceAdmin.minConfirmations")}
-              hint={t("voiceScreen.confirmationsHint")}
-              type="number"
+              help={t("voiceScreen.confirmationsHint")}
               min={1}
               value={confirmations ?? String(accuracy.min_confirmations)}
               onChange={(e) => setConfirmations(e.target.value)}
             />
-            <div>
+            <div className="mt-3">
               <button disabled={busy} className={buttonClass()}>
                 {t("voiceAdmin.saveCriteria")}
               </button>
@@ -760,14 +728,13 @@ export function VoiceAdvanced({
                   {event.action === "enable"
                     ? t("voiceAdmin.enabledEvent")
                     : t("voiceAdmin.disabledEvent")}{" "}
-                  · {event.author} ·{" "}
-                  {new Date(event.created_at).toLocaleString()}
+                  · {event.author} · {formatDate(event.created_at)}
                   {event.forced && ` · ${t("voiceAdmin.forcedEvent")}`}
                 </li>
               ))}
             </ul>
           )}
-        </section>
+        </AdminSection>
 
         <div>
           <button
@@ -792,6 +759,6 @@ export function VoiceAdvanced({
       >
         <p>{t("voiceScreen.resetText")}</p>
       </ConfirmDialog>
-    </details>
+    </AdvancedSettings>
   );
 }

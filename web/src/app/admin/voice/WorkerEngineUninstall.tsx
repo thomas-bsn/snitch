@@ -3,6 +3,8 @@ import { api, errorCode } from "../../api/client";
 import { ErrorAlert } from "../../components/Alert";
 import { Modal } from "../../components/Modal";
 import { useI18n } from "../../i18n";
+import { buttonClass } from "../../components/buttons";
+import { StatusPill } from "../../components/StatusPill";
 import type { components } from "../../../api.gen";
 import type { EngineEntry, EngineWorker } from "./engineOrders";
 
@@ -67,26 +69,31 @@ export function WorkerEngineUninstall({
         <p role="status">{t("workerEngines.uninstall.checking")}</p>
       )}
       {preview && (
-        <div aria-live="polite">
+        <div aria-live="polite" className="flex flex-col gap-2">
           {preview.blockers.models.length > 0 && (
             <>
-              <h4>{t("workerEngines.uninstall.models")}</h4>
-              <ul className="engine-blockers">
+              <h4 className="font-semibold">
+                {t("workerEngines.uninstall.models")}
+              </h4>
+              <ul className="mt-1 flex flex-col gap-2">
                 {preview.blockers.models.map((m) => (
-                  <li key={m.model_id}>
-                    <strong>{m.label}</strong> ({m.kind})
-                    <span className="engine-badge run">
+                  <li
+                    key={m.model_id}
+                    className="flex flex-wrap items-center gap-2"
+                  >
+                    <span className="font-medium">{m.label}</span> ({m.kind})
+                    <StatusPill tone="warn">
                       {t(`workerEngines.uninstall.role.${m.role}`)}
-                    </span>
+                    </StatusPill>
                     {m.busy && (
-                      <span className="engine-badge run">
+                      <StatusPill tone="warn">
                         {t("workerEngines.uninstall.busy")}
-                      </span>
+                      </StatusPill>
                     )}
                     {m.in_transition && (
-                      <span className="engine-badge run">
+                      <StatusPill tone="warn">
                         {t("workerEngines.uninstall.transition")}
-                      </span>
+                      </StatusPill>
                     )}
                   </li>
                 ))}
@@ -94,11 +101,11 @@ export function WorkerEngineUninstall({
             </>
           )}
           {preview.blockers.open_order && (
-            <p className="engine-warn">
+            <p className="block text-sm text-warn-fg">
               {t("workerEngines.uninstall.openOrder")}
             </p>
           )}
-          <p className={preview.removable ? "engine-note" : "engine-warn"}>
+          <p className={preview.removable ? "text-mute" : "text-warn-fg"}>
             {t(
               preview.removable
                 ? "workerEngines.uninstall.removable"
@@ -107,13 +114,13 @@ export function WorkerEngineUninstall({
           </p>
         </div>
       )}
-      <div className="engine-bar">
-        <button type="button" className="voice-btn" onClick={onClose}>
+      <div className="flex flex-wrap items-end gap-3 border-t border-line pt-3">
+        <button type="button" className={buttonClass()} onClick={onClose}>
           {t("workerEngines.cancel")}
         </button>
         <button
           type="button"
-          className="voice-btn primary"
+          className={buttonClass("primary")}
           disabled={busy || !preview?.removable}
           onClick={() => void onConfirm(key)}
         >

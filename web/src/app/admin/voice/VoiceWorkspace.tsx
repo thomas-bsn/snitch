@@ -1,34 +1,32 @@
-import { useState } from "react";
-import {
-  History,
-  ChevronRight,
-  Cpu,
-  Fingerprint,
-  LibraryBig,
-  Server,
-  ShieldCheck,
-  Waves,
-} from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import type { components } from "../../../api.gen";
+import { StatusNotice } from "../../components/Alert";
+import { buttonClass } from "../../components/buttons";
+import { StatusPill } from "../../components/StatusPill";
 import { useI18n } from "../../i18n";
 import { isSuperAdministrator } from "../../roles";
 import { useSession } from "../../session";
-import { Modal } from "../../components/Modal";
-import { ModelsByWorker, type Row } from "./ModelsByWorker";
+import {
+  AdminPage,
+  AdminSection,
+  DiagnosticNotice,
+  Fact,
+  Facts,
+} from "../AdminPage";
 import { ApplyToWorkers } from "./ApplyToWorkers";
-import { OrderHistory, OrderHistoryContent } from "./OrderHistory";
-import { VoiceCatalogue, VoiceReferenceDetails } from "./VoiceCatalogue";
-import { VoiceModelAdd } from "./VoiceModelAdd";
-import { WorkerEngines } from "./WorkerEngines";
-import { VoiceHuggingFace } from "./VoiceHuggingFace";
-import { VoiceHeader } from "./VoiceHeader";
-import { VoiceAdvanced } from "./VoiceAdvanced";
-import { VoiceInventory } from "./VoiceInventory";
 import { FingerprintTransition } from "./FingerprintTransition";
-import type { Catalogue } from "./VoiceModelCards";
-import { KindIcon, modelKinds, installKinds } from "./VoiceModelUI";
-import "./voice-workspace.css";
+import { ModelsByWorker, type Row } from "./ModelsByWorker";
+import { OrderHistory } from "./OrderHistory";
+import { VoiceAdvanced } from "./VoiceAdvanced";
+import { VoiceAutomation } from "./VoiceAutomation";
+import { VoiceCatalogue, VoiceReferenceDetails } from "./VoiceCatalogue";
+import { VoiceHuggingFace } from "./VoiceHuggingFace";
+import { VoiceInventory } from "./VoiceInventory";
+import { VoiceModelAdd } from "./VoiceModelAdd";
+import { VoiceTabs } from "./VoiceTabs";
+import { installKinds, modelKinds, type Catalogue } from "./VoiceModelUI";
+import { WorkerEngines } from "./WorkerEngines";
 
 type Props = {
   catalogue: Catalogue;
@@ -39,8 +37,22 @@ type Props = {
   matching: components["schemas"]["VoiceMatchingSettings"];
   accuracy: components["schemas"]["VoiceAccuracy"];
   onChanged: () => void;
+  /** Shown under the title. */
+  notice?: ReactNode;
 };
-/** The selected B layout: Worker matrix, reference catalogue and order history share one workspace. */
+
+/** The parts of the screen, in the order of the tabs; the first one needs no address parameter. */
+const tabs = [
+  ["workers", "voiceWorkspace.workers"],
+  ["catalogue", "voiceWorkspace.catalogue"],
+  ["engines", "voiceWorkspace.engines"],
+  ["identification", "voiceWorkspace.settings"],
+  ["access", "voiceWorkspace.access"],
+  ["history", "voiceWorkspace.history"],
+] as const;
+type Tab = (typeof tabs)[number][0];
+
+/** What voice processing uses and what needs action, then one tab per thing to manage. */
 export function VoiceWorkspace({
   catalogue,
   workers,
@@ -50,257 +62,68 @@ export function VoiceWorkspace({
   matching,
   accuracy,
   onChanged,
+  notice,
 }: Props) {
   const { t } = useI18n();
   const { user } = useSession();
   const canEdit = user !== null && isSuperAdministrator(user);
   const [params, setParams] = useSearchParams();
-  const view = params.get("view");
   const tab =
-    view === "catalogue" || view === "history" || view === "engines"
-      ? view
-      : "workers";
+    tabs.find(([key]) => key === params.get("view"))?.[0] ?? "workers";
   const [selected, setSelected] = useState<string[]>([]);
   const [applying, setApplying] = useState<{ modelId?: string }>();
   const [details, setDetails] = useState<string>();
-  const [settings, setSettings] = useState<"identification" | "access">();
   const [transition, setTransition] = useState<string>();
   const [historyWorker, setHistoryWorker] = useState("");
-  const [history, setHistory] = useState<{ workerId?: string }>();
-  const [orderCount, setOrderCount] = useState<number>();
-  function changeTab(value: string) {
+  const [added, setAdded] = useState<string>();
+
+  function changeTab(value: Tab) {
+    setAdded(undefined);
     setParams((p) => {
       if (value === "workers") p.delete("view");
       else p.set("view", value);
       return p;
     });
   }
-  const openHistory = (id = "") => setHistory({ workerId: id });
+  function openHistory(workerId: string) {
+    setHistoryWorker(workerId);
+    changeTab("history");
+    // The button pressed goes away with its tab: the focus follows to the one opened.
+    document.getElementById("voice-tab-history")?.focus();
+  }
   const chosen = catalogue.models.find((m) => m.id === details);
+
   return (
-    <div className="voice-workspace">
-      <div className="voice-heading">
-        <div>
-          <h2>{t("voiceWorkspace.title")}</h2>
-          <p>{t("voiceWorkspace.lead")}</p>
-        </div>
-        <div className="voice-heading-actions">
-          <button
-            type="button"
-            className="voice-btn"
-            onClick={() => openHistory()}
-          >
-            <History size={16} aria-hidden />
-            {t("voiceWorkspace.history")}
-          </button>
-          <button
-            type="button"
-            className="voice-btn"
-            onClick={() => setApplying({})}
-          >
-            <Server size={16} aria-hidden />
-            {t("voiceModels.byWorker.applyMany")}
-          </button>
-          {canEdit && (
-            <VoiceModelAdd
-              onChanged={() => {
-                changeTab("catalogue");
-                onChanged();
-              }}
-            />
-          )}
-        </div>
-      </div>
-      <div className="voice-shortcuts">
-        <button
-          type="button"
-          className="voice-shortcut"
-          aria-haspopup="dialog"
-          onClick={() => setSettings("identification")}
-        >
-          <span className="voice-shortcut-icon">
-            <Fingerprint size={24} aria-hidden />
-          </span>
-          <span className="voice-shortcut-copy">
-            <strong id="voice-identification-title">
-              {t("voiceWorkspace.settings")}
-            </strong>
-            <span id="voice-identification-hint">
-              {t("voiceWorkspace.settingsHint")}
-            </span>
-            <span
-              className={`voice-shortcut-state ${accuracy.auto_enabled ? "enabled" : ""}`}
-            >
-              <span aria-hidden />
-              {t(
-                accuracy.auto_enabled
-                  ? "voiceAdmin.enabled"
-                  : "voiceAdmin.disabled",
-              )}
-            </span>
-          </span>
-          <ChevronRight
-            className="voice-shortcut-arrow"
-            size={18}
-            aria-hidden
+    <AdminPage
+      title={t("admin.screens.voice")}
+      lead={t("voiceWorkspace.lead")}
+      action={
+        canEdit && (
+          <VoiceModelAdd
+            onAdded={(model) => {
+              changeTab("catalogue");
+              setAdded(model);
+              onChanged();
+            }}
           />
-        </button>
-        <button
-          type="button"
-          className="voice-shortcut"
-          aria-haspopup="dialog"
-          onClick={() => setSettings("access")}
-        >
-          <span className="voice-shortcut-icon brand">
-            <img src="/brands/hugging-face.svg" width="32" height="32" alt="" />
-          </span>
-          <span className="voice-shortcut-copy">
-            <strong id="voice-access-title">
-              {t("voiceWorkspace.access")}
-            </strong>
-            <span id="voice-access-hint">{t("voiceWorkspace.accessHint")}</span>
-            <span className="voice-shortcut-action">
-              {t("voiceWorkspace.manageToken")}
-            </span>
-          </span>
-          <ChevronRight
-            className="voice-shortcut-arrow"
-            size={18}
-            aria-hidden
-          />
-        </button>
-      </div>
-      <div
-        className="voice-tabs"
-        role="tablist"
-        aria-label={t("voiceAdmin.title")}
-        onKeyDown={(e) => {
-          const keys = ["workers", "catalogue", "history", "engines"];
-          const index = keys.indexOf(tab);
-          const next =
-            e.key === "ArrowRight"
-              ? (index + 1) % keys.length
-              : e.key === "ArrowLeft"
-                ? (index + keys.length - 1) % keys.length
-                : e.key === "Home"
-                  ? 0
-                  : e.key === "End"
-                    ? keys.length - 1
-                    : -1;
-          if (next < 0) return;
-          e.preventDefault();
-          changeTab(keys[next]);
-          document.getElementById(`voice-tab-${keys[next]}`)?.focus();
-        }}
-      >
-        {(["workers", "catalogue", "history", "engines"] as const).map(
-          (key) => (
-            <button
-              type="button"
-              key={key}
-              id={`voice-tab-${key}`}
-              role="tab"
-              aria-selected={tab === key}
-              aria-controls={`voice-panel-${key}`}
-              tabIndex={tab === key ? 0 : -1}
-              onClick={() => changeTab(key)}
-            >
-              {key === "workers" ? (
-                <Server size={16} aria-hidden />
-              ) : key === "catalogue" ? (
-                <LibraryBig size={16} aria-hidden />
-              ) : key === "engines" ? (
-                <Cpu size={16} aria-hidden />
-              ) : (
-                <History size={16} aria-hidden />
-              )}
-              {t(`voiceWorkspace.${key}`)}
-              {key !== "engines" && (
-                <span>
-                  {key === "workers"
-                    ? workers.length
-                    : key === "catalogue"
-                      ? catalogue.models.length
-                      : (orderCount ?? "—")}
-                </span>
-              )}
-            </button>
-          ),
-        )}
-      </div>
-      <div className="voice-production">
-        <span>
-          <ShieldCheck size={16} aria-hidden />
-          {t("voiceWorkspace.production")}
-        </span>
-        {modelKinds.map((kind) => (
-          <div key={kind}>
-            <span>
-              <KindIcon kind={kind} />
-              {t(`voiceModels.byWorker.type.${kind}`)}
-            </span>
-            <strong>
-              {catalogue.models.find((m) => m.kind === kind && m.active)
-                ?.label ||
-                catalogue.models.find((m) => m.kind === kind && m.active)
-                  ?.repo ||
-                (kind === "separation"
-                  ? t("voiceWorkspace.separationNoProduction")
-                  : kind === "vad"
-                    ? t("voiceWorkspace.unavailable")
-                    : overview.active_models[kind])}
-            </strong>
-          </div>
-        ))}
-      </div>
-      <section
-        role="tabpanel"
-        id={`voice-panel-${tab}`}
-        aria-labelledby={`voice-tab-${tab}`}
-        tabIndex={0}
-      >
-        {tab === "workers" ? (
-          <>
-            <div className="voice-toolbar">
-              <p>
-                {selected.length
-                  ? t("voiceWorkspace.selected", { count: selected.length })
-                  : t("voiceWorkspace.desiredHint")}
-              </p>
-            </div>
-            <ModelsByWorker
-              catalogue={catalogue}
-              workers={workers}
-              selected={selected}
-              onSelected={setSelected}
-              onChanged={onChanged}
-              onHistory={openHistory}
-              onInspect={setDetails}
-              onTransition={setTransition}
-            />
-            <div className="voice-notice">
-              <Waves size={18} aria-hidden />
-              {t("voiceWorkspace.separationHint")}
-            </div>
-          </>
-        ) : tab === "catalogue" ? (
-          <VoiceCatalogue
-            catalogue={catalogue}
-            onInspect={setDetails}
-            onDeploy={(modelId) => setApplying({ modelId })}
-          />
-        ) : tab === "engines" ? (
-          <WorkerEngines />
-        ) : null}
-        <div hidden={tab !== "history"}>
-          <OrderHistoryContent
-            workers={workers}
-            workerId={historyWorker}
-            onWorkerChange={setHistoryWorker}
-            onCount={setOrderCount}
-          />
-        </div>
-      </section>
+        )
+      }
+    >
+      {notice}
+      {added && (
+        <StatusNotice>
+          {t("voiceModels.add.added", { model: added })}
+        </StatusNotice>
+      )}
+      <VoiceDiagnosis
+        workers={workers}
+        overview={overview}
+        suspended={
+          accuracy.auto_enabled &&
+          !!accuracy.calibration.group &&
+          !accuracy.calibration.thresholds
+        }
+      />
       <FingerprintTransition
         catalogue={catalogue}
         target={transition}
@@ -308,21 +131,89 @@ export function VoiceWorkspace({
         onChanged={onChanged}
         onPrepare={(modelId) => setApplying({ modelId })}
       />
-      <div className="voice-footer">
-        <span>
-          <ShieldCheck size={16} aria-hidden />
-          {t("voiceWorkspace.productionNote")}
-        </span>
+      <Production
+        catalogue={catalogue}
+        overview={overview}
+        automatic={accuracy.auto_enabled}
+      />
+      <VoiceTabs
+        id="voice-tab"
+        label={t("admin.screens.voice")}
+        tabs={tabs.map(([key, label]) => ({ key, label: t(label) }))}
+        current={tab}
+        onChange={changeTab}
+      />
+      <div
+        role="tabpanel"
+        id="voice-tab-panel"
+        aria-labelledby={`voice-tab-${tab}`}
+        tabIndex={0}
+        // The strip of tabs already draws the line of the first section.
+        className="flex flex-col gap-5 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0"
+      >
+        {tab === "workers" && (
+          <>
+            <AdminSection
+              title={t("voiceModels.byWorker.title")}
+              action={
+                <button
+                  type="button"
+                  className={buttonClass()}
+                  onClick={() => setApplying({})}
+                >
+                  {t("voiceModels.byWorker.applyMany")}
+                </button>
+              }
+            >
+              <p className="text-mute">
+                {selected.length
+                  ? t("voiceWorkspace.selected", { count: selected.length })
+                  : t("voiceWorkspace.desiredHint")}
+              </p>
+              <ModelsByWorker
+                catalogue={catalogue}
+                workers={workers}
+                selected={selected}
+                onSelected={setSelected}
+                onChanged={onChanged}
+                onHistory={openHistory}
+                onInspect={setDetails}
+                onTransition={setTransition}
+              />
+              <p className="text-mute">{t("voiceWorkspace.separationHint")}</p>
+            </AdminSection>
+            <VoiceInventory overview={overview} />
+          </>
+        )}
+        {tab === "catalogue" && (
+          <VoiceCatalogue
+            catalogue={catalogue}
+            onInspect={setDetails}
+            onDeploy={(modelId) => setApplying({ modelId })}
+          />
+        )}
+        {tab === "engines" && <WorkerEngines />}
+        {tab === "identification" && (
+          <>
+            <VoiceAutomation accuracy={accuracy} onChanged={onChanged} />
+            <VoiceAdvanced
+              eligibility={eligibility}
+              scoreMode={scoreMode}
+              matching={matching}
+              accuracy={accuracy}
+              onChanged={onChanged}
+            />
+          </>
+        )}
+        {tab === "access" && <VoiceHuggingFace />}
+        {tab === "history" && (
+          <OrderHistory
+            workers={workers}
+            workerId={historyWorker}
+            onWorkerChange={setHistoryWorker}
+          />
+        )}
       </div>
-      {history && (
-        <OrderHistory
-          key={history.workerId ?? "all"}
-          open
-          workers={workers}
-          initialWorkerId={history.workerId}
-          onClose={() => setHistory(undefined)}
-        />
-      )}
       {applying && (
         <ApplyToWorkers
           open
@@ -355,40 +246,94 @@ export function VoiceWorkspace({
           }}
         />
       )}
-      <Modal
-        open={settings !== undefined}
-        onOpenChange={(open) => !open && setSettings(undefined)}
-        title={t(
-          settings === "access"
-            ? "voiceWorkspace.access"
-            : "voiceWorkspace.settings",
-        )}
-        closeLabel={t("voiceModels.byWorker.close")}
-        variant="side"
-      >
-        {settings === "access" ? (
-          <>
-            <VoiceHuggingFace />
-          </>
-        ) : settings === "identification" ? (
-          <>
-            <VoiceHeader
-              overview={overview}
-              accuracy={accuracy}
-              catalogue={catalogue}
-              onChanged={onChanged}
-            />
-            <VoiceAdvanced
-              eligibility={eligibility}
-              scoreMode={scoreMode}
-              matching={matching}
-              accuracy={accuracy}
-              onChanged={onChanged}
-            />
-            <VoiceInventory overview={overview} />
-          </>
-        ) : null}
-      </Modal>
-    </div>
+    </AdminPage>
+  );
+}
+
+/** What stops or delays voice jobs, each with where to act; the cause is on the row of the Worker. */
+function VoiceDiagnosis({
+  workers,
+  overview,
+  suspended,
+}: {
+  workers: Row[];
+  overview: Props["overview"];
+  /** Automatic attribution is on, but no thresholds let it act. */
+  suspended: boolean;
+}) {
+  const { t } = useI18n();
+  const cells = workers.flatMap((worker) =>
+    worker.models.map((cell) => ({ worker: worker.name, cell })),
+  );
+  const failed = cells.filter(({ cell }) => cell.state === "failed");
+  const blocked = cells.filter(({ cell }) => cell.blocked);
+  const offline = overview.workers.filter((w) => !w.connected).length;
+  const lines = [
+    ...failed.map(({ worker, cell }) =>
+      t("voiceScreen.failedOn", { worker, model: cell.label || cell.repo }),
+    ),
+    ...blocked.map(({ worker, cell }) =>
+      t("voiceScreen.blockedOn", { worker, model: cell.label || cell.repo }),
+    ),
+  ];
+  if (overview.workers_total === 0) lines.push(t("voiceScreen.noWorker"));
+  else {
+    if (overview.workers_voice_ready === 0)
+      lines.push(t("voiceScreen.noneReady"));
+    if (offline > 0) lines.push(t("voiceScreen.offline", { count: offline }));
+  }
+  if (overview.pending_voice_jobs > 0)
+    lines.push(
+      t("voiceScreen.pending", { count: overview.pending_voice_jobs }),
+    );
+  if (suspended) lines.push(t("voiceScreen.autoSuspended"));
+  if (lines.length === 0) return null;
+  return (
+    <DiagnosticNotice tone={failed.length > 0 ? "bad" : "warn"}>
+      {lines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+    </DiagnosticNotice>
+  );
+}
+
+/** What voice processing uses today. */
+function Production({
+  catalogue,
+  overview,
+  automatic,
+}: {
+  catalogue: Catalogue;
+  overview: Props["overview"];
+  automatic: boolean;
+}) {
+  const { t } = useI18n();
+  return (
+    <AdminSection title={t("voiceWorkspace.production")}>
+      <Facts>
+        {modelKinds.map((kind) => {
+          const model = catalogue.models.find(
+            (m) => m.kind === kind && m.active,
+          );
+          return (
+            <Fact key={kind} label={t(`voiceModels.byWorker.type.${kind}`)}>
+              {model?.label ||
+                model?.repo ||
+                (kind === "diarization" || kind === "fingerprint"
+                  ? overview.active_models[kind]
+                  : t("voiceWorkspace.separationNoProduction"))}
+            </Fact>
+          );
+        })}
+        <Fact label={t("voiceInventory.ready")}>
+          {overview.workers_voice_ready}/{overview.workers_total}
+        </Fact>
+        <Fact label={t("voiceAdmin.automation")}>
+          <StatusPill tone={automatic ? "ok" : "idle"}>
+            {t(automatic ? "voiceAdmin.enabled" : "voiceAdmin.disabled")}
+          </StatusPill>
+        </Fact>
+      </Facts>
+    </AdminSection>
   );
 }

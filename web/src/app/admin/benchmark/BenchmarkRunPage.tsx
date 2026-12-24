@@ -1,15 +1,29 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useNavigate } from "react-router";
 import { FlaskConical } from "lucide-react";
 import { api, errorCode, mutation } from "../../api/client";
 import { useLoaded } from "../../api/loaded";
-import { ErrorAlert, StatusNotice } from "../../components/Alert";
+import { ErrorAlert } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { useDocumentTitle } from "../../components/useDocumentTitle";
+import { StatusPill } from "../../components/StatusPill";
 import { useI18n } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { useSession } from "../../session";
+import {
+  AdminPage,
+  AdminSection,
+  DiagnosticNotice,
+  EmptyState,
+  controlClass,
+} from "../AdminPage";
 import {
   EXECUTABLE_STAGES,
   STAGES,
@@ -34,7 +48,6 @@ import {
 import { CorpusBuilder } from "./CorpusBuilder";
 import { minutes } from "./format";
 
-const card = "flex flex-col gap-3 rounded-xl border border-line bg-surface p-4";
 const MAX_MODELS = 4;
 
 /** Prepare and start a benchmark: a corpus, a stage, the models to compare. Reserved to administrators. */
@@ -42,7 +55,6 @@ export function BenchmarkRunPage() {
   const { t, error } = useI18n();
   const { session } = useSession();
   const navigate = useNavigate();
-  useDocumentTitle(t("admin.screens.benchmark"));
   const datasets = useLoaded(loadDatasets);
   const [stage, setStage] = useState<Stage>("fingerprint");
   // The end-to-end stage composes diarization models with transcription models.
@@ -270,7 +282,10 @@ export function BenchmarkRunPage() {
         : undefined;
 
   return (
-    <div className="flex flex-col gap-4">
+    <AdminPage
+      title={t("admin.screens.benchmark")}
+      lead={t("benchmark.run.lead")}
+    >
       {failed && (
         <div className="flex flex-col items-start gap-2">
           <ErrorAlert>
@@ -289,15 +304,11 @@ export function BenchmarkRunPage() {
         </div>
       )}
       {active && (
-        <section
-          aria-labelledby="running-title"
-          className={`${card} border-accent`}
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 id="running-title" className="text-base font-semibold">
-              {t("benchmark.run.runningTitle", { corpus: active.dataset_name })}
-            </h2>
-            <span className="flex-1" />
+        <AdminSection
+          title={t("benchmark.run.runningTitle", {
+            corpus: active.dataset_name,
+          })}
+          action={
             <button
               type="button"
               className={buttonClass("danger")}
@@ -306,7 +317,8 @@ export function BenchmarkRunPage() {
             >
               {t("benchmark.run.cancel")}
             </button>
-          </div>
+          }
+        >
           <p>
             <strong>
               {t("benchmark.run.progress", {
@@ -331,18 +343,18 @@ export function BenchmarkRunPage() {
             />
           </div>
           {active.progress.failed > 0 && (
-            <StatusNotice>
-              {t("benchmark.run.failedTasks", {
-                count: active.progress.failed,
-              })}
-            </StatusNotice>
+            <DiagnosticNotice tone="warn">
+              <p>
+                {t("benchmark.run.failedTasks", {
+                  count: active.progress.failed,
+                })}
+              </p>
+            </DiagnosticNotice>
           )}
           {active.progress.errors.length > 0 && (
             <div>
-              <h3 className="text-sm font-semibold">
-                {t("benchmark.run.taskErrors")}
-              </h3>
-              <ul className="m-0 list-none p-0 text-sm text-mute">
+              <h4 className="font-medium">{t("benchmark.run.taskErrors")}</h4>
+              <ul className="list-none text-mute">
                 {active.progress.errors.map((e) => (
                   <li key={`${e.job_id}-${e.model_id}`}>
                     #{e.job_id} · {e.model_id} · {e.error}
@@ -351,16 +363,13 @@ export function BenchmarkRunPage() {
               </ul>
             </div>
           )}
-          <p className="text-sm text-mute">{t("benchmark.run.workersWork")}</p>
-        </section>
+          <p className="text-mute">{t("benchmark.run.workersWork")}</p>
+        </AdminSection>
       )}
 
-      <section aria-labelledby="corpus-title" className={card}>
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 id="corpus-title" className="text-base font-semibold">
-            {t("benchmark.run.corpusTitle")}
-          </h2>
-          <span className="flex-1" />
+      <AdminSection
+        title={t("benchmark.run.corpusTitle")}
+        action={
           <button
             type="button"
             className={buttonClass()}
@@ -368,71 +377,60 @@ export function BenchmarkRunPage() {
           >
             {t("benchmark.run.createCorpus")}
           </button>
-        </div>
-        <p className="text-sm text-mute">{t("benchmark.run.corpusLead")}</p>
+        }
+      >
+        <p className="text-mute">{t("benchmark.run.corpusLead")}</p>
         {datasets.state.status === "loading" && (
           <p role="status">{t("benchmark.run.loading")}</p>
         )}
         {datasets.state.status === "ready" && list.length === 0 && (
-          <p className="rounded-lg bg-side px-3 py-6 text-center text-mute">
-            {t("benchmark.run.corpusNone")}
-          </p>
+          <EmptyState>{t("benchmark.run.corpusNone")}</EmptyState>
         )}
         {list.length > 0 && (
-          <div
-            role="radiogroup"
-            aria-label={t("benchmark.run.corpusLabel")}
-            className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
-          >
+          <div role="radiogroup" aria-label={t("benchmark.run.corpusLabel")}>
             {list.map((d) => (
-              <label
+              <Choice
                 key={d.id}
-                className="relative flex cursor-pointer flex-col gap-1 rounded-xl border border-line-strong p-3 has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent"
+                type="radio"
+                name="corpus"
+                checked={dataset?.id === d.id}
+                onChange={() => setDatasetId(d.id)}
+                title={d.name}
               >
-                <input
-                  type="radio"
-                  name="corpus"
-                  checked={dataset?.id === d.id}
-                  onChange={() => setDatasetId(d.id)}
-                  className="absolute top-3 right-3 size-4"
-                />
-                <strong className="pr-6">{d.name}</strong>
-                <span className="text-sm text-mute">
+                <span className="block">
                   {t("benchmark.run.corpusClips", {
                     test: d.test_clips,
                     reference: d.reference_clips,
-                  })}
-                </span>
-                <span className="text-sm text-mute">
+                  })}{" "}
+                  ·{" "}
                   {t("benchmark.run.corpusPersons", {
                     persons: d.persons,
                     minutes: minutes(d.duration_seconds),
                   })}
                 </span>
-                {d.reference_sources.map((source) => (
-                  <span key={source} className="text-sm text-mute">
-                    {source === "import"
-                      ? t("benchmark.run.corpusSourcesImport")
-                      : t("benchmark.run.corpusSourcesProduction")}
-                  </span>
-                ))}
-                {d.verified_clips > 0 && (
-                  <span className="text-sm text-mute">
-                    {t("benchmark.run.corpusCertified", {
-                      count: d.verified_clips,
-                    })}
-                  </span>
-                )}
-              </label>
+                <span className="block">
+                  {[
+                    ...d.reference_sources.map((source) =>
+                      source === "import"
+                        ? t("benchmark.run.corpusSourcesImport")
+                        : t("benchmark.run.corpusSourcesProduction"),
+                    ),
+                    ...(d.verified_clips > 0
+                      ? [
+                          t("benchmark.run.corpusCertified", {
+                            count: d.verified_clips,
+                          }),
+                        ]
+                      : []),
+                  ].join(" · ")}
+                </span>
+              </Choice>
             ))}
           </div>
         )}
-      </section>
+      </AdminSection>
 
-      <section aria-labelledby="stage-title" className={card}>
-        <h2 id="stage-title" className="text-base font-semibold">
-          {t("benchmark.run.stageTitle")}
-        </h2>
+      <AdminSection title={t("benchmark.run.stageTitle")}>
         <div
           role="group"
           aria-label={t("benchmark.run.stageLabel")}
@@ -447,7 +445,7 @@ export function BenchmarkRunPage() {
                 aria-pressed={stage === s}
                 disabled={state !== "ok"}
                 onClick={() => setStage(s)}
-                className={`flex min-h-11 flex-col items-start rounded-lg border px-3 py-1.5 text-left text-sm md:min-h-9 disabled:opacity-60 ${
+                className={`flex min-h-11 flex-col items-start justify-center rounded-lg border px-3 py-1.5 text-left md:min-h-9 disabled:opacity-60 ${
                   stage === s
                     ? "border-accent bg-accent-soft text-accent-ink"
                     : "border-line-strong bg-surface"
@@ -470,10 +468,10 @@ export function BenchmarkRunPage() {
             );
           })}
         </div>
-        <p className="text-sm text-mute">
+        <p className="text-mute">
           {t(`benchmark.run.stageHints.${stage}` as MessageKey)}
         </p>
-        <p className="text-sm text-mute">
+        <p className="text-mute">
           {isE2e
             ? t("benchmark.run.chainsLead")
             : t("benchmark.run.modelsLead")}
@@ -494,61 +492,49 @@ export function BenchmarkRunPage() {
         {models.state.status === "ready" &&
           !isE2e &&
           modelList.length === 0 && (
-            <p className="rounded-lg bg-side px-3 py-6 text-center text-mute">
-              {t("benchmark.run.modelsEmpty")}
-            </p>
+            <EmptyState>{t("benchmark.run.modelsEmpty")}</EmptyState>
           )}
         {!isE2e && modelList.length > 0 && (
-          <div
-            role="group"
-            aria-label={t("benchmark.run.modelsLabel")}
-            className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
-          >
+          <div role="group" aria-label={t("benchmark.run.modelsLabel")}>
             {modelList.map((m) => {
               const nowhere = m.ready_workers === 0;
               return (
-                <label
+                <Choice
                   key={m.id}
-                  className={`relative flex flex-col gap-1 rounded-xl border p-3 has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${
-                    nowhere
-                      ? "cursor-not-allowed border-line bg-side opacity-70"
-                      : "cursor-pointer border-line-strong"
-                  }`}
+                  type="checkbox"
+                  checked={picked.has(m.id)}
+                  disabled={nowhere}
+                  onChange={() => toggle(m.id)}
+                  title={m.label}
+                  status={
+                    m.active && (
+                      <StatusPill tone="ok">
+                        {t("benchmark.run.modelActive")}
+                      </StatusPill>
+                    )
+                  }
                 >
-                  <input
-                    type="checkbox"
-                    checked={picked.has(m.id)}
-                    disabled={nowhere}
-                    onChange={() => toggle(m.id)}
-                    className="absolute top-3 right-3 size-4"
-                  />
-                  <strong className="pr-6">{m.label}</strong>
                   {modelStage !== "transcription" && (
-                    <span className="text-sm text-mute">
+                    <span className="block">
                       {m.engine} · {m.revision.slice(0, 7)}
                     </span>
                   )}
-                  <span className="text-sm text-mute">
+                  <span className="block">
                     {m.ready_workers < 0
                       ? t("benchmark.run.modelUnchecked")
                       : nowhere
                         ? t("benchmark.run.modelNowhere")
-                        : modelStage === "transcription"
-                          ? t("benchmark.run.modelServiceReady", {
+                        : t(
+                            modelStage === "transcription"
+                              ? "benchmark.run.modelServiceReady"
+                              : "benchmark.run.modelReady",
+                            {
                               ready: m.ready_workers,
                               total: m.total_workers,
-                            })
-                          : t("benchmark.run.modelReady", {
-                              ready: m.ready_workers,
-                              total: m.total_workers,
-                            })}
-                    {m.active && (
-                      <span className="ml-2 rounded-full bg-ok-bg px-2 py-0.5 text-xs font-medium text-ok-fg">
-                        {t("benchmark.run.modelActive")}
-                      </span>
-                    )}
+                            },
+                          )}
                   </span>
-                </label>
+                </Choice>
               );
             })}
           </div>
@@ -562,9 +548,7 @@ export function BenchmarkRunPage() {
             }}
           >
             <label className="flex flex-col gap-1">
-              <span className="text-sm font-medium">
-                {t("benchmark.run.addModel")}
-              </span>
+              <span className="font-medium">{t("benchmark.run.addModel")}</span>
               <span className="text-xs text-mute">
                 {t("benchmark.run.addModelHelp")}
               </span>
@@ -574,7 +558,7 @@ export function BenchmarkRunPage() {
                   maxLength={64}
                   onChange={(event) => setNameDraft(event.target.value)}
                   placeholder="Systran/faster-whisper-large-v3"
-                  className="h-11 min-w-0 flex-1 rounded-lg border border-line-strong bg-surface px-3 md:h-9"
+                  className={`${controlClass} flex-1 basis-52`}
                 />
                 <button
                   type="submit"
@@ -587,13 +571,10 @@ export function BenchmarkRunPage() {
             </label>
           </form>
         )}
-      </section>
+      </AdminSection>
 
-      <section aria-labelledby="launch-title" className={card}>
-        <h2 id="launch-title" className="text-base font-semibold">
-          {t("benchmark.run.launchTitle")}
-        </h2>
-        <p className="text-sm">
+      <AdminSection title={t("benchmark.run.launchTitle")}>
+        <p>
           {dataset && (
             <>
               <strong>{dataset.name}</strong> ·{" "}
@@ -610,7 +591,7 @@ export function BenchmarkRunPage() {
             </>
           )}
         </p>
-        <p className="text-sm text-mute">{t("benchmark.run.noProduction")}</p>
+        <p className="text-mute">{t("benchmark.run.noProduction")}</p>
         {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
         <div className="flex flex-wrap items-center gap-3">
           <button
@@ -622,11 +603,9 @@ export function BenchmarkRunPage() {
             <FlaskConical className="size-4" aria-hidden="true" />
             {busy ? t("benchmark.run.launching") : t("benchmark.run.launch")}
           </button>
-          {startReason && (
-            <span className="text-sm text-mute">{startReason}</span>
-          )}
+          {startReason && <span className="text-mute">{startReason}</span>}
         </div>
-      </section>
+      </AdminSection>
 
       <CorpusBuilder
         key={building ? "open" : "closed"}
@@ -652,6 +631,44 @@ export function BenchmarkRunPage() {
       >
         <p>{t("benchmark.run.cancelBody")}</p>
       </ConfirmDialog>
-    </div>
+    </AdminPage>
+  );
+}
+
+/** One corpus or model to pick: the whole row is the target of its box. */
+function Choice({
+  title,
+  status,
+  children,
+  ...input
+}: {
+  title: string;
+  status?: ReactNode;
+  children: ReactNode;
+  type: "radio" | "checkbox";
+  name?: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: () => void;
+}) {
+  return (
+    <label
+      className={`flex items-start gap-3 rounded-lg border-b border-line px-2 py-3 last:border-0 has-[:checked]:bg-accent-soft ${
+        input.disabled ? "cursor-not-allowed" : "cursor-pointer hover:bg-side"
+      }`}
+    >
+      <input {...input} className="mt-0.5 size-4 shrink-0" />
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
+        <span className="min-w-0 flex-1 basis-52">
+          <span
+            className={`font-medium break-words ${input.disabled ? "text-mute" : ""}`}
+          >
+            {title}
+          </span>
+          <span className="block text-mute break-words">{children}</span>
+        </span>
+        {status}
+      </span>
+    </label>
   );
 }

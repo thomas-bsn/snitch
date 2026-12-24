@@ -12,7 +12,7 @@ export function QueueControls({
   summary,
   onChanged,
 }: {
-  summary: Queue["summary"];
+  summary: Pick<Queue["summary"], "paused" | "max_concurrency">;
   onChanged: () => Promise<void>;
 }) {
   const { t, error } = useI18n();

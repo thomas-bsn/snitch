@@ -59,7 +59,7 @@ function MasterKey() {
     <AdminSection
       title={t("members.masterKey")}
       action={
-        <StatusPill tone="bad" icon={KeyRound}>
+        <StatusPill tone="idle" icon={KeyRound}>
           {t("members.secret")}
         </StatusPill>
       }

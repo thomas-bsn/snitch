@@ -3,35 +3,38 @@
 La variante B a été choisie par l’utilisateur parmi les huit propositions basées
 sur `main` à `91bced1` (ticket #265, specs #303 et #312). Cette implémentation
 reprend sa composition dans la véritable interface, avec les API existantes et
-sans les commandes de laboratoire des prototypes.
+sans les commandes de laboratoire des prototypes. La refonte de l’administration
+(#281, [gabarit](specs/refonte-admin.md)) en garde les fonctions et remplace la
+matrice par une liste, un bloc par Worker et une ligne par type.
 
 ## Parcours
 
-- **Workers** : matrice avec sélection des machines, connexion, diarisation,
+- **Workers** : un bloc par Worker avec sélection des machines, connexion, diarisation,
   empreinte et séparation. Les modèles prêts distinguent production et réserve.
   Révision, volume, progression, causes d’échec et retrait différé sont visibles.
   Installation, remplacement, nouvel essai, annulation et désinstallation restent
   des actions explicites ; rien ne se télécharge à l’ouverture de la page.
-- **Catalogue** : cartes de références, recherche et filtre par type, détail et
+- **Catalogue** : liste de références, recherche et filtre par type, détail et
   plan de déploiement. Le Super-administrateur peut ajouter une référence après
   inspection Hugging Face ou modifier nom, licence, taille, VRAM et disponibilité.
   Dépôt, révision, type et moteur restent issus de l’inspection. Les références
   incompatibles et désactivées ne peuvent pas être déployées.
 - **Historique** : ordres de tous les Workers, ou d’une machine choisie, avec
-  auteur, date, référence, révision et résultat. Les boutons de la page et de la
-  matrice ouvrent aussi cet historique en panneau latéral.
-- **Production** : un bandeau commun affiche les modèles actifs. Les réglages
-  d’identification, les seuils, les mesures et l’accès HF s’ouvrent depuis deux
-  cartes visibles sous le titre, avec l’état réel de l’attribution automatique. Les fonctions précédentes restent accessibles.
+  auteur, date, référence, révision et résultat. Le bouton d’un Worker ouvre cet
+  onglet, déjà filtré sur lui.
+- **Engines**, **Identification et seuils**, **Accès Hugging Face** : les autres
+  onglets. Les seuils et les mesures sont dans les réglages avancés.
+- **Production** : au-dessus des onglets, les modèles actifs, les Workers prêts et
+  l’état réel de l’attribution automatique, sous ce qui demande une action.
 
 Les onglets ont une adresse partageable (`?view=catalogue`, `?view=history`) et
-se parcourent avec les flèches, Début et Fin. La matrice défile horizontalement
-sur téléphone sans élargir le document. Les libellés sont traduits en français
+se parcourent avec les flèches, Début et Fin. Sur téléphone, seule la
+bande d’onglets défile horizontalement. Les libellés sont traduits en français
 et en anglais ; les couleurs viennent des jetons Atelier clairs et sombres.
 
 ## Ordres et transition d’empreinte
 
-Le plan reprend les Workers sélectionnés et, depuis une carte, le modèle choisi.
+Le plan reprend les Workers sélectionnés et, depuis le catalogue, le modèle choisi.
 Il exclut les machines déjà prêtes pour cette cible et celles qui ont une
 opération incompatible en cours. Un remplacement annonce l’ancien modèle qui
 reste en service. Un aperçu affiche un ordre par Worker ; une confirmation
@@ -42,7 +45,7 @@ Le changement d’empreinte appelle les API de l’ADR 0044 : aperçu d’impact
 confirmation du nombre de références, préparation explicite des Workers,
 progression, reprise et annulation avant bascule. Le serveur conserve la décision
 de recalculer et de basculer ; aucun état de traitement n’est simulé par le front.
-La séparation s’installe comme les autres types (ADR 0066) : sa case offre
+La séparation s’installe comme les autres types (ADR 0066) : sa ligne offre
 l’installation, les états, la cause d’échec et le nouvel essai, sans remplacement
 sur place. Le catalogue affiche les limites du modèle (voix séparées, fréquence).
 Un modèle prêt reste en réserve : aucun travail de la bibliothèque ne sépare.

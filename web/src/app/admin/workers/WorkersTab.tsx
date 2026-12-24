@@ -28,7 +28,8 @@ import {
 export function WorkersTab() {
   const { id } = useParams();
   if (id === "new") return <CreateWorker />;
-  if (id) return <WorkerDetailPage id={id} />;
+  // Another Worker starts afresh: nothing of the one before stays, its single-use command least of all.
+  if (id) return <WorkerDetailPage key={id} id={id} />;
   return <WorkersList />;
 }
 

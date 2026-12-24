@@ -6,6 +6,7 @@ import { buttonClass } from "../../components/buttons";
 import { Disclosure } from "../../components/Disclosure";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session";
+import { SettingRow, ToggleRow, controlClass } from "../AdminPage";
 import { CommandLine } from "../workers/OfflineDiagnostics";
 
 export type ServerTest = components["schemas"]["TranscriptionServerTest"];
@@ -96,7 +97,7 @@ export function ServerTestPanel({
               </li>
             )}
             {result.sample === "ok" && (
-              <li className="text-success">
+              <li className="text-ok-fg">
                 {t("transServer.sampleOk", { ms: result.sample_latency_ms })}
               </li>
             )}
@@ -146,37 +147,33 @@ export function ApiKeyField({
   onRemoveChange?: (remove: boolean) => void;
 }) {
   const { t } = useI18n();
-  const id = useId();
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="font-medium">
-        {t("transServer.key")}
-      </label>
-      <input
-        id={id}
-        type="password"
-        autoComplete="off"
-        maxLength={500}
-        value={value}
-        disabled={remove}
-        aria-describedby={`${id}-hint`}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-11 rounded-lg border border-line-strong bg-surface px-3 text-ink md:h-10"
-      />
-      <p id={`${id}-hint`} className="text-xs text-mute">
-        {saved ? t("transServer.keyKept") : t("transServer.keyHint")}
-      </p>
-      {saved && (
-        <label className="flex min-h-11 items-center gap-2 text-sm">
+    <>
+      <SettingRow
+        label={t("transServer.key")}
+        help={saved ? t("transServer.keyKept") : t("transServer.keyHint")}
+      >
+        {(field) => (
           <input
-            type="checkbox"
-            checked={remove}
-            onChange={(event) => onRemoveChange?.(event.target.checked)}
+            {...field}
+            type="password"
+            autoComplete="off"
+            maxLength={500}
+            value={value}
+            disabled={remove}
+            onChange={(event) => onChange(event.target.value)}
+            className={controlClass}
           />
-          {t("transServer.keyRemove")}
-        </label>
+        )}
+      </SettingRow>
+      {saved && (
+        <ToggleRow
+          label={t("transServer.keyRemove")}
+          checked={remove ?? false}
+          onChange={(checked) => onRemoveChange?.(checked)}
+        />
       )}
-    </div>
+    </>
   );
 }
 

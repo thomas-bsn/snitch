@@ -227,40 +227,39 @@ export function NotificationWebhookTab() {
                       {t("notificationWebhook.save")}
                     </button>
                     {hook.configured && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          className={buttonClass()}
-                          onClick={() =>
-                            void run(
-                              () =>
-                                api.POST(
-                                  "/api/admin/notification-webhook/test",
-                                  {
-                                    params: { header },
-                                  },
-                                ),
-                              t("notificationWebhook.testOk"),
-                            )
-                          }
-                        >
-                          {t("notificationWebhook.test")}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          className={buttonClass("danger")}
-                          onClick={() => setConfirm(true)}
-                        >
-                          {t("notificationWebhook.remove")}
-                        </button>
-                      </>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className={buttonClass()}
+                        onClick={() =>
+                          void run(
+                            () =>
+                              api.POST("/api/admin/notification-webhook/test", {
+                                params: { header },
+                              }),
+                            t("notificationWebhook.testOk"),
+                          )
+                        }
+                      >
+                        {t("notificationWebhook.test")}
+                      </button>
                     )}
                   </div>
                 </form>
               ) : (
                 <p>{t("notificationWebhook.ownerOnly")}</p>
+              )}
+              {owner && hook.configured && (
+                <div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className={buttonClass("danger")}
+                    onClick={() => setConfirm(true)}
+                  >
+                    {t("notificationWebhook.remove")}
+                  </button>
+                </div>
               )}
             </AdminSection>
 

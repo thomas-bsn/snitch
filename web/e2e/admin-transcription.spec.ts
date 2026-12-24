@@ -1,6 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { ADMIN, installAdministrator, sessionFor } from "./shell-fixture";
+import {
+  ADMIN,
+  installAdministrator,
+  sessionFor,
+  setAccountLanguage,
+} from "./shell-fixture";
 
 const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -27,7 +32,16 @@ test("le profil de bibliothèque et le nom propre du Worker", async ({
     storageState: await sessionFor(ADMIN),
   });
   const page = await context.newPage();
+  // A screen that could not load says so and can be tried again.
+  const pipeline = "**/api/admin/transcription-pipeline";
+  await page.route(pipeline, (route) => route.abort());
   await page.goto("/admin/transcription");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.unroute(pipeline);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Transcription" }),
+  ).toBeVisible();
   await expect(
     page.getByText("Transcription needs configuration."),
   ).toBeVisible();
@@ -52,11 +66,15 @@ test("le profil de bibliothèque et le nom propre du Worker", async ({
   await page.getByRole("button", { name: "Done" }).click();
   await page.goto("/admin/transcription");
   await expect(page.getByLabel("Library model")).toHaveValue("library-model");
-  await page.getByRole("button", { name: "fixture-worker" }).click();
+  await page
+    .getByRole("button", { name: "Worker model fixture-worker" })
+    .click();
   await page.getByLabel("Worker model name").fill("server-model");
   await page.getByRole("button", { name: "Save" }).click();
-  // The table does not list the model any more: reopen the Worker to see what was kept.
-  await page.getByRole("button", { name: "fixture-worker" }).click();
+  // Reopen the Worker to see what was kept.
+  await page
+    .getByRole("button", { name: "Worker model fixture-worker" })
+    .click();
   await expect(page.getByLabel("Worker model name")).toHaveValue(
     "server-model",
   );
@@ -70,6 +88,11 @@ test("le profil de bibliothèque et le nom propre du Worker", async ({
     (await new AxeBuilder({ page }).withTags(tags).analyze()).violations,
   ).toEqual([]);
   await page.getByRole("link", { name: "Vocabulary" }).click();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Vocabulary" }),
+  ).toBeVisible();
+  // One form, opened from the list, for an addition and for a change.
+  await page.getByRole("button", { name: "Add term" }).click();
   await page.getByLabel("Term", { exact: true }).fill("Final Fantasy");
   await page.getByLabel("Variants").fill("FF, Final");
   await page.getByLabel("Preferred spelling").fill("Final Fantasy");
@@ -82,30 +105,40 @@ test("le profil de bibliothèque et le nom propre du Worker", async ({
   await term.getByRole("button", { name: "Edit" }).click();
   await page.getByLabel("Preferred spelling").fill("FFXIV");
   await page.getByRole("button", { name: "Save term" }).click();
-  await expect(page.getByText("FFXIV", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "FFXIV" }),
+  ).toBeVisible();
   await page
     .getByRole("listitem")
     .filter({ hasText: "FFXIV" })
     .getByRole("button", { name: "Delete" })
     .click();
-  await expect(page.getByText("FFXIV", { exact: true })).toHaveCount(0);
-  await page.goto("/admin/voice");
-  // Identification lives in a side panel now; the voice screen itself stays a matrix.
-  await page
-    .getByRole("button", { name: "Identification and thresholds" })
-    .click();
-  const state = page.getByRole("region", { name: "State" });
-  await expect(state).toContainText("Active diarization model");
+  // Nothing is deleted before the confirmation.
+  const removal = page.getByRole("alertdialog", { name: "Delete FFXIV?" });
+  await removal.getByRole("button", { name: "Cancel" }).click();
   await expect(
-    state.getByText("Automatic attribution: disabled"),
+    page.getByRole("listitem").filter({ hasText: "FFXIV" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Delete FFXIV" }).click();
+  await removal.getByRole("button", { name: "Delete" }).click();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "FFXIV" }),
+  ).toHaveCount(0);
+  await page.goto("/admin/voice");
+  await page
+    .getByRole("tab", { name: "Identification and thresholds" })
+    .click();
+  const state = page.getByRole("region", {
+    name: "Automatic voice attribution",
+  });
+  await expect(state.getByText("Disabled", { exact: true })).toBeVisible();
   await page.locator("summary").click();
   await page.getByLabel("Suggestion threshold").fill("0.70");
   await page.getByRole("button", { name: "Save thresholds" }).click();
   await expect(page.getByText("Settings saved.")).toBeVisible();
   await page.reload();
   await page
-    .getByRole("button", { name: "Identification and thresholds" })
+    .getByRole("tab", { name: "Identification and thresholds" })
     .click();
   await page.locator("summary").click();
   await expect(page.getByLabel("Suggestion threshold")).toHaveValue("0.7");
@@ -124,11 +157,9 @@ test("le profil de bibliothèque et le nom propre du Worker", async ({
   await dialog
     .getByRole("button", { name: "Enable automatic attribution" })
     .click();
-  await expect(state.getByText("Automatic attribution: enabled")).toBeVisible();
+  await expect(state.getByText("Enabled", { exact: true })).toBeVisible();
   await toggle.click();
-  await expect(
-    state.getByText("Automatic attribution: disabled"),
-  ).toBeVisible();
+  await expect(state.getByText("Disabled", { exact: true })).toBeVisible();
   expect(
     (await new AxeBuilder({ page }).withTags(tags).analyze()).violations,
   ).toEqual([]);
@@ -163,11 +194,13 @@ test("bouton Test indisponible pour un Worker hors ligne", async ({
   await page.getByRole("button", { name: "Create the Worker" }).click();
   await page.getByRole("button", { name: "Done" }).click();
 
-  // Go back to transcription admin - Worker should appear in the table
+  // Go back to transcription admin - Worker should appear in the list
   await page.goto("/admin/transcription");
 
-  // Check that the Worker row has the Test button
-  const workerRow = page.getByRole("row", { name: /test-worker-1/ });
+  const workers = page.getByRole("region", { name: "Workers" });
+  const workerRow = workers
+    .getByRole("listitem")
+    .filter({ hasText: "test-worker-1" });
   await expect(workerRow).toBeVisible();
 
   // A newly created Worker is offline and cannot be asked to test yet.
@@ -214,7 +247,10 @@ test("Workers synthétiques hors ligne", async ({ browser }) => {
 
   // Neither synthetic Worker has connected, so neither can run a test.
   for (const name of ["missing-model-worker", "unreachable-worker"]) {
-    const row = page.getByRole("row", { name: new RegExp(name) });
+    const row = page
+      .getByRole("region", { name: "Workers" })
+      .getByRole("listitem")
+      .filter({ hasText: name });
     await expect(row.getByText("Configuration received")).toBeVisible();
     await expect(
       row.getByRole("button", { name: "Test from Worker" }),
@@ -331,5 +367,75 @@ test("la langue de la bibliothèque se choisit dans la liste des langues de Whis
     ).violations,
   ).toEqual([]);
   await langue.press("Escape");
+  await context.close();
+});
+
+test("une relecture en échec garde la saisie, et l'erreur d'un Worker est dite sous le titre", async ({
+  browser,
+}) => {
+  await setAccountLanguage(ADMIN, "en");
+  const context = await browser.newContext({
+    storageState: await sessionFor(ADMIN),
+  });
+  const page = await context.newPage();
+  const me = await (await page.request.get("/api/auth/me")).json();
+  const headers = {
+    Origin: process.env.SNITCH_TEST_URL!,
+    "X-CSRF-Token": me.csrf_token,
+  };
+  const { id } = await (
+    await page.request.post("/api/admin/workers", {
+      headers,
+      data: { name: "refused-worker", max_concurrency: 1 },
+    })
+  ).json();
+  await page.route("**/api/admin/workers", async (route) => {
+    const body = await (await route.fetch()).json();
+    for (const worker of body.items)
+      if (worker.id === id)
+        worker.transcription_config = {
+          ...worker.transcription_config,
+          error_code: "connection_failed",
+        };
+    await route.fulfill({ json: body });
+  });
+  await page.goto("/admin/transcription");
+  await expect(
+    page.getByRole("status").filter({ hasText: "refused-worker" }),
+  ).toContainText("refused-worker: Connection failed");
+  await expect(page.getByText("Connection failed")).toHaveCount(1);
+
+  const model = page.getByLabel("Library model");
+  await model.fill("half-typed-model");
+  const pipeline = "**/api/admin/transcription-pipeline";
+  await page.route(pipeline, (route) =>
+    route.fulfill({ status: 500, json: { error: "internal_error" } }),
+  );
+  await page
+    .getByRole("button", { name: "Worker model refused-worker" })
+    .click();
+  await page.getByLabel("Worker model name").fill("server-model");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("could not be refreshed")).toBeVisible();
+  await expect(model).toHaveValue("half-typed-model");
+  expect(
+    (await new AxeBuilder({ page }).withTags(tags).analyze()).violations,
+  ).toEqual([]);
+
+  // What was just saved stays on screen too, even when it cannot be read again.
+  await page
+    .getByLabel("Whisper/Speaches server URL")
+    .fill("http://fixture:8000");
+  await chooseLanguage(page, "fren", "French (fr)");
+  await page.getByRole("button", { name: "Save and version" }).click();
+  await expect(
+    page.getByText("Settings saved for future transcriptions."),
+  ).toBeVisible();
+  await expect(model).toHaveValue("half-typed-model");
+  await page.unroute(pipeline);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("could not be refreshed")).toHaveCount(0);
+  await expect(model).toHaveValue("half-typed-model");
+  await page.request.delete(`/api/admin/workers/${id}`, { headers });
   await context.close();
 });

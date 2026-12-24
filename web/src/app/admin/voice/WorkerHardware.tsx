@@ -8,10 +8,14 @@ export function WorkerHardware({ worker }: { worker: EngineWorker }) {
   const { t } = useI18n();
   const hw = worker.hardware;
   if (!hw)
-    return <p className="engine-note">{t("workerEngines.hardware.unknown")}</p>;
+    return (
+      <p className="block text-sm text-mute">
+        {t("workerEngines.hardware.unknown")}
+      </p>
+    );
   return (
     <p
-      className="engine-hardware"
+      className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-mute"
       aria-label={t("workerEngines.hardware.title")}
     >
       <span>{t("workerEngines.hardware.python", { value: hw.python })}</span>

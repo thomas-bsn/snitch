@@ -10,7 +10,14 @@ test("la configuration sémantique signale un fournisseur indisponible", async (
     storageState: await sessionFor(ADMIN),
   });
   const page = await context.newPage();
+  // A screen that could not load says so and can be tried again.
+  const settings = "**/api/admin/embeddings/settings";
+  await page.route(settings, (route) => route.abort());
   await page.goto("/admin/semantic");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.unroute(settings);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Not configured")).toBeVisible();
   await page
     .getByLabel("Embeddings service address")
     .fill("http://127.0.0.1:1/v1/embeddings");

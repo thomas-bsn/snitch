@@ -2,6 +2,8 @@ import { useState } from "react";
 import { ErrorAlert } from "../../components/Alert";
 import { Modal } from "../../components/Modal";
 import { useI18n } from "../../i18n";
+import { buttonClass } from "../../components/buttons";
+import { controlClass, EmptyState } from "../AdminPage";
 import { WorkerHardware } from "./WorkerHardware";
 import {
   engineTargets,
@@ -85,15 +87,15 @@ export function WorkerEngineReplace({
       {registryError && <ErrorAlert>{error(registryError)}</ErrorAlert>}
       <input
         type="search"
-        className="engine-search"
+        className={controlClass}
         value={query}
         placeholder={t("workerEngines.addSearch")}
         aria-label={t("workerEngines.addSearch")}
         onChange={(e) => setQuery(e.target.value)}
       />
-      <div className="engine-registry">
+      <div className="flex flex-col gap-2">
         {shown.length === 0 && (
-          <p className="engine-empty">{t("workerEngines.registryEmpty")}</p>
+          <EmptyState>{t("workerEngines.registryEmpty")}</EmptyState>
         )}
         {shown.map((r) => {
           const refusal = refusalFor(r, worker);
@@ -104,10 +106,11 @@ export function WorkerEngineReplace({
           return (
             <label
               key={r.digest}
-              className={`engine-row ${refusal ? "disabled" : ""}`}
+              className={`flex min-h-11 items-start gap-3 border-b border-line py-2.5 last:border-0 ${refusal ? "text-mute" : ""}`}
             >
               <input
                 type="checkbox"
+                className="mt-1 size-4 shrink-0"
                 disabled={!!refusal}
                 checked={picked.includes(r.digest)}
                 onChange={(e) =>
@@ -118,11 +121,11 @@ export function WorkerEngineReplace({
                   )
                 }
               />
-              <div>
-                <strong>
+              <div className="min-w-0 flex-1">
+                <span className="font-medium">
                   {m.engine} · {m.version}
-                </strong>
-                <span className="engine-sub">
+                </span>
+                <span className="block text-sm text-mute">
                   {t("workerEngines.constraints", {
                     kind: m.kind,
                     disk: mebibytes(m.disk_bytes),
@@ -130,10 +133,8 @@ export function WorkerEngineReplace({
                     cuda: m.cuda,
                   })}
                 </span>
-              </div>
-              <div>
                 {refusal && (
-                  <span className="engine-refused">
+                  <span className="block text-sm text-bad-fg">
                     {t(`workerEngines.refusal.${refusal}`)}
                     {verdict?.required !== undefined &&
                       ` : ${t("workerEngines.refusalDetail", {
@@ -143,7 +144,7 @@ export function WorkerEngineReplace({
                   </span>
                 )}
                 {verdict?.cause === "cuda_incompatible" && (
-                  <span className="engine-sub">
+                  <span className="block text-sm text-mute">
                     {t("workerEngines.refusalCuda")}
                   </span>
                 )}
@@ -152,10 +153,11 @@ export function WorkerEngineReplace({
           );
         })}
       </div>
-      <div className="engine-bar">
-        <label>
+      <div className="flex flex-wrap items-end gap-3 border-t border-line pt-3">
+        <label className="flex flex-col gap-1">
           {t("workerEngines.scopeOn")}
           <select
+            className="snitch-select"
             value={scope}
             onChange={(e) => setScope(e.target.value as "this" | "checked")}
           >
@@ -165,7 +167,10 @@ export function WorkerEngineReplace({
             </option>
           </select>
         </label>
-        <div className="engine-plan" aria-live="polite">
+        <div
+          className="flex min-w-0 flex-1 basis-52 flex-col gap-1"
+          aria-live="polite"
+        >
           <span>
             {t("workerEngines.plan", {
               count: plan.accepted.length,
@@ -173,7 +178,7 @@ export function WorkerEngineReplace({
             })}
           </span>
           {plan.refusals.map(([reason, n]) => (
-            <span key={reason} className="engine-refused">
+            <span key={reason} className="block text-sm text-bad-fg">
               {t("workerEngines.refused", {
                 count: n,
                 reason: t(`workerEngines.refusal.${reason}`),
@@ -181,15 +186,15 @@ export function WorkerEngineReplace({
             </span>
           ))}
           {targets.some((w) => !w.connected) && (
-            <span className="engine-note">
+            <span className="block text-sm text-mute">
               {t("workerEngines.offlineNote")}
             </span>
           )}
         </div>
-        <div className="engine-actions">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className="voice-btn"
+            className={buttonClass()}
             disabled={busy}
             onClick={onClose}
           >
@@ -197,7 +202,7 @@ export function WorkerEngineReplace({
           </button>
           <button
             type="button"
-            className="voice-btn primary"
+            className={buttonClass("primary")}
             disabled={busy || plan.accepted.length === 0}
             onClick={() => void onOrder(plan.accepted)}
           >

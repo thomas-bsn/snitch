@@ -1,6 +1,6 @@
-import { useCallback, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { api, errorCode, mutation } from "../../api/client";
-import { useLoaded } from "../../api/loaded";
+import { failure as failed, guard, useLoaded } from "../../api/loaded";
 import { ErrorAlert, StatusNotice } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
@@ -10,13 +10,19 @@ import { useI18n } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { isSuperAdministrator } from "../../roles";
 import { useSession } from "../../session";
+import {
+  AdminSection,
+  DiagnosticNotice,
+  ItemList,
+  ItemRow,
+  Loaded,
+} from "../AdminPage";
 
-async function fetchStatus() {
-  const { data, error } = await api.GET("/api/admin/hf-token");
-  return data
-    ? ({ ok: true, value: data } as const)
-    : ({ ok: false, code: errorCode(error) ?? "unknown" } as const);
-}
+const fetchStatus = () =>
+  guard(async () => {
+    const { data, error } = await api.GET("/api/admin/hf-token");
+    return data ? { ok: true as const, value: data } : failed(error);
+  });
 
 const stateTones: Record<string, PillTone> = {
   synced: "ok",
@@ -42,7 +48,7 @@ const sourceLabels: Record<string, MessageKey> = {
 export function VoiceHuggingFace() {
   const { t, error } = useI18n();
   const { user, session } = useSession();
-  const { state, reload } = useLoaded(useCallback(fetchStatus, []));
+  const { state, reload } = useLoaded(fetchStatus);
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
@@ -96,30 +102,13 @@ export function VoiceHuggingFace() {
     }
   }
 
-  const heading = (
-    <h3 id="voice-hf" className="font-semibold">
-      {t("voiceAdmin.hf.title")}
-    </h3>
-  );
-  if (state.status === "loading")
+  if (state.status !== "ready")
     return (
-      <section
-        aria-labelledby="voice-hf"
-        className="flex flex-col gap-3 rounded-xl border border-line p-4"
-      >
-        {heading}
-        <p role="status">{t("app.loading")}</p>
-      </section>
-    );
-  if (state.status === "failed")
-    return (
-      <section
-        aria-labelledby="voice-hf"
-        className="flex flex-col gap-3 rounded-xl border border-line p-4"
-      >
-        {heading}
-        <ErrorAlert>{error(state.code)}</ErrorAlert>
-      </section>
+      <AdminSection title={t("voiceAdmin.hf.title")}>
+        <Loaded state={state} onRetry={reload}>
+          {() => null}
+        </Loaded>
+      </AdminSection>
     );
 
   const view = state.value;
@@ -130,13 +119,13 @@ export function VoiceHuggingFace() {
       : t("voiceAdmin.hf.absent");
 
   return (
-    <section
-      aria-labelledby="voice-hf"
-      className="flex flex-col gap-4 rounded-xl border border-line p-4"
-    >
-      {heading}
-      <p className="text-sm text-ink-soft">{t("voiceAdmin.hf.lead")}</p>
-      <StatusNotice>{configuredText}</StatusNotice>
+    <AdminSection title={t("voiceAdmin.hf.title")}>
+      <p className="max-w-2xl text-mute">{t("voiceAdmin.hf.lead")}</p>
+      {view.unreadable ? (
+        <DiagnosticNotice tone="bad">{configuredText}</DiagnosticNotice>
+      ) : (
+        <p role="status">{configuredText}</p>
+      )}
       {notice && (
         <StatusNotice>
           {notice === "saved"
@@ -146,7 +135,7 @@ export function VoiceHuggingFace() {
       )}
       {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
       {!owner ? (
-        <StatusNotice>{t("voiceAdmin.hf.owner")}</StatusNotice>
+        <p className="text-mute">{t("voiceAdmin.hf.owner")}</p>
       ) : (
         <form onSubmit={save} className="flex max-w-xl flex-col gap-3">
           <Field
@@ -159,7 +148,7 @@ export function VoiceHuggingFace() {
             required
             maxLength={210}
           />
-          <div className="flex flex-wrap gap-2">
+          <div>
             <button
               type="submit"
               disabled={busy || token.trim() === ""}
@@ -169,53 +158,56 @@ export function VoiceHuggingFace() {
                 ? t("voiceAdmin.hf.replace")
                 : t("voiceAdmin.hf.save")}
             </button>
-            {view.configured && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setConfirmRemoval(true)}
-                className={buttonClass("danger")}
-              >
-                {t("voiceAdmin.hf.remove")}
-              </button>
-            )}
           </div>
         </form>
       )}
       {view.workers.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <h4 className="text-sm font-semibold">
+        <>
+          <h4 className="mt-2 font-semibold">
             {t("voiceAdmin.hf.workersTitle")}
           </h4>
-          <p className="text-xs text-ink-soft">
-            {t("voiceAdmin.hf.workersLead")}
-          </p>
-          <ul className="flex flex-col gap-2">
+          <p className="text-mute">{t("voiceAdmin.hf.workersLead")}</p>
+          <ItemList label={t("voiceAdmin.hf.workersTitle")}>
             {view.workers.map((worker) => (
-              <li
+              <ItemRow
                 key={worker.id}
-                className="flex flex-wrap items-center gap-2 text-sm"
-              >
-                <span className="font-medium">{worker.name}</span>
-                <StatusPill tone={stateTones[worker.state] ?? "idle"}>
-                  {t(
-                    stateLabels[worker.state] ?? "voiceAdmin.hf.state.pending",
-                  )}
-                </StatusPill>
-                <span className="text-ink-soft">
-                  {t(
-                    sourceLabels[worker.source || "unknown"] ??
-                      "voiceAdmin.hf.source.unknown",
-                  )}
-                </span>
-                {worker.error_code && (
-                  <span className="text-bad-fg">
-                    {error(worker.error_code)}
-                  </span>
-                )}
-              </li>
+                name={worker.name}
+                meta={
+                  <>
+                    <p>
+                      {t(
+                        sourceLabels[worker.source || "unknown"] ??
+                          "voiceAdmin.hf.source.unknown",
+                      )}
+                    </p>
+                    {worker.error_code && (
+                      <p className="text-bad-fg">{error(worker.error_code)}</p>
+                    )}
+                  </>
+                }
+                status={
+                  <StatusPill tone={stateTones[worker.state] ?? "idle"}>
+                    {t(
+                      stateLabels[worker.state] ??
+                        "voiceAdmin.hf.state.pending",
+                    )}
+                  </StatusPill>
+                }
+              />
             ))}
-          </ul>
+          </ItemList>
+        </>
+      )}
+      {owner && view.configured && (
+        <div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setConfirmRemoval(true)}
+            className={buttonClass("danger")}
+          >
+            {t("voiceAdmin.hf.remove")}
+          </button>
         </div>
       )}
       <ConfirmDialog
@@ -230,6 +222,6 @@ export function VoiceHuggingFace() {
       >
         {t("voiceAdmin.hf.removeHint")}
       </ConfirmDialog>
-    </section>
+    </AdminSection>
   );
 }

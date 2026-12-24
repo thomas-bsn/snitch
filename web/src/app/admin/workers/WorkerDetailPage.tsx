@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import { LoaderCircle, RotateCcw } from "lucide-react";
+import { useCallback, useState, type ComponentProps } from "react";
 import { Link, useNavigate } from "react-router";
 import { useLoaded } from "../../api/loaded";
 import { useEventStream } from "../../api/useEventStream";
@@ -20,7 +21,7 @@ import {
 } from "../AdminPage";
 import { useFormatDate } from "../format";
 import { DeploymentFiles } from "./DeploymentFiles";
-import { InstallProgress } from "./InstallProgress";
+import { InstallFailure, InstallProgress } from "./InstallProgress";
 import { InstallGuide } from "./InstallGuide";
 import { WorkerControlPanel } from "./WorkerControlPanel";
 import { WorkerLogsPanel } from "./WorkerLogsPanel";
@@ -35,10 +36,21 @@ import {
   ROLES,
   declaredModelText,
   restartCommands,
+  workerAttention,
   workerStatus,
 } from "./workerView";
 
 const DELETE_WORD = "DELETE";
+
+const OUTCOMES: Record<
+  WorkerDetail["recent_tasks"][number]["outcome"],
+  Pick<ComponentProps<typeof StatusPill>, "tone" | "icon">
+> = {
+  started: { tone: "busy", icon: LoaderCircle },
+  completed: { tone: "ok" },
+  retry: { tone: "warn", icon: RotateCcw },
+  failed: { tone: "bad" },
+};
 
 /** The page of one Worker: state, activity, declared models, deployment files, token, revocation. */
 export function WorkerDetailPage({ id }: { id: string }) {
@@ -77,6 +89,8 @@ export function WorkerDetailPage({ id }: { id: string }) {
   const worker = state.value;
   const { tone, label } = workerStatus(worker);
   const revoked = worker.revoked_at !== null;
+  const stalled = !revoked && worker.connected && !!worker.claim_stalled;
+  const attention = workerAttention(worker);
   // The local launcher exists only once the installation reached its first pulse.
   const installed =
     worker.install?.state === "connected" ||
@@ -131,6 +145,21 @@ export function WorkerDetailPage({ id }: { id: string }) {
                   date: formatDate(worker.revocation_acknowledged_at),
                 })
               : t("workers.detail.cleanupPending")}
+          </p>
+        </DiagnosticNotice>
+      )}
+
+      {attention === "installFailed" && worker.install && (
+        <InstallFailure install={worker.install} />
+      )}
+      {(stalled || attention === "offline") && (
+        <DiagnosticNotice tone={stalled ? "bad" : "warn"}>
+          <p>
+            {t(
+              stalled
+                ? "workers.diagnostics.claimStalledLead"
+                : "workers.diagnostics.offlineLead",
+            )}
           </p>
         </DiagnosticNotice>
       )}
@@ -191,16 +220,15 @@ export function WorkerDetailPage({ id }: { id: string }) {
               <ItemRow
                 key={task.job_id}
                 name={t(`workers.detail.taskKinds.${task.kind}`)}
-                meta={`${t("workers.detail.clip")} #${task.clip_id} · ${formatDate(task.at)}`}
+                meta={[
+                  `${t("workers.detail.clip")} #${task.clip_id}`,
+                  formatDate(task.at),
+                  ...(task.error_code ? [task.error_code] : []),
+                ].join(" · ")}
                 status={
-                  <span>
+                  <StatusPill {...OUTCOMES[task.outcome]}>
                     {t(`workers.detail.outcomes.${task.outcome}`)}
-                    {task.error_code && (
-                      <span className="ml-1.5 text-mute">
-                        ({task.error_code})
-                      </span>
-                    )}
-                  </span>
+                  </StatusPill>
                 }
               />
             ))}

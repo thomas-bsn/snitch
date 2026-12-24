@@ -5,13 +5,14 @@ import { buttonClass } from "../../components/buttons";
 import { useDocumentTitle } from "../../components/useDocumentTitle";
 import { useI18n } from "../../i18n";
 import { RootIndexingPanel } from "../../library/RootIndexingPanel";
+import { Loaded } from "../AdminPage";
 import { ClipPanel } from "./ClipPanel";
 import { ThumbnailSetting } from "./ClipThumbnail";
 import { HistoryList } from "./HistoryList";
-import { rowsIn, TAB_OF, TABS, type Row, type Tab } from "./model";
+import { finishedKey, rowsIn, TAB_OF, TABS, type Row, type Tab } from "./model";
 import { PlanForm } from "./PlanForm";
 import { QueueControls } from "./QueueControls";
-import { QueueRow } from "./QueueRow";
+import { QueueRow, useClipName } from "./QueueRow";
 import { useQueue, type Move } from "./useQueue";
 
 /** Rows a section draws at first, and how many more each request adds; its count is never limited. */
@@ -128,7 +129,8 @@ function Section({
 export function QueuePage() {
   const { t } = useI18n();
   useDocumentTitle(t("nav.queue"));
-  const { view, stream, refresh } = useQueue();
+  const { view, stream, refresh, failure, controls } = useQueue();
+  const clipName = useClipName();
   const now = useNow();
   const [params] = useSearchParams();
   const page = PAGES.find((p) => p === params.get("tab")) ?? "running";
@@ -192,7 +194,7 @@ export function QueuePage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {summary && <QueueControls summary={summary} onChanged={refresh} />}
+          {controls && <QueueControls summary={controls} onChanged={refresh} />}
           <button
             type="button"
             aria-expanded={!!plan}
@@ -204,7 +206,7 @@ export function QueuePage() {
           </button>
         </div>
       </div>
-      {summary?.paused && (
+      {controls?.paused && (
         <p
           data-paused
           className="m-0 rounded-lg bg-warn-bg px-3 py-2.5 text-warn-fg"
@@ -271,23 +273,39 @@ export function QueuePage() {
           : arrived
               .map(({ row, to }) => {
                 const tab = to ?? (row.run ? "history" : undefined);
-                return `${row.name} : ${tab ? t("queue.moved.to", { tab: t(`queue.tabs.${tab}`) }) : t("queue.moved.gone")}`;
+                return t("admin.fact", {
+                  label: clipName(row),
+                  value: tab
+                    ? t("queue.moved.to", { tab: t(`queue.tabs.${tab}`) })
+                    : t("queue.moved.gone"),
+                });
               })
               .join(". ")}
       </p>
       {page === "history" ? (
-        <HistoryList />
-      ) : view ? (
-        <Section
-          key={page}
-          tab={page}
-          rows={view.rows}
-          moves={view.moves}
-          now={now}
-          onOpen={open}
-        />
+        <HistoryList finished={view && finishedKey(view.queue)} />
       ) : (
-        <p role="status">{t("app.loading")}</p>
+        <Loaded
+          state={
+            view
+              ? { status: "ready", value: view }
+              : failure
+                ? { status: "failed", code: failure }
+                : { status: "loading" }
+          }
+          onRetry={changed}
+        >
+          {({ rows, moves }) => (
+            <Section
+              key={page}
+              tab={page}
+              rows={rows}
+              moves={moves}
+              now={now}
+              onOpen={open}
+            />
+          )}
+        </Loaded>
       )}
       {selected && (
         <ClipPanel

@@ -97,6 +97,7 @@ const TASK_STATE: Record<Task["status"], State> = {
 /** One clip of the queue: its analysis, the technical tasks no analysis follows, or both. */
 export type Row = {
   clipId: number;
+  /** Empty when the server gives none: see useClipName. */
   name: string;
   run?: Run;
   tasks: Task[];
@@ -109,7 +110,7 @@ export function rowsOf(queue: Queue): Row[] {
   const addRun = (run: Run, awaitingReview = false) =>
     rows.set(run.clip_id, {
       clipId: run.clip_id,
-      name: run.clip_name || `Clip #${run.clip_id}`,
+      name: run.clip_name,
       run,
       tasks: [],
       state: runState(run, awaitingReview),
@@ -123,13 +124,18 @@ export function rowsOf(queue: Queue): Row[] {
     if (!row)
       rows.set(task.clip_id, {
         clipId: task.clip_id,
-        name: task.clip_name || `Clip #${task.clip_id}`,
+        name: task.clip_name,
         tasks: [task],
         state,
       });
     else {
       row.tasks.push(task);
-      if (STATES.indexOf(state) < STATES.indexOf(row.state)) row.state = state;
+      // A task no analysis follows never hides a decision that is waiting: the row says it failed.
+      if (
+        row.state !== "human" &&
+        STATES.indexOf(state) < STATES.indexOf(row.state)
+      )
+        row.state = state;
     }
   }
   return [...rows.values()];
@@ -149,6 +155,56 @@ export function currentSteps({ run, state }: Row): Step[] {
   );
   return state === "running" ? found : found.slice(0, 1);
 }
+
+/** What a row in the errors or to review does not say with its state: what still runs, what else failed. */
+export function besides({ run, tasks, state }: Row) {
+  const stuck = TAB_OF[state] === "errors" || TAB_OF[state] === "review";
+  return {
+    runningSteps: stuck
+      ? STEPS.filter((name) =>
+          run?.steps.some((s) => s.step === name && s.status === "running"),
+        )
+      : [],
+    runningTasks: stuck ? tasks.filter((task) => task.status === "leased") : [],
+    failedTasks:
+      state === "human"
+        ? tasks.filter((task) => TASK_STATE[task.status] === "failed")
+        : [],
+  };
+}
+
+/** How long the current step has run, else how long the analysis took or has been there; nothing when the server's dates do not tell. */
+export function durationOf(
+  row: Row,
+  now: number,
+): { of: "step" | "total"; seconds: number } | undefined {
+  const { run, state } = row;
+  if (state === "running") {
+    const starts = currentSteps(row).flatMap((s) => s.started_at ?? []);
+    if (starts.length === 0) return undefined;
+    const first = Math.min(...starts.map((at) => Date.parse(at)));
+    return { of: "step", seconds: (now - first) / 1000 };
+  }
+  if (!run) return undefined;
+  const end = run.finished_at
+    ? Date.parse(run.finished_at)
+    : run.status === "active"
+      ? now
+      : undefined;
+  return end === undefined
+    ? undefined
+    : { of: "total", seconds: (end - Date.parse(run.created_at)) / 1000 };
+}
+
+/** Changes when an analysis finishes, or when the outcome of a finished one does. */
+export const finishedKey = (queue: Queue) =>
+  [
+    ...queue.active.filter((run) => run.status !== "active"),
+    ...queue.awaiting_review,
+    ...queue.completed,
+  ]
+    .map((run) => `${run.id} ${run.status} ${run.pending_voices}`)
+    .join();
 
 export const unknownSteps = (run?: Run) =>
   run?.steps.filter((s) => !STEPS.includes(s.step)) ?? [];

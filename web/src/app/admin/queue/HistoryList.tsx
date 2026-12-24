@@ -1,14 +1,22 @@
-import { useCallback, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { Link } from "react-router";
 import type { components } from "../../../api.gen";
 import { api } from "../../api/client";
 import { failure, guard, useLoaded } from "../../api/loaded";
+import { ErrorAlert } from "../../components/Alert";
 import { buttonClass } from "../../components/buttons";
 import { Disclosure } from "../../components/Disclosure";
 import { useI18n } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { useFormatDate } from "../format";
 import { IdentificationBadge } from "./Diagnosis";
+import { useClipName } from "./QueueRow";
 import { StepTimeline } from "./StepTimeline";
 
 type History = components["schemas"]["AnalysisRunHistory"];
@@ -17,13 +25,19 @@ type History = components["schemas"]["AnalysisRunHistory"];
  * The durable record of every finished analysis run, steps and failures included: the only
  * paginated and searchable part of the queue.
  */
-export function HistoryList() {
+export function HistoryList({
+  finished,
+}: {
+  /** What the live queue says of the finished analyses: the page is read again when it changes. */
+  finished?: string;
+}) {
   const { t } = useI18n();
   const formatDate = useFormatDate();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
-  const { state } = useLoaded(
+  const clipName = useClipName();
+  const { state, reload } = useLoaded(
     useCallback(
       () =>
         guard<History>(async () => {
@@ -34,13 +48,23 @@ export function HistoryList() {
         }),
       [page, query],
     ),
+    true,
   );
+  const seen = useRef(finished);
+  useEffect(() => {
+    if (seen.current === finished) return;
+    seen.current = finished;
+    reload();
+  }, [finished, reload]);
   function submit(event: FormEvent) {
     event.preventDefault();
     setPage(1);
     setQuery(search.trim());
   }
   const history = state.status === "ready" ? state.value : undefined;
+  // A list already read stays when it cannot be read again.
+  const failed =
+    state.status === "failed" || (state.status === "ready" && !!state.stale);
   return (
     <div data-history className="flex flex-col gap-3">
       <form
@@ -61,8 +85,13 @@ export function HistoryList() {
         <button className={buttonClass()}>{t("queue.history.submit")}</button>
       </form>
       {state.status === "loading" && <p role="status">{t("app.loading")}</p>}
-      {state.status === "failed" && (
-        <p role="alert">{t("queue.history.failed")}</p>
+      {failed && (
+        <div className="flex flex-col items-start gap-3">
+          <ErrorAlert>{t("queue.history.failed")}</ErrorAlert>
+          <button type="button" onClick={reload} className={buttonClass()}>
+            {t("admin.retry")}
+          </button>
+        </div>
       )}
       {history?.items.length === 0 && (
         <p className="m-0 text-mute">{t("queue.history.empty")}</p>
@@ -80,7 +109,7 @@ export function HistoryList() {
                   to={`/clips/${run.clip_id}`}
                   className="inline-flex min-h-11 min-w-11 items-center font-medium break-words hover:underline md:min-h-0"
                 >
-                  {run.clip_name || `Clip #${run.clip_id}`}
+                  {clipName({ name: run.clip_name, clipId: run.clip_id })}
                 </Link>
                 <p className="m-0 text-sm text-mute">
                   {t(`queue.scope.${run.scope}`)} ·{" "}

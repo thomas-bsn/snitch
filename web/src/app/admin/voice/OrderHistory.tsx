@@ -1,36 +1,38 @@
 import { useEffect, useState } from "react";
-import { Download, Trash2 } from "lucide-react";
+import { Clock3, LoaderCircle, type LucideIcon } from "lucide-react";
 import type { components } from "../../../api.gen";
 import { api, errorCode } from "../../api/client";
 import { ErrorAlert } from "../../components/Alert";
-import { Modal } from "../../components/Modal";
+import { buttonClass } from "../../components/buttons";
 import { StatusPill, type PillTone } from "../../components/StatusPill";
 import { useI18n } from "../../i18n";
+import { AdminSection, EmptyState, ItemList, ItemRow } from "../AdminPage";
+import { useFormatDate } from "../format";
 
 type Item = components["schemas"]["VoiceModelOrderHistoryItem"];
 type Row = components["schemas"]["WorkerModelsRow"];
-const tones: Record<Item["status"], PillTone> = {
-  pending: "busy",
-  acknowledged: "busy",
-  done: "ok",
-  failed: "bad",
-  refused: "bad",
-  cancelled: "idle",
-};
+const statuses: Record<Item["status"], { tone: PillTone; icon?: LucideIcon }> =
+  {
+    pending: { tone: "busy", icon: Clock3 },
+    acknowledged: { tone: "busy", icon: LoaderCircle },
+    done: { tone: "ok" },
+    failed: { tone: "bad" },
+    refused: { tone: "bad" },
+    cancelled: { tone: "idle" },
+  };
 
 /** History is fetched per Worker by the existing contract, in parallel, with partial failures visible. */
-export function OrderHistoryContent({
+export function OrderHistory({
   workers,
   workerId,
   onWorkerChange,
-  onCount,
 }: {
   workers: Row[];
   workerId: string;
   onWorkerChange: (id: string) => void;
-  onCount?: (count: number) => void;
 }) {
   const { t, error } = useI18n();
+  const formatDate = useFormatDate();
   const [state, setState] = useState<{
     orders: (Item & { workerId: string; workerName: string })[];
     failures: string[];
@@ -80,14 +82,13 @@ export function OrderHistoryContent({
         orders,
         failures: results.filter((r) => r.failure).map((r) => r.failure),
       });
-      if (results.every((r) => !r.failure)) onCount?.(orders.length);
     });
     return () => {
       current = false;
     };
     // Reload on membership changes; polling keeps pending orders current without resetting filters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [revision, version, error, onCount]);
+  }, [revision, version, error]);
   const active = state?.orders.some(
     (o) => o.status === "pending" || o.status === "acknowledged",
   );
@@ -100,108 +101,89 @@ export function OrderHistoryContent({
     (o) => !workerId || o.workerId === workerId,
   );
   return (
-    <>
-      <div className="voice-toolbar">
-        <label className="flex flex-col gap-1 text-sm">
-          {t("voiceModels.byWorker.historyWorker")}
-          <select
-            value={workerId}
-            onChange={(e) => onWorkerChange(e.target.value)}
-            className="h-11 max-w-full rounded-md border border-line-strong bg-surface px-2 md:h-9"
-          >
-            <option value="">{t("voiceWorkspace.allWorkers")}</option>
-            {workers.map((w) => (
-              <option key={w.worker_id} value={w.worker_id}>
-                {w.name}
-              </option>
-            ))}
-          </select>
-        </label>
+    <AdminSection
+      title={t("voiceModels.byWorker.historyTitle")}
+      action={
         <button
           type="button"
-          className="voice-btn"
+          className={buttonClass()}
           onClick={() => setVersion((n) => n + 1)}
         >
           {t("voiceWorkspace.refresh")}
         </button>
-      </div>
-      {!state && <p role="status">{t("app.loading")}</p>}
+      }
+    >
+      <label className="flex max-w-sm flex-col gap-1">
+        <span className="font-medium">
+          {t("voiceModels.byWorker.historyWorker")}
+        </span>
+        <select
+          value={workerId}
+          onChange={(e) => onWorkerChange(e.target.value)}
+          className="snitch-select"
+        >
+          <option value="">{t("voiceWorkspace.allWorkers")}</option>
+          {workers.map((w) => (
+            <option key={w.worker_id} value={w.worker_id}>
+              {w.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {!state && (
+        <p role="status" className="text-mute">
+          {t("app.loading")}
+        </p>
+      )}
       {state?.failures.map((failure) => (
         <ErrorAlert key={failure}>{failure}</ErrorAlert>
       ))}
       {visible?.length === 0 && (
-        <div className="voice-empty">{t("voiceWorkspace.noOrders")}</div>
+        <EmptyState>{t("voiceWorkspace.noOrders")}</EmptyState>
       )}
-      <ol>
-        {visible?.map((o) => (
-          <li key={o.order_id} className="voice-order">
-            <span className="voice-order-icon">
-              {o.action === "remove" ? (
-                <Trash2 size={17} aria-hidden />
-              ) : (
-                <Download size={17} aria-hidden />
-              )}
-            </span>
-            <div>
-              <strong>
-                {t(`voiceModels.byWorker.historyAction.${o.action}`)} ·{" "}
-                {o.label || o.repo}
-              </strong>
-              <small>
-                {o.revision.slice(0, 7)} ·{" "}
-                {t("voiceWorkspace.orderId", { id: o.order_id.slice(0, 8) })}
-              </small>
-              <p>
-                {o.workerName} ·{" "}
-                {t("voiceModels.byWorker.historyBy", { author: o.author_name })}{" "}
-                ·{" "}
-                <time dateTime={o.created_at}>
-                  {new Date(o.created_at).toLocaleString()}
-                </time>
-              </p>
-              {o.cause_code && (
-                <p className="text-bad-fg">
-                  {t(`voiceModels.cause.${o.cause_code as "disk_full"}`)}
-                </p>
-              )}
-            </div>
-            <StatusPill tone={tones[o.status]}>
-              {t(`voiceModels.byWorker.historyStatus.${o.status}`)}
-            </StatusPill>
-          </li>
-        ))}
-      </ol>
-    </>
-  );
-}
-export function OrderHistory({
-  open,
-  onClose,
-  workers,
-  initialWorkerId,
-}: {
-  open: boolean;
-  onClose: () => void;
-  workers: Row[];
-  initialWorkerId?: string;
-}) {
-  const { t } = useI18n();
-  const [workerId, setWorkerId] = useState(initialWorkerId ?? "");
-  return (
-    <Modal
-      open={open}
-      onOpenChange={(next) => !next && onClose()}
-      title={t("voiceModels.byWorker.historyTitle")}
-      closeLabel={t("voiceModels.byWorker.close")}
-      variant="side"
-    >
-      {open && (
-        <OrderHistoryContent
-          workers={workers}
-          workerId={workerId}
-          onWorkerChange={setWorkerId}
-        />
+      {!!visible?.length && (
+        <ItemList label={t("voiceModels.byWorker.historyTitle")}>
+          {visible.map((o) => (
+            <ItemRow
+              key={o.order_id}
+              name={`${t(`voiceModels.byWorker.historyAction.${o.action}`)} · ${o.label || o.repo}`}
+              meta={
+                <>
+                  <p>
+                    {o.workerName} ·{" "}
+                    {t("voiceModels.byWorker.historyBy", {
+                      author: o.author_name,
+                    })}{" "}
+                    ·{" "}
+                    <time dateTime={o.created_at}>
+                      {formatDate(o.created_at)}
+                    </time>
+                  </p>
+                  <p className="text-sm">
+                    {o.revision.slice(0, 7)} ·{" "}
+                    {t("voiceWorkspace.orderId", {
+                      id: o.order_id.slice(0, 8),
+                    })}
+                  </p>
+                  {o.cause_code && (
+                    <p className="text-bad-fg">
+                      {t(`voiceModels.cause.${o.cause_code as "disk_full"}`)}
+                    </p>
+                  )}
+                </>
+              }
+              status={
+                <StatusPill
+                  tone={statuses[o.status].tone}
+                  icon={statuses[o.status].icon}
+                >
+                  {t(`voiceModels.byWorker.historyStatus.${o.status}`)}
+                </StatusPill>
+              }
+            />
+          ))}
+        </ItemList>
       )}
-    </Modal>
+    </AdminSection>
   );
 }

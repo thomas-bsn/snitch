@@ -24,6 +24,33 @@ function isPhase(value: string): value is Phase {
   return (PHASES as readonly string[]).includes(value);
 }
 
+function usePhaseName() {
+  const { t } = useI18n();
+  return (phase: string) =>
+    isPhase(phase) ? t(`workers.install.phase.${phase}`) : phase;
+}
+
+/** The step an installation failed at, its cause and what to do. */
+export function InstallFailure({ install }: { install: Install }) {
+  const { t } = useI18n();
+  const phaseName = usePhaseName();
+  const cause = installCause(install.cause_code);
+  return (
+    <DiagnosticNotice tone="bad" role="alert">
+      <p className="font-medium">
+        {t("workers.install.failedAt", {
+          phase: phaseName(install.failed_phase),
+          cause: t(`workers.install.cause.${cause}`),
+        })}
+      </p>
+      <p>
+        <strong>{t("workers.install.recovery_label")}.</strong>{" "}
+        {t(`workers.install.recovery.${cause}`)}
+      </p>
+    </DiagnosticNotice>
+  );
+}
+
 /** Installation progress of a Worker: state, latest event, absence of news, transcription and voice, apart. */
 export function InstallProgress({
   install,
@@ -38,10 +65,8 @@ export function InstallProgress({
   const formatDate = useFormatDate();
   const { tone, label } = installStatus(install);
   const last = install.last_event;
-  const cause = installCause(install.cause_code);
   const transcription = transcriptionState(transcriptionConfig);
-  const phaseName = (phase: string) =>
-    isPhase(phase) ? t(`workers.install.phase.${phase}`) : phase;
+  const phaseName = usePhaseName();
   const newestFirst = useMemo(
     () => [...(install.events ?? [])].reverse(),
     [install.events],
@@ -57,21 +82,6 @@ export function InstallProgress({
           {t(`workers.install.stateHint.${install.state}`)}
         </span>
       </div>
-
-      {install.state === "failed" && (
-        <DiagnosticNotice tone="bad" role="alert">
-          <p className="font-medium">
-            {t("workers.install.failedAt", {
-              phase: phaseName(install.failed_phase),
-              cause: causeName(install.cause_code),
-            })}
-          </p>
-          <p>
-            <strong>{t("workers.install.recovery_label")}.</strong>{" "}
-            {t(`workers.install.recovery.${cause}`)}
-          </p>
-        </DiagnosticNotice>
-      )}
 
       <Facts>
         <Fact label={t("workers.install.lastEvent")}>

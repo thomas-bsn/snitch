@@ -146,12 +146,17 @@ export function restartCommands(workerId: string | number) {
 }
 
 /** True only when a pulse newer than the one seen when the panel opened has arrived and the Worker
- * is connected again: no reconnection is ever announced from an action alone. */
+ * is connected again and asks for tasks: no reconnection is ever announced from an action alone. */
 export function hasReturned(
-  worker: { connected: boolean; last_seen_at: string | null },
+  worker: {
+    connected: boolean;
+    claim_stalled?: boolean;
+    last_seen_at: string | null;
+  },
   baseline: string | null,
 ): boolean {
-  if (!worker.connected || !worker.last_seen_at) return false;
+  if (!worker.connected || worker.claim_stalled || !worker.last_seen_at)
+    return false;
   if (baseline === null) return true;
   return Date.parse(worker.last_seen_at) > Date.parse(baseline);
 }

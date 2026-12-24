@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { components } from "../../../api.gen";
 import { api, errorCode, mutation } from "../../api/client";
@@ -24,7 +25,11 @@ const kindKeys: Record<Kind, MessageKey> = {
  * metadata, proposes a type only when it is reliable, and derives the engine itself: the engine is shown, never
  * asked. A repository without an approved adapter is explained and cannot be added, whatever type is chosen.
  */
-export function VoiceModelAdd({ onChanged }: { onChanged: () => void }) {
+export function VoiceModelAdd({
+  onAdded,
+}: {
+  onAdded: (model: string) => void;
+}) {
   const { t, error } = useI18n();
   const { session } = useSession();
   const headers = mutation(session?.csrf_token);
@@ -34,7 +39,6 @@ export function VoiceModelAdd({ onChanged }: { onChanged: () => void }) {
   const [kind, setKind] = useState<Kind>();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
-  const [added, setAdded] = useState<string>();
 
   function reset() {
     setSource("");
@@ -81,10 +85,9 @@ export function VoiceModelAdd({ onChanged }: { onChanged: () => void }) {
         body: { source, revision: inspection.revision, kind },
       });
       if (result.data) {
-        setAdded(result.data.label || result.data.repo);
         setOpen(false);
         reset();
-        onChanged();
+        onAdded(result.data.label || result.data.repo);
       } else setFailure(errorCode(result.error) ?? "unknown");
     } catch {
       setFailure("unavailable");
@@ -94,24 +97,15 @@ export function VoiceModelAdd({ onChanged }: { onChanged: () => void }) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div>
-        <button
-          type="button"
-          className={buttonClass("primary")}
-          onClick={() => {
-            setAdded(undefined);
-            setOpen(true);
-          }}
-        >
-          {t("voiceModels.add.open")}
-        </button>
-      </div>
-      {added && (
-        <StatusNotice>
-          {t("voiceModels.add.added", { model: added })}
-        </StatusNotice>
-      )}
+    <>
+      <button
+        type="button"
+        className={buttonClass("primary")}
+        onClick={() => setOpen(true)}
+      >
+        <Plus aria-hidden="true" className="size-4" />
+        {t("voiceModels.add.open")}
+      </button>
       <Modal
         open={open}
         onOpenChange={(next) => {
@@ -263,6 +257,6 @@ export function VoiceModelAdd({ onChanged }: { onChanged: () => void }) {
           </div>
         )}
       </Modal>
-    </div>
+    </>
   );
 }

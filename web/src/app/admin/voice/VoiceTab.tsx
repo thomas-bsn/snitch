@@ -1,12 +1,12 @@
 import { useEffect } from "react";
-import { api, errorCode } from "../../api/client";
-import { useLoaded } from "../../api/loaded";
-import { ErrorAlert } from "../../components/Alert";
+import { api } from "../../api/client";
+import { failure, guard, useLoaded } from "../../api/loaded";
 import { useI18n } from "../../i18n";
+import { AdminPage, Loaded, StaleNotice } from "../AdminPage";
 import { VoiceWorkspace } from "./VoiceWorkspace";
 
-async function load() {
-  try {
+const load = () =>
+  guard(async () => {
     const [
       overview,
       models,
@@ -45,28 +45,22 @@ async function load() {
           workers: workers.data,
         },
       };
-    return {
-      ok: false as const,
-      code:
-        errorCode(
-          overview.error ??
-            models.error ??
-            eligibility.error ??
-            scoreMode.error ??
-            matching.error ??
-            accuracy.error ??
-            workers.error,
-        ) ?? "unknown",
-    };
-  } catch {
-    return { ok: false as const, code: "unavailable" };
-  }
-}
+    return failure(
+      overview.error ??
+        models.error ??
+        eligibility.error ??
+        scoreMode.error ??
+        matching.error ??
+        accuracy.error ??
+        workers.error,
+    );
+  });
 
 /** Shared live data for the Worker matrix, catalogue and history. */
 export function VoiceTab() {
-  const { t, error } = useI18n();
-  const { state, reload } = useLoaded(load);
+  const { t } = useI18n();
+  // Read again on a timer: a failed read must not take away a dialog or a field being filled.
+  const { state, reload } = useLoaded(load, true);
   const preparing =
     state.status === "ready" &&
     state.value.workers.workers.some((w) =>
@@ -84,29 +78,27 @@ export function VoiceTab() {
     const timer = window.setInterval(reload, preparing ? 3000 : 10000);
     return () => window.clearInterval(timer);
   }, [preparing, reload]);
-  if (state.status === "loading")
-    return <p role="status">{t("app.loading")}</p>;
-  if (state.status === "failed")
-    return <ErrorAlert>{error(state.code)}</ErrorAlert>;
-  const {
-    overview,
-    models,
-    eligibility,
-    scoreMode,
-    matching,
-    accuracy,
-    workers,
-  } = state.value;
+  if (state.status !== "ready")
+    return (
+      <AdminPage
+        title={t("admin.screens.voice")}
+        lead={t("voiceWorkspace.lead")}
+      >
+        <Loaded state={state} onRetry={reload}>
+          {() => null}
+        </Loaded>
+      </AdminPage>
+    );
+  const { models, workers, ...rest } = state.value;
   return (
     <VoiceWorkspace
+      {...rest}
       catalogue={models}
       workers={workers.workers}
-      overview={overview}
-      eligibility={eligibility}
-      scoreMode={scoreMode}
-      matching={matching}
-      accuracy={accuracy}
       onChanged={reload}
+      notice={
+        state.stale && <StaleNotice code={state.stale} onRetry={reload} />
+      }
     />
   );
 }

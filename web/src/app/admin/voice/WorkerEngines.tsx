@@ -1,11 +1,27 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Clock3, Plus } from "lucide-react";
 import { api, errorCode, mutation } from "../../api/client";
-import { useLoaded, type Result } from "../../api/loaded";
+import {
+  failure as failed,
+  guard,
+  useLoaded,
+  type Result,
+} from "../../api/loaded";
 import { ErrorAlert } from "../../components/Alert";
 import { useI18n } from "../../i18n";
+import { buttonClass } from "../../components/buttons";
+import { StatusPill } from "../../components/StatusPill";
+import {
+  AdvancedSettings,
+  controlClass,
+  EmptyState,
+  Loaded,
+} from "../AdminPage";
+import { useFormatDate } from "../format";
 import { useSession } from "../../session";
 import { VoiceEngines } from "./VoiceEngines";
+import { choiceButton, progressBar, quietButton } from "./VoiceModelUI";
+import { VoiceTabs } from "./VoiceTabs";
 import { WorkerEngineAdd } from "./WorkerEngineAdd";
 import { WorkerEngineReplace } from "./WorkerEngineReplace";
 import { isSuperAdministrator } from "../../roles";
@@ -26,27 +42,17 @@ import {
 type Filter = "all" | "todo" | "offline";
 type Panel = "installed" | "todo" | "running";
 
-async function fetchView(): Promise<Result<EngineWorker[]>> {
-  try {
+const fetchView = (): Promise<Result<EngineWorker[]>> =>
+  guard(async () => {
     const { data, error } = await api.GET("/api/admin/voice-engines/workers");
-    return data
-      ? { ok: true, value: data.workers }
-      : { ok: false, code: errorCode(error) ?? "unknown" };
-  } catch {
-    return { ok: false, code: "unavailable" };
-  }
-}
+    return data ? { ok: true, value: data.workers } : failed(error);
+  });
 
-async function fetchReleases(): Promise<Result<Release[]>> {
-  try {
+const fetchReleases = (): Promise<Result<Release[]>> =>
+  guard(async () => {
     const { data, error } = await api.GET("/api/admin/voice-engines");
-    return data
-      ? { ok: true, value: data.engines }
-      : { ok: false, code: errorCode(error) ?? "unknown" };
-  } catch {
-    return { ok: false, code: "unavailable" };
-  }
-}
+    return data ? { ok: true, value: data.engines } : failed(error);
+  });
 
 const mebibytes = (bytes: number) => Math.ceil(bytes / 1024 ** 2);
 const counts = (w: EngineWorker) => ({
@@ -63,8 +69,8 @@ export function WorkerEngines() {
   const { t, error } = useI18n();
   const { user, session } = useSession();
   const owner = user !== null && isSuperAdministrator(user);
-  const view = useLoaded(useCallback(fetchView, []));
-  const registry = useLoaded(useCallback(fetchReleases, []));
+  const view = useLoaded(fetchView);
+  const registry = useLoaded(fetchReleases);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [chosen, setChosen] = useState("");
@@ -301,7 +307,10 @@ export function WorkerEngines() {
 
   const refusalText = (r: Refusal) => t(`workerEngines.refusal.${r}`);
   const planSummary = (
-    <div className="engine-plan" aria-live="polite">
+    <div
+      className="flex min-w-0 flex-1 basis-52 flex-col gap-1"
+      aria-live="polite"
+    >
       <span>
         {t("workerEngines.plan", {
           count: plan.accepted.length,
@@ -309,7 +318,7 @@ export function WorkerEngines() {
         })}
       </span>
       {plan.refusals.map(([reason, n]) => (
-        <span key={reason} className="engine-refused">
+        <span key={reason} className="block text-sm text-bad-fg">
           {t("workerEngines.refused", {
             count: n,
             reason: refusalText(reason),
@@ -320,12 +329,11 @@ export function WorkerEngines() {
   );
 
   return (
-    <div className="engine-view">
-      {view.state.status === "loading" && (
-        <p role="status">{t("app.loading")}</p>
-      )}
-      {view.state.status === "failed" && (
-        <ErrorAlert>{error(view.state.code)}</ErrorAlert>
+    <div className="flex flex-col gap-4">
+      {view.state.status !== "ready" && (
+        <Loaded state={view.state} onRetry={reloadView}>
+          {() => null}
+        </Loaded>
       )}
       {failure && <ErrorAlert>{error(failure)}</ErrorAlert>}
       {notice && <p role="status">{notice}</p>}
@@ -340,25 +348,25 @@ export function WorkerEngines() {
         </ErrorAlert>
       )}
       {view.state.status === "ready" && (
-        <div className="engine-split">
+        <div className="grid items-start gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
           <aside
-            className="engine-workers"
+            className="flex min-w-0 flex-col gap-3"
             aria-label={t("workerEngines.workers")}
           >
             <input
               type="search"
-              className="engine-search"
+              className={controlClass}
               value={query}
               placeholder={t("workerEngines.search")}
               aria-label={t("workerEngines.search")}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <div className="engine-pills">
+            <div className="flex flex-wrap gap-1.5">
               {(["all", "todo", "offline"] as const).map((f) => (
                 <button
                   type="button"
                   key={f}
-                  className="engine-pill"
+                  className={choiceButton}
                   aria-pressed={filter === f}
                   onClick={() => setFilter(f)}
                 >
@@ -373,70 +381,92 @@ export function WorkerEngines() {
                 </button>
               ))}
             </div>
-            {visible.length === 0 && (
-              <p className="engine-empty">{t("workerEngines.noWorkers")}</p>
+            {visible.length === 0 ? (
+              <EmptyState>{t("workerEngines.noWorkers")}</EmptyState>
+            ) : (
+              <ul role="list" className="list-none">
+                {visible.map((w) => {
+                  const c = counts(w);
+                  const isCurrent = current?.worker_id === w.worker_id;
+                  return (
+                    <li
+                      key={w.worker_id}
+                      className={`flex items-start rounded-lg ${isCurrent ? "bg-accent-soft" : ""}`}
+                    >
+                      <label className="flex size-11 shrink-0 items-center justify-center">
+                        <input
+                          type="checkbox"
+                          className="size-4"
+                          checked={checked.includes(w.worker_id)}
+                          aria-label={t("workerEngines.include", {
+                            worker: w.name,
+                          })}
+                          onChange={(e) =>
+                            setChecked((list) =>
+                              e.target.checked
+                                ? [...list, w.worker_id]
+                                : list.filter((id) => id !== w.worker_id),
+                            )
+                          }
+                        />
+                      </label>
+                      <div className="min-w-0 flex-1 pr-2 pb-2">
+                        <button
+                          type="button"
+                          aria-current={isCurrent}
+                          className="flex min-h-11 w-full flex-col justify-center text-left"
+                          onClick={() => {
+                            setChosen(w.worker_id);
+                            setPicked([]);
+                          }}
+                        >
+                          <span className="font-medium break-all">
+                            {w.name}
+                          </span>{" "}
+                          <span
+                            className={`text-sm ${isCurrent ? "text-accent-ink" : "text-mute"}`}
+                          >
+                            {t(
+                              w.connected
+                                ? "voiceWorkspace.online"
+                                : "voiceWorkspace.offline",
+                            )}
+                          </span>
+                        </button>
+                        <div className="flex flex-wrap gap-1.5">
+                          {c.failed > 0 && (
+                            <StatusPill tone="bad">
+                              {`${t("workerEngines.tab.todo")} ${c.failed}`}
+                            </StatusPill>
+                          )}
+                          {c.running > 0 && (
+                            <StatusPill tone="busy" icon={Clock3}>
+                              {`${t("workerEngines.tab.running")} ${c.running}`}
+                            </StatusPill>
+                          )}
+                          {c.ready > 0 && (
+                            <StatusPill tone="ok">
+                              {`${t("workerEngines.state.ready")} ${c.ready}`}
+                            </StatusPill>
+                          )}
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
-            {visible.map((w) => {
-              const c = counts(w);
-              return (
-                <div
-                  key={w.worker_id}
-                  className="engine-worker"
-                  aria-current={current?.worker_id === w.worker_id}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked.includes(w.worker_id)}
-                    aria-label={t("workerEngines.include", {
-                      worker: w.name,
-                    })}
-                    onChange={(e) =>
-                      setChecked((list) =>
-                        e.target.checked
-                          ? [...list, w.worker_id]
-                          : list.filter((id) => id !== w.worker_id),
-                      )
-                    }
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setChosen(w.worker_id);
-                      setPicked([]);
-                    }}
-                  >
-                    <strong>{w.name}</strong>
-                    <span>
-                      {t(
-                        w.connected
-                          ? "voiceWorkspace.online"
-                          : "voiceWorkspace.offline",
-                      )}
-                    </span>
-                  </button>
-                  <span className="engine-chips">
-                    {c.failed > 0 && (
-                      <span className="engine-badge bad">{c.failed}</span>
-                    )}
-                    {c.running > 0 && (
-                      <span className="engine-badge run">{c.running}</span>
-                    )}
-                    {c.ready > 0 && (
-                      <span className="engine-badge ok">{c.ready}</span>
-                    )}
-                  </span>
-                </div>
-              );
-            })}
           </aside>
-          <section className="engine-detail" aria-live="polite">
+          <div className="flex min-w-0 flex-col gap-4">
             {current && (
               <>
-                <div className="engine-head">
-                  <h3>{current.name}</h3>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="text-base font-semibold break-all">
+                    {current.name}
+                  </h3>
                   <button
                     type="button"
-                    className="voice-btn primary"
+                    className={buttonClass()}
                     onClick={() => setAdding(true)}
                   >
                     <Plus size={16} aria-hidden />
@@ -445,78 +475,86 @@ export function WorkerEngines() {
                 </div>
                 <WorkerHardware worker={current} />
                 {!current.connected && (
-                  <p className="engine-note">
+                  <p className="block text-sm text-mute">
                     {t("workerEngines.offlineNote")}
                   </p>
                 )}
-                <div className="engine-tabs" role="tablist">
-                  {(["installed", "todo", "running"] as const).map((p) => (
-                    <button
-                      type="button"
-                      key={p}
-                      role="tab"
-                      aria-selected={panel === p}
-                      onClick={() => setPanel(p)}
-                    >
-                      {t(`workerEngines.tab.${p}`)}
-                      <span>{tabCount(p)}</span>
-                    </button>
+                <VoiceTabs
+                  id="engine-tab"
+                  label={t("voiceWorkspace.engines")}
+                  tabs={(["installed", "todo", "running"] as const).map(
+                    (key) => ({
+                      key,
+                      label: `${t(`workerEngines.tab.${key}`)} ${tabCount(key)}`,
+                    }),
+                  )}
+                  current={panel}
+                  onChange={setPanel}
+                />
+                <div
+                  role="tabpanel"
+                  id="engine-tab-panel"
+                  aria-labelledby={`engine-tab-${panel}`}
+                  className="flex flex-col gap-4"
+                >
+                  {entries.length === 0 && (
+                    <EmptyState>
+                      {t(
+                        current.engines.length === 0
+                          ? "workerEngines.none"
+                          : "workerEngines.emptyTab",
+                      )}
+                    </EmptyState>
+                  )}
+                  {entries.map(([family, list]) => (
+                    <div key={family}>
+                      <h4 className="font-semibold">{family}</h4>
+                      <ul role="list" className="list-none">
+                        {list.map((e) => (
+                          <EngineRow
+                            key={e.digest}
+                            entry={e}
+                            checked={picked.includes(e.digest)}
+                            selectable={e.state === "failed"}
+                            busy={busy}
+                            keepsPrevious={current.engines.some(
+                              (o) =>
+                                o.engine === e.engine &&
+                                o.digest !== e.digest &&
+                                o.state === "ready",
+                            )}
+                            onRetry={() => void recover(e, "retry")}
+                            onCancel={() => void recover(e, "cancel")}
+                            onCleanup={() => void recover(e, "cleanup")}
+                            onReplace={() => setReplacing(e)}
+                            onUninstall={
+                              e.state === "ready" || e.state === "failed"
+                                ? () => setUninstalling(e)
+                                : undefined
+                            }
+                            onCheck={(on) =>
+                              setPicked((p) =>
+                                on
+                                  ? [...p, e.digest]
+                                  : p.filter((d) => d !== e.digest),
+                              )
+                            }
+                          />
+                        ))}
+                      </ul>
+                    </div>
                   ))}
                 </div>
-                {entries.length === 0 && (
-                  <p className="engine-empty">
-                    {t(
-                      current.engines.length === 0
-                        ? "workerEngines.none"
-                        : "workerEngines.emptyTab",
-                    )}
-                  </p>
-                )}
-                {entries.map(([family, list]) => (
-                  <div key={family} className="engine-family">
-                    <h4>{family}</h4>
-                    {list.map((e) => (
-                      <EngineRow
-                        key={e.digest}
-                        entry={e}
-                        checked={picked.includes(e.digest)}
-                        selectable={e.state === "failed"}
-                        busy={busy}
-                        keepsPrevious={current.engines.some(
-                          (o) =>
-                            o.engine === e.engine &&
-                            o.digest !== e.digest &&
-                            o.state === "ready",
-                        )}
-                        onRetry={() => void recover(e, "retry")}
-                        onCancel={() => void recover(e, "cancel")}
-                        onCleanup={() => void recover(e, "cleanup")}
-                        onReplace={() => setReplacing(e)}
-                        onUninstall={
-                          e.state === "ready" || e.state === "failed"
-                            ? () => setUninstalling(e)
-                            : undefined
-                        }
-                        onCheck={(on) =>
-                          setPicked((p) =>
-                            on
-                              ? [...p, e.digest]
-                              : p.filter((d) => d !== e.digest),
-                          )
-                        }
-                      />
-                    ))}
-                  </div>
-                ))}
                 <WorkerEngineModels
                   workerId={current.worker_id}
                   releases={releases}
                 />
                 {picked.length > 0 && (
-                  <div className="engine-bar">
-                    <label>
+                  <div className="flex flex-wrap items-end gap-3 border-t border-line pt-3">
+                    <label className="flex flex-col gap-1">
                       {t("workerEngines.scope")}
                       <select
+                        className="snitch-select"
                         value={scope}
                         onChange={(e) =>
                           setScope(e.target.value as "this" | "checked")
@@ -535,7 +573,7 @@ export function WorkerEngines() {
                     {planSummary}
                     <button
                       type="button"
-                      className="voice-btn primary"
+                      className={buttonClass("primary")}
                       disabled={busy || plan.accepted.length === 0}
                       onClick={() => void order(plan.accepted)}
                     >
@@ -547,7 +585,7 @@ export function WorkerEngines() {
                 )}
               </>
             )}
-          </section>
+          </div>
         </div>
       )}
       {uninstalling && current && (
@@ -601,13 +639,10 @@ export function WorkerEngines() {
         />
       )}
       {owner && (
-        <details className="engine-advanced">
-          <summary>{t("workerEngines.advanced.title")}</summary>
-          <p className="text-sm text-ink-soft">
-            {t("workerEngines.advanced.lead")}
-          </p>
+        <AdvancedSettings label={t("workerEngines.advanced.title")}>
+          <p className="text-mute">{t("workerEngines.advanced.lead")}</p>
           <VoiceEngines />
-        </details>
+        </AdvancedSettings>
       )}
     </div>
   );
@@ -639,30 +674,39 @@ function EngineRow({
   onUninstall?: () => void;
 }) {
   const { t } = useI18n();
+  const formatDate = useFormatDate();
   const step = engineSteps.indexOf(entry.state as (typeof engineSteps)[number]);
   const name = `${entry.engine} ${entry.version}`;
   return (
-    <div className="engine-row">
-      <input
-        type="checkbox"
-        checked={checked}
-        disabled={!selectable}
-        aria-label={t("workerEngines.select", { engine: name })}
-        onChange={(e) => onCheck(e.target.checked)}
-      />
-      <div>
-        <strong>{entry.version}</strong>
-        <span className="engine-sub">
+    <li className="flex flex-wrap items-start gap-x-4 gap-y-2 border-b border-line py-3 last:border-0">
+      <div className="min-w-0 flex-1 basis-52">
+        <div className="flex items-center gap-2">
+          {selectable && (
+            <label className="-my-3 -ml-3 flex size-11 items-center justify-center">
+              <input
+                type="checkbox"
+                className="size-4"
+                checked={checked}
+                aria-label={t("workerEngines.select", { engine: name })}
+                onChange={(e) => onCheck(e.target.checked)}
+              />
+            </label>
+          )}
+          <p className="font-medium break-all">{entry.version}</p>
+        </div>
+        <span className="block text-sm text-mute">
           {entry.author_name &&
             t("workerEngines.orderedBy", { name: entry.author_name })}
           {" · "}
           {t("workerEngines.generation", { generation: entry.generation })}
         </span>
         {entry.revoked && (
-          <span className="engine-warn">{t("workerEngines.revoked")}</span>
+          <span className="block text-sm text-warn-fg">
+            {t("workerEngines.revoked")}
+          </span>
         )}
         {entry.order_intent === "uninstall" && (
-          <span className="engine-sub">
+          <span className="block text-sm text-mute">
             {entry.state === "removing" &&
               (entry.waiting && entry.waiting.models.length > 0
                 ? t("workerEngines.uninstall.waiting", {
@@ -680,11 +724,13 @@ function EngineRow({
           </span>
         )}
         <details>
-          <summary>{t("workerEngines.history")}</summary>
-          <ol className="engine-history">
+          <summary className="cursor-pointer py-3 text-mute md:py-1">
+            {t("workerEngines.history")}
+          </summary>
+          <ol className="flex flex-col gap-1 pb-2 text-sm text-mute">
             {entry.history.map((h, i) => (
-              <li key={i} className={h.ignored ? "ignored" : ""}>
-                {new Date(h.created_at).toLocaleString()} ·{" "}
+              <li key={i} className={h.ignored ? "text-warn-fg" : undefined}>
+                {formatDate(h.created_at)} ·{" "}
                 {t(`workerEngines.state.${h.state}`)}
                 {h.cause_code &&
                   ` · ${t(`workerEngines.cause.${h.cause_code}`)}`}
@@ -695,67 +741,79 @@ function EngineRow({
           </ol>
         </details>
       </div>
-      <div className="engine-state">
-        <span
-          className={`engine-badge ${entry.state === "ready" ? "ok" : entry.state === "failed" ? "bad" : "run"}`}
+      <div className="flex min-w-0 flex-1 basis-52 flex-col items-start gap-1.5">
+        <StatusPill
+          tone={
+            entry.state === "ready"
+              ? "ok"
+              : entry.state === "failed"
+                ? "bad"
+                : "busy"
+          }
+          icon={
+            entry.state === "ready" || entry.state === "failed"
+              ? undefined
+              : Clock3
+          }
         >
           {t(`workerEngines.state.${entry.state}`)}
-        </span>
+        </StatusPill>
         {step >= 0 && step < engineSteps.length - 1 && (
           <>
-            <div className="engine-steps" aria-hidden>
+            <div className="flex w-full max-w-60 gap-1" aria-hidden>
               {engineSteps.slice(0, -1).map((s, i) => (
                 <i
                   key={s}
-                  className={i < step ? "done" : i === step ? "now" : ""}
+                  className={`h-1 flex-1 rounded-full ${i < step ? "bg-ok-fg" : i === step ? "bg-accent" : "bg-line-strong"}`}
                 />
               ))}
             </div>
             {entry.state === "downloading_runtime" && entry.bytes_total > 0 && (
-              <progress value={entry.bytes_received} max={entry.bytes_total} />
+              <progress
+                className={progressBar}
+                value={entry.bytes_received}
+                max={entry.bytes_total}
+              />
             )}
             {entry.state === "requested" && (
-              <span className="engine-sub">{t("workerEngines.delivery")}</span>
+              <span className="block text-sm text-mute">
+                {t("workerEngines.delivery")}
+              </span>
             )}
           </>
         )}
-        {onUninstall && (
-          <button type="button" className="voice-btn" onClick={onUninstall}>
-            {t("workerEngines.uninstall.action")}
-          </button>
-        )}
         {entry.state === "failed" && entry.cause_code && (
-          <span className="engine-error">
+          <span className="block text-sm text-bad-fg">
             {t(`workerEngines.cause.${entry.cause_code}`)}
           </span>
         )}
         {entry.state === "failed" && keepsPrevious && (
-          <span className="engine-sub">
+          <span className="block text-sm text-mute">
             {t("workerEngines.action.keepsPrevious")}
           </span>
         )}
         {entry.cancel_requested && (
-          <span className="engine-sub">
+          <span className="block text-sm text-mute">
             {t("workerEngines.action.cancelling")}
           </span>
         )}
         {entry.cleanup === "requested" && (
-          <span className="engine-sub">
+          <span className="block text-sm text-mute">
             {t("workerEngines.action.cleanupRequested")}
           </span>
         )}
         {entry.cleanup === "done" && (
-          <span className="engine-sub">
+          <span className="block text-sm text-mute">
             {t("workerEngines.action.cleanupDone")}
           </span>
         )}
-        <div className="engine-actions">
+        <div className="flex flex-wrap gap-2">
           {inProgress(entry) &&
             entry.order_intent !== "uninstall" &&
             !entry.cancel_requested && (
               <button
                 type="button"
-                className="voice-btn"
+                className={buttonClass()}
                 disabled={busy}
                 aria-label={t("workerEngines.action.cancelLabel", {
                   engine: name,
@@ -770,7 +828,7 @@ function EngineRow({
               {!entry.revoked && (
                 <button
                   type="button"
-                  className="voice-btn"
+                  className={buttonClass()}
                   disabled={busy}
                   aria-label={t("workerEngines.action.retryLabel", {
                     engine: name,
@@ -782,7 +840,7 @@ function EngineRow({
               )}
               <button
                 type="button"
-                className="voice-btn"
+                className={buttonClass()}
                 disabled={busy}
                 aria-label={t("workerEngines.action.replaceLabel", {
                   engine: name,
@@ -794,7 +852,7 @@ function EngineRow({
               {entry.cleanup === "" && entry.order_intent !== "uninstall" && (
                 <button
                   type="button"
-                  className="voice-btn"
+                  className={buttonClass()}
                   disabled={busy}
                   aria-label={t("workerEngines.action.cleanupLabel", {
                     engine: name,
@@ -806,8 +864,13 @@ function EngineRow({
               )}
             </>
           )}
+          {onUninstall && (
+            <button type="button" className={quietButton} onClick={onUninstall}>
+              {t("workerEngines.uninstall.action")}
+            </button>
+          )}
         </div>
       </div>
-    </div>
+    </li>
   );
 }
